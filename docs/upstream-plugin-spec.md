@@ -23,11 +23,11 @@ The engine exposes six minimal seams (defined in [`core/livelab/rsibox/plugins/c
 
 | Seam | Engine Provides | RSIBox Connects |
 |---|---|---|
-| `config_hot_swap` | `apply_live_config` / `set_internal_state` (when available) | Allowlisted scalar updates via `rsibox_config` or `POST /rsibox/v1/config` |
-| `weight_transport` | `register_weight_transport(name, handler)` (`PluginWeightUpdateContext`) | CUDA IPC / Dynamo GMS weight transport descriptors |
-| `code_hot_swap` | `register_rpc` (SGLang) / `register_worker_rpc` (vLLM) | `rsibox_txn` backed by `LocalParticipant` + `witness` + LIFO journal |
+| `config_hot_swap` | `Scheduler.set_internal_state` / `SetInternalStateReq` (SGLang) and `EngineClient.apply_live_config` / `EngineCore.apply_live_config` (vLLM) | Step-boundary config updates without restarting workers |
+| `weight_transport` | `sglang.srt.plugins.live_runtime.register_weight_transport` (SGLang) and `vllm.distributed.weight_transfer.factory.WeightTransferEngineFactory.register_engine` (vLLM) | Zero-copy tensor transfer and weight SHA-256 verification |
+| `code_hot_swap` | `register_rpc` (SGLang) and `register_worker_rpc` (vLLM) | SGLang `rsibox_txn` backed by `LocalParticipant` + `witness` + LIFO journal; vLLM worker-side `rsibox_txn` coordination stub until the full vLLM adapter hooks attach |
 | `graph_swizzle_or_recapture` | `register_step_gap_hook` + `keep_graph=True` (`VLLM_ENABLE_LIVE_RUNTIME=1`) | Tier-A kernel-node swizzle or `RecaptureCoordinator` selective `R1` |
-| `state_guard_and_reset` | `flush_cache` / worker reset + step-gap RPC | `ProcessStateGuard` + `WeightIntegrityGuard` + `rsibox_reset` |
+| `state_guard_and_reset` | `Scheduler.reset_runtime_state` + `ModelRunner.recapture_decode_cuda_graph` (SGLang) and `EngineCore.reset_runtime_state` + `CudaGraphManager` selective recapture (vLLM) | Clear KV/radix/encoder caches, reseed RNG, recapture selected buckets (`ProcessStateGuard` + `WeightIntegrityGuard`) |
 | `quiesce_resume_hooks` | `register_quiesce_hook` & `register_resume_hook` | `QuiesceHooks` drain/resume callbacks for CRIU + `cuda-checkpoint` |
 
 ## Latency Escalation Ladder
@@ -43,6 +43,6 @@ Edits execute at the cheapest boundary that safely updates hardware execution (m
 ## Endpoints, RPCs, Discovery & Adapters
 
 - **Discovery (`box.json`):** When `RSIBOX_STATE_DIR` is set, `<state_dir>/box.json` is written atomically with `0o600` permissions via `rsibox.server.write_box_file`; `register_general()` preserves an active `http://` endpoint entry written by `RsiboxEndpointPlugin`.
-- **vLLM HTTP endpoints:** `RsiboxEndpointPlugin` mounts `/rsibox/v1/{status,info,install,check,reset,uninstall,source,receipts,config}` with constant-time bearer auth checked before body parsing; `async def init_state(engine_client, state, args)` handles `engine_client is None` safely for render servers, which return `409` on mutation routes.
+- **vLLM HTTP endpoints:** `RsiboxEndpointPlugin` mounts `/rsibox/v1/{status,info,install,check,reset,uninstall,source,receipts,config}` with constant-time bearer auth checked before body parsing and `await`ed `apply_live_config_async`; `async def init_state(engine_client, state, args)` handles `engine_client is None` safely for render servers, which return `409` on mutation routes.
 - **SGLang RPCs & fallback:** Registers JSON-returning `rsibox_{txn,config,reset,status}` via `sglang.srt.plugins.live_runtime.register_rpc`, falls back to a dotted `HookRegistry.register("sglang.srt.managers.scheduler.Scheduler.handle_rpc_request", ..., HookType.AROUND)` hook on stock SGLang, and provides `hot_reload_forward` / `restore_forward` with SHA-256 verification and `witness` proofs.
 - **Internal adapters:** TRT-LLM, Dynamo, Megatron-LM, and veRL follow the same six-seam split over [`core/livelab/rsibox/lab.py`](../core/livelab/rsibox/lab.py) and [`core/livelab/rsibox/warm/`](../core/livelab/rsibox/warm/).

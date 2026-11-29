@@ -4,6 +4,7 @@ Zero hard imports of ``torch`` or ``sglang`` at module load time; ``register()``
 """
 from __future__ import annotations
 
+from collections import OrderedDict
 import hashlib
 import hmac
 import json
@@ -18,7 +19,8 @@ from .. import lab as _lab
 from . import contract as _contract
 
 _ENGINE_SESSIONS: weakref.WeakKeyDictionary[Any, dict[str, Any]] = weakref.WeakKeyDictionary()
-_FALLBACK_SESSIONS: dict[int, dict[str, Any]] = {}
+_FALLBACK_SESSIONS: OrderedDict[int, dict[str, Any]] = OrderedDict()
+_MAX_FALLBACK_SESSIONS = 64
 _SGLANG_RPC_TARGET = "sglang.srt.managers.scheduler.Scheduler.handle_rpc_request"
 
 
@@ -43,6 +45,8 @@ def _get_engine_runtime(engine: Any, mod_name: str | None = None, rebuild: Any =
         rt = _ENGINE_SESSIONS.get(engine)
     except TypeError:
         rt = _FALLBACK_SESSIONS.get(id(engine))
+        if rt is not None:
+            _FALLBACK_SESSIONS.move_to_end(id(engine))
     if rt is not None:
         if mod_name and mod_name not in rt["session"].modules:
             rt["session"].modules.append(mod_name)
@@ -69,6 +73,8 @@ def _get_engine_runtime(engine: Any, mod_name: str | None = None, rebuild: Any =
     try:
         _ENGINE_SESSIONS[engine] = rt
     except TypeError:
+        while len(_FALLBACK_SESSIONS) >= _MAX_FALLBACK_SESSIONS:
+            _FALLBACK_SESSIONS.popitem(last=False)
         _FALLBACK_SESSIONS[id(engine)] = rt
     return rt
 
@@ -155,9 +161,8 @@ def _verify_guards(rt: dict[str, Any]) -> None:
     if rt["weight_guard"] is not None:
         rt["weight_guard"].verify()
 
-
 def hot_reload_forward(engine: Any, path: str | os.PathLike, sha256: str | None = None, *, module: str | None = None, targets: Any = "auto", rebuild: Any = None, accept: tuple[str, ...] | list[str] = ()) -> dict[str, Any]:
-    """Hot-reload a Python forward module onto ``engine`` with SHA-256 check, witness, and guards."""
+    """Hot-swap a model forward or kernel implementation inside a step gap with SHA-256 verification, witness instrumentation, and state/weight guards."""
     file_path = os.fspath(path)
     with open(file_path, "rb") as handle:
         raw_bytes = handle.read()
@@ -180,9 +185,7 @@ def hot_reload_forward(engine: Any, path: str | os.PathLike, sha256: str | None 
         _verify_guards(rt)
     return {"ok": outcome == "committed", "outcome": outcome, "txn": res.get("txn"), "module": mod_name, "path": os.path.abspath(file_path), "sha256": actual_sha, "state_guard": "ok", "receipt": rec, "mechanisms": list(rec.get("actual_recipes", [])) if rec else [], "codes": [] if outcome == "committed" else (rec["decisions"]["blocking"] if rec else sorted({f["check"] for f in res.get("findings", [])})), "findings": list(rec.get("findings", [])) if rec else list(res.get("findings", []))}
 
-
 def prove_forward(engine: Any, txn_id: str | None = None, *, golden: Any = None) -> dict[str, Any]:
-    """Verify non-zero witness execution for the active (or specified) forward hot-reload txn."""
     rt = _get_engine_runtime(engine)
     if not (target_txn := txn_id or (rt["session"].stack[-1] if rt["session"].stack else None)):
         return {"ok": False, "proven": False, "error": "no active hot_reload_forward transaction"}
@@ -190,9 +193,7 @@ def prove_forward(engine: Any, txn_id: str | None = None, *, golden: Any = None)
     rec = proof.get("receipt") or {}
     return {"ok": bool(proof.get("ok")), "proven": bool(proof.get("ok")), "txn": target_txn, "witness": rec.get("witness") or {}, "findings": rec.get("findings") or [], "receipt": rec}
 
-
 def restore_forward(engine: Any, txn_id: str | None = None) -> dict[str, Any]:
-    """Undo ``hot_reload_forward`` transactions in LIFO order and verify process/weight guards."""
     rt = _get_engine_runtime(engine)
     if not rt["session"].stack:
         return {"ok": False, "undone": [], "error": "no active hot_reload_forward transaction"}

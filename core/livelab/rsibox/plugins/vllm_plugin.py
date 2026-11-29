@@ -13,6 +13,17 @@ from . import contract as _contract
 
 _ALLOWED_METHODS: dict[str, tuple[str, ...]] = {"status": ("GET",), "info": ("GET",), "source": ("GET",), "receipts": ("GET",), "install": ("POST",), "check": ("POST",), "reset": ("POST",), "uninstall": ("POST",), "config": ("GET", "POST")}
 ENDPOINT_ROUTES: tuple[tuple[str, str], ...] = tuple((m, verb) for verb, methods in _ALLOWED_METHODS.items() for m in methods)
+_CONFIG_VIEW_FIELDS = ("max_num_seqs", "max_num_batched_tokens", "max_num_running_reqs", "max_num_scheduled_tokens", "max_running_requests", "max_prefill_tokens", "policy", "scheduling_policy", "enable_chunked_prefill")
+
+
+def _read_live_config_view(engine_client: Any) -> dict[str, Any]:
+    vllm_cfg = getattr(engine_client, "vllm_config", None)
+    for cand in (getattr(engine_client, "config", None), getattr(engine_client, "server_args", None), getattr(engine_client, "scheduler_config", None), getattr(vllm_cfg, "scheduler_config", None)):
+        if isinstance(cand, dict):
+            return dict(cand)
+        if cand is not None and (fields := {k: getattr(cand, k) for k in _CONFIG_VIEW_FIELDS if hasattr(cand, k) and isinstance(getattr(cand, k), (int, float, bool, str))}):
+            return fields
+    return {}
 
 
 def register_general(*, environ: Mapping[str, str] | None = None, state_dir: str | None = None, url: str | None = None) -> dict[str, Any]:
@@ -30,12 +41,7 @@ def register_general(*, environ: Mapping[str, str] | None = None, state_dir: str
         ):
             lr.register_worker_rpc(name, fn)
             registered.append(f"worker_rpc:{name}")
-        for attr, key, fn in (
-            ("register_step_gap_hook", "rsibox_step_gap", lambda engine_core, *a, **kw: {"ok": True, "engine_core": type(engine_core).__name__}),
-            ("register_weight_transport", "rsibox", lambda context=None, payload=None: {"ok": True, "context": context is not None, "payload": payload or {}}),
-            ("register_quiesce_hook", "rsibox", lambda _ec, _lvl=1: None),
-            ("register_resume_hook", "rsibox", lambda _ec, _tags=None: None),
-        ):
+        for attr, key, fn in (("register_step_gap_hook", "rsibox_step_gap", lambda ec, *a, **kw: {"ok": True, "engine_core": type(ec).__name__}), ("register_quiesce_hook", "rsibox", lambda _ec, _lvl=1: None), ("register_resume_hook", "rsibox", lambda _ec, _tags=None: None)):
             if callable(reg := getattr(lr, attr, None)):
                 reg(key, fn)
                 registered.append(f"{attr}:{key}")
@@ -56,7 +62,6 @@ class RsiboxEndpointPlugin:
         self.box_file, self._engine_client, self._app_state, self._args, self._routes_attached = None, None, None, None, False
 
     async def init_state(self, engine_client: Any, state: Any, args: Any) -> None:
-        """Initialize endpoint plugin state, handling ``engine_client is None`` on render servers."""
         if not self.enabled:
             return None
         self._engine_client, self._app_state, self._args = engine_client, state, args
@@ -72,8 +77,7 @@ class RsiboxEndpointPlugin:
     def _authenticate(self, headers: Mapping[str, str] | None) -> bool:
         return _contract.verify_bearer_auth({str(k).lower(): v for k, v in (headers or {}).items()}.get("authorization"), self.token)
 
-    def dispatch_request(self, method: str, route_name: str, *, headers: Mapping[str, str] | None = None, query: Mapping[str, str] | None = None, body: dict[str, Any] | None = None, _authenticated: bool = False) -> tuple[int, dict[str, Any]]:
-        """Authenticate and dispatch one ``/rsibox/v1/<route_name>`` HTTP call."""
+    def _route_target(self, method: str, route_name: str, headers: Mapping[str, str] | None, query: Mapping[str, str] | None, body: dict[str, Any] | None, _authenticated: bool):
         if not self.enabled:
             return 404, {"ok": False, "error": "rsibox plugin is disabled"}
         if not _authenticated and not self._authenticate(headers):
@@ -81,16 +85,15 @@ class RsiboxEndpointPlugin:
         verb, http_method = route_name.strip("/").split("/")[-1], method.upper()
         if verb not in _ALLOWED_METHODS or http_method not in _ALLOWED_METHODS[verb]:
             return 404, {"ok": False, "error": f"unknown route {http_method} {verb!r}"}
+        module = (query or {}).get("module", "")
+        if verb == "source" and not module:
+            return 400, {"ok": False, "error": "module is required"}
+        if verb == "config" and http_method == "GET":
+            return 200, {"ok": True, "config": _read_live_config_view(self._engine_client)}
         if verb == "config":
-            if http_method == "GET":
-                cfg = getattr(self._engine_client, "config", None) or getattr(self._engine_client, "server_args", None)
-                return 200, {"ok": True, "config": cfg if isinstance(cfg, dict) else {}}
             if (target := self._engine_client or self.box) is None:
                 return 409, {"ok": False, "error": "engine_client is None (render server)", "state": "detached"}
-            reply = _contract.apply_live_config(target, (body or {}).get("updates", body or {}))
-            return (200 if reply.get("ok") else 400), reply
-        if verb == "source" and not (module := (query or {}).get("module", "")):
-            return 400, {"ok": False, "error": "module is required"}
+            return ("__config__", target)
         if self.box is not None:
             if verb in ("status", "install", "check", "reset", "uninstall"):
                 return self.box.call(verb, {} if verb == "status" else (body or {}))
@@ -101,8 +104,21 @@ class RsiboxEndpointPlugin:
             return (200, {"ok": True, "receipts": []}) if verb == "receipts" else (200, {**base, **({"engine_client": not detached, "seams": list(_contract.SEAM_NAMES)} if verb == "status" else {"pid": os.getpid(), "box_file": self.box_file})})
         return 409, {"ok": False, "error": "engine_client is None (render server)" if detached else "no live box attached", "state": "detached", **({"module": module} if verb == "source" else {})}
 
+    def dispatch_request(self, method: str, route_name: str, *, headers: Mapping[str, str] | None = None, query: Mapping[str, str] | None = None, body: dict[str, Any] | None = None, _authenticated: bool = False) -> tuple[int, dict[str, Any]]:
+        tag, payload = self._route_target(method, route_name, headers, query, body, _authenticated)
+        if tag != "__config__":
+            return tag, payload
+        reply = _contract.apply_live_config(payload, (body or {}).get("updates", body or {}))
+        return (200 if reply.get("ok") else 400), reply
+
+    async def dispatch_request_async(self, method: str, route_name: str, *, headers: Mapping[str, str] | None = None, query: Mapping[str, str] | None = None, body: dict[str, Any] | None = None, _authenticated: bool = False) -> tuple[int, dict[str, Any]]:
+        tag, payload = self._route_target(method, route_name, headers, query, body, _authenticated)
+        if tag != "__config__":
+            return tag, payload
+        reply = await _contract.apply_live_config_async(payload, (body or {}).get("updates", body or {}))
+        return (200 if reply.get("ok") else 400), reply
+
     def attach_router(self, app: Any) -> None:
-        """Mount ``/rsibox/v1/*`` FastAPI routes onto ``app`` when ``RSIBOX_DEV_MODE=1``."""
         if not self.enabled:
             return None
         fastapi_mod, responses_mod = _contract.import_optional("fastapi"), _contract.import_optional("fastapi.responses")
@@ -127,7 +143,7 @@ class RsiboxEndpointPlugin:
                             if not isinstance(parsed, dict):
                                 return _reply(400, {"ok": False, "error": "the body must be a JSON object"})
                             raw_body = parsed
-                    return _reply(*self.dispatch_request(http_method, route_name, headers=headers, query=getattr(request, "query_params", None), body=raw_body, _authenticated=True))
+                    return _reply(*(await self.dispatch_request_async(http_method, route_name, headers=headers, query=getattr(request, "query_params", None), body=raw_body, _authenticated=True)))
 
                 _endpoint.__annotations__["request"] = request_cls
                 return _endpoint

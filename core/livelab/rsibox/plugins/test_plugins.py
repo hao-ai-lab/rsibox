@@ -95,6 +95,41 @@ class ConfigSafetyTests(unittest.TestCase):
         self.assertTrue(contract.apply_live_config(native, {"max_num_seqs": 16})["ok"])
         self.assertEqual(delegated_calls, [{"max_num_seqs": 16}])
 
+        # SGLang SetInternalStateReq wrapper (fallback SimpleNamespace & real SetInternalStateReq class)
+        seen_reqs = []
+
+        class FakeSetInternalStateReq:
+            def __init__(self, *, server_args):
+                self.server_args = server_args
+
+        saved_io = sys.modules.get("sglang.srt.managers.io_struct")
+        self.addCleanup(lambda: sys.modules.pop("sglang.srt.managers.io_struct", None) if saved_io is None else sys.modules.__setitem__("sglang.srt.managers.io_struct", saved_io))
+        io_mod = types.ModuleType("sglang.srt.managers.io_struct")
+        io_mod.SetInternalStateReq = FakeSetInternalStateReq
+        sys.modules["sglang.srt.managers.io_struct"] = io_mod
+
+        def _set_state(req):
+            seen_reqs.append(req)
+            ok = req.server_args.get("max_running_requests", 0) > 0
+            return types.SimpleNamespace(updated=ok)
+
+        sgl_sched = types.SimpleNamespace(set_internal_state=_set_state)
+        self.assertTrue(contract.apply_live_config(sgl_sched, {"max_running_requests": 32})["ok"])
+        self.assertIsInstance(seen_reqs[-1], FakeSetInternalStateReq)
+        self.assertEqual(seen_reqs[-1].server_args, {"max_running_requests": 32})
+        rejected = contract.apply_live_config(sgl_sched, {"max_running_requests": -1})
+        self.assertFalse(rejected["ok"])
+
+        # Async apply_live_config: sync caller closes coroutine cleanly (no RuntimeWarning); async caller awaits it
+        async def _async_cfg(vals):
+            return {"max_num_seqs": vals["max_num_seqs"]}
+
+        async_engine = types.SimpleNamespace(apply_live_config=_async_cfg)
+        sync_res = contract.apply_live_config(async_engine, {"max_num_seqs": 8})
+        self.assertFalse(sync_res["ok"])
+        async_res = asyncio.run(contract.apply_live_config_async(async_engine, {"max_num_seqs": 8}))
+        self.assertEqual((async_res["ok"], async_res["updated"]), (True, {"max_num_seqs": 8}))
+
 
 class SglangPluginTests(unittest.TestCase):
     def _install_fake_sglang(self, with_live_runtime: bool):
@@ -340,7 +375,6 @@ class VllmPluginTests(unittest.TestCase):
         self.assertEqual(res["mode"], "live_runtime")
         self.assertEqual(set(lr.worker_rpcs), {"rsibox_txn", "rsibox_reset", "rsibox_status"})
         self.assertIn("rsibox_step_gap", lr.step_gap_hooks)
-        self.assertIn("rsibox", lr.weight_transports)
         self.assertIn("rsibox", lr.quiesce_hooks)
         self.assertIn("rsibox", lr.resume_hooks)
         worker = types.SimpleNamespace()
@@ -420,6 +454,21 @@ class VllmPluginTests(unittest.TestCase):
             cfg_st, cfg_body = ep.dispatch_request("POST", "config", headers=auth_hdr, body={"updates": {"max_num_seqs": 32}})
             self.assertEqual((cfg_st, cfg_body["ok"], ep._engine_client.config["max_num_seqs"]), (200, True, 32))
             self.assertEqual(ep.dispatch_request("POST", "uninstall", headers=auth_hdr, body={})[0], 200)
+
+            # AsyncLLM.apply_live_config (async def) + GET /config via vllm_config.scheduler_config
+            async def _async_apply(vals):
+                return {"max_num_seqs": vals["max_num_seqs"]}
+
+            ep._engine_client = types.SimpleNamespace(
+                apply_live_config=_async_apply,
+                vllm_config=types.SimpleNamespace(scheduler_config=types.SimpleNamespace(max_num_seqs=64, policy="fcfs")),
+            )
+            req_get_cfg = types.SimpleNamespace(headers=auth_hdr, query_params={})
+            get_cfg_resp = asyncio.run(mounted[("GET", "/rsibox/v1/config")](req_get_cfg))
+            self.assertEqual((get_cfg_resp.status_code, get_cfg_resp.content["config"]["max_num_seqs"]), (200, 64))
+            req_post_cfg = types.SimpleNamespace(headers=auth_hdr, query_params={}, body=lambda: json.dumps({"updates": {"max_num_seqs": 128}}).encode())
+            post_cfg_resp = asyncio.run(mounted[("POST", "/rsibox/v1/config")](req_post_cfg))
+            self.assertEqual((post_cfg_resp.status_code, post_cfg_resp.content["ok"], post_cfg_resp.content["updated"]), (200, True, {"max_num_seqs": 128}))
 
     def test_endpoint_plugin_fallback_router_without_fastapi(self):
         ep = vllm_plugin.RsiboxEndpointPlugin(token="tok-fallback", environ={"RSIBOX_DEV_MODE": "1"})

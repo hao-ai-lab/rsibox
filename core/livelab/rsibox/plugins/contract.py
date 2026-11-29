@@ -6,8 +6,10 @@ Plugins stay inert and return immediately unless ``RSIBOX_DEV_MODE=1``.
 from __future__ import annotations
 
 import importlib
+import inspect
 import json
 import os
+import types
 from typing import Any, Mapping, Protocol, runtime_checkable
 
 from .. import server as _server
@@ -69,13 +71,7 @@ def make_registration(engine: str, active: bool, mode: str, *, seams: tuple[str,
     return {"ok": active or mode == "noop", "engine": engine, "active": active, "mode": mode, "seams": list(seams), "box_file": box_file, **details}
 
 
-def apply_live_config(target: Any, updates: Mapping[str, Any] | None, *, allowed_keys: frozenset[str] = ALLOWED_LIVE_CONFIG_KEYS) -> dict[str, Any]:
-    """Delegate live config updates to native engine hooks or apply allowlisted scalar keys."""
-    if not isinstance(updates, Mapping) or not updates:
-        return {"ok": False, "error": "updates must be a non-empty mapping", "updated": {}}
-    for method_name in ("apply_live_config", "set_internal_state"):
-        if callable(native_fn := getattr(target, method_name, None)):
-            return {"ok": True, "updated": native_fn(dict(updates)), "rejected": {}}
+def _apply_allowlisted_config(target: Any, updates: Mapping[str, Any], allowed_keys: frozenset[str]) -> dict[str, Any]:
     cfg_objs = [o for o in (target, getattr(target, "server_args", None), getattr(target, "scheduler_config", None), getattr(target, "config", None)) if o is not None]
     updated, rejected = {}, {}
     for key, value in updates.items():
@@ -95,3 +91,42 @@ def apply_live_config(target: Any, updates: Mapping[str, Any] | None, *, allowed
             else:
                 rejected[key] = "attribute not present on runtime config"
     return {"ok": not rejected, "updated": updated, "rejected": rejected}
+
+
+def apply_live_config(target: Any, updates: Mapping[str, Any] | None, *, allowed_keys: frozenset[str] = ALLOWED_LIVE_CONFIG_KEYS) -> dict[str, Any]:
+    """Delegate live config updates to native engine hooks or apply allowlisted scalar keys."""
+    if not isinstance(updates, Mapping) or not updates:
+        return {"ok": False, "error": "updates must be a non-empty mapping", "updated": {}}
+    if callable(native_fn := getattr(target, "apply_live_config", None)):
+        try:
+            res = native_fn(dict(updates))
+        except (ValueError, TypeError) as exc:
+            return {"ok": False, "updated": {}, "rejected": dict(updates), "error": str(exc)}
+        if inspect.isawaitable(res):
+            if hasattr(res, "close"):
+                res.close()
+            return {"ok": False, "updated": {}, "rejected": dict(updates), "error": "async apply_live_config requires await"}
+        return {"ok": True, "updated": res, "rejected": {}}
+    if callable(getattr(target, "set_internal_state", None)):
+        io_mod = import_optional("sglang.srt.managers.io_struct")
+        req_cls = getattr(io_mod, "SetInternalStateReq", None) if io_mod is not None else None
+        req = req_cls(server_args=dict(updates)) if callable(req_cls) else types.SimpleNamespace(server_args=dict(updates))
+        try:
+            out = target.set_internal_state(req)
+        except (ValueError, TypeError) as exc:
+            return {"ok": False, "updated": {}, "rejected": dict(updates), "error": str(exc)}
+        ok = bool(out.get("updated") if isinstance(out, Mapping) else getattr(out, "updated", out))
+        msg = out.get("message") if isinstance(out, Mapping) else getattr(out, "message", None)
+        return {"ok": ok, "updated": dict(updates) if ok else {}, "rejected": {} if ok else dict(updates), **({"message": msg} if msg else ({} if ok else {"error": "set_internal_state rejected update"}))}
+    return _apply_allowlisted_config(target, updates, allowed_keys)
+
+
+async def apply_live_config_async(target: Any, updates: Mapping[str, Any] | None, *, allowed_keys: frozenset[str] = ALLOWED_LIVE_CONFIG_KEYS) -> dict[str, Any]:
+    """Async variant of ``apply_live_config`` supporting ``async def EngineClient.apply_live_config``."""
+    if isinstance(updates, Mapping) and updates and callable(native_fn := getattr(target, "apply_live_config", None)):
+        try:
+            res = native_fn(dict(updates))
+            return {"ok": True, "updated": (await res if inspect.isawaitable(res) else res), "rejected": {}}
+        except (ValueError, TypeError) as exc:
+            return {"ok": False, "updated": {}, "rejected": dict(updates), "error": str(exc)}
+    return apply_live_config(target, updates, allowed_keys=allowed_keys)
