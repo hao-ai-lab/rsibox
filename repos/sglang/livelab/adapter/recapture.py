@@ -29,7 +29,8 @@ class Recapture:
 
     def run(self, runner, txn, journal, witness, sizes=None, *, jit_snapshot=None, pointer_swap=True, pointer_swap_driver=None, pointer_swap_compiler=None):
         if runner is None: return F.ok(skipped="this worker runs no decode graphs", captured=[], seconds=0.0)
-        gmap, bmap = _graph_dicts(runner)
+        if (gd := _graph_dicts(runner)) is None: return F.ok(skipped="this worker runs no decode graphs", captured=[], seconds=0.0)
+        gmap, bmap = gd
         has_cap_bs = hasattr(runner, "capture_bs")
         cap_bs = list(getattr(runner, "capture_bs", ()) or ()) or (sorted({x for x in (_bs_of_key(k) for k in gmap) if x is not None}) if not has_cap_bs and gmap else [])
         if not cap_bs: return F.ok(skipped="this worker runs no decode graphs", captured=[], seconds=0.0)
@@ -46,7 +47,7 @@ class Recapture:
                 return F.ok(**swap_res["report"], eager=list(left))
             fallback_reason = swap_res.get("fallback_reason")
             if swap_res.get("poisoned"):
-                self.guard.invalidate_modes(("DECODE",)); self.guard.bump_pool_epoch(f"poison:{txn}", modes=("DECODE",))
+                journal.poisoned = True; self.guard.invalidate_modes(("DECODE",)); self.guard.bump_pool_epoch(f"poison:{txn}", modes=("DECODE",))
                 return F.not_ok(f"Tier-A pointer swap rollback failed: {fallback_reason}", [F.finding("rebuild_failed", f"Tier-A partial patch rollback failed: {fallback_reason}", "atomic pointer swap or rollback")], captured=[], poisoned=True)
         pre_pe, pre_stamps = self.guard.snapshot_modes(("DECODE",))
         pre_rw = self.guard.snapshot_replay_witnesses(("DECODE",))
@@ -70,7 +71,8 @@ class Recapture:
         entry = self.live.get(txn)
         if entry is None or runner is None or not journal.marks or journal.marks[-1][0] != txn: return F.not_ok(f"cannot extend recapture for {txn}")
         entry.pop("extend", None)
-        gmap, bmap = _graph_dicts(runner)
+        if (gd := _graph_dicts(runner)) is None: return F.ok(skipped="this worker runs no decode graphs", captured=[], seconds=0.0)
+        gmap, bmap = gd
         wanted = None if sizes is None else {int(s) for s in sizes}
         chosen = [bs for bs in entry["left"] if wanted is None or bs in wanted]
         prev = (list(getattr(runner, "capture_bs", ()) or ()), dict(gmap), dict(bmap), getattr(runner, "max_bs", 0))

@@ -31,23 +31,35 @@ def runner_dicts(runner: Any) -> tuple[dict, dict] | None:
 def runner_graphs(runner: Any) -> dict | None: return d[0] if (d := runner_dicts(runner)) is not None else None
 def has_cuda_graphs(runner: Any) -> bool:
     """True when `runner` holds at least one real/duck-typed `CUDAGraph` handle object."""
-    return any(o is not None and callable(getattr(o, "raw_cuda_graph", None)) for e in (runner_graphs(runner) or {}).values() for o in (e, getattr(e, "cudagraph", None), getattr(e, "graph", None)))
+    for e in (runner_graphs(runner) or {}).values():
+        roots = (e, getattr(e, "cudagraph", None), getattr(e, "graph", None))
+        segs = [s for r in roots if isinstance(getattr(r, "_segments", None), list) for s in r._segments]
+        for o in (*roots, *segs):
+            if o is not None and callable(getattr(o, "raw_cuda_graph", None)): return True
+    return False
 
 class GraphReplayGuard:
     """Thread-safe per-rank O(1) staleness guard for SGLang CUDA-graph replay."""
     __slots__ = ("_code_epoch", "_next_code_epoch", "_pool_epochs", "_stamps", "_replay_witnesses", "_strict_unstamped", "_stale_rejections", "_last_reason", "_lock")
     def __init__(self, *, strict_unstamped: bool = False):
         self._code_epoch, self._next_code_epoch, self._stale_rejections, self._pool_epochs, self._stamps, self._replay_witnesses, self._strict_unstamped, self._last_reason, self._lock = 0, 1, 0, {}, {}, {}, bool(strict_unstamped), "", threading.RLock()
-    code_epoch = property(lambda self: self._code_epoch)
-    pool_epoch = property(lambda self: sum(self._pool_epochs.values()))
-    epoch = property(lambda self: (self._code_epoch, self.pool_epoch))
+    @property
+    def code_epoch(self) -> int:
+        with self._lock: return self._code_epoch
+    @property
+    def pool_epoch(self) -> int:
+        with self._lock: return sum(self._pool_epochs.values())
+    @property
+    def epoch(self) -> tuple[int, int]:
+        with self._lock: return (self._code_epoch, sum(self._pool_epochs.values()))
     @property
     def pool_epochs(self) -> dict[str, int]:
         with self._lock: return dict(self._pool_epochs)
     @property
     def stamps(self) -> dict[Any, tuple[int, int, Any]]:
         with self._lock: return dict(self._stamps)
-    def pool_epoch_for(self, mode: Any) -> int: return self._pool_epochs.get(_mname(mode), 0)
+    def pool_epoch_for(self, mode: Any) -> int:
+        with self._lock: return self._pool_epochs.get(_mname(mode), 0)
     def bump_code_epoch(self, reason: str = "") -> int:
         with self._lock: self._code_epoch, self._next_code_epoch, self._last_reason = self._next_code_epoch, self._next_code_epoch + 1, reason; return self._code_epoch
     def restore_code_epoch(self, epoch: int, reason: str = "") -> int:

@@ -11,7 +11,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from adapter import agent, graph_guard as GG, pointer_swap as PS, recapture as R1
-from kernel import coordinator as C, jit as KJ, journal as J, witness as W
+from kernel import jit as KJ, journal as J, witness as W
 
 
 class _FakeKernelNodeParams:
@@ -295,7 +295,7 @@ class SglangPointerSwapTests(unittest.TestCase):
         rep = rec.run(
             runner, "t1", journal, witness, sizes=[8],
             jit_snapshot=snap, pointer_swap_driver=driver,
-            pointer_swap_compiler=lambda _r: new_k,
+            pointer_swap_compiler=lambda _r, _nk=new_k: _nk,
         )
         self.assertTrue(rep["ok"], rep)
         self.assertEqual(rep["tier"], "A")
@@ -326,8 +326,9 @@ class SglangPointerSwapTests(unittest.TestCase):
         self.assertGreaterEqual(witness.counts.get("jit.k", 0), 1)
         self.assertGreaterEqual(witness.counts.get(W.launch_key("jit.k", KJ.label(jf)), 0), 1)
 
-        # Undo restores node params, capture_bs, popped entries, device_caches, and guards
+        # Undo restores node params, capture_bs, popped entries, device_caches, and guards, and unpins new_k
         journal.undo_to(mark)
+        self.assertFalse(any(id(k) == new_k_id for k in PS._PINNED.get((108, 208), ())))
         self.assertEqual(driver.exec_params[(208, 3)], 0xAAA1)
         self.assertEqual(driver.nodes_by_id[3].params.func, 0xAAA1)
         self.assertEqual(driver.nodes_by_id[3].params.sharedMemBytes, 1024)
@@ -473,6 +474,7 @@ class SglangPointerSwapTests(unittest.TestCase):
         )
         self.assertFalse(rep["ok"])
         self.assertTrue(rep.get("poisoned"))
+        self.assertTrue(journal.poisoned)
         self.assertEqual(guard.pool_epoch_for("DECODE"), 1)
 
     def test_graph_replay_guard_aba_free_epochs_and_input_sig(self):
@@ -603,6 +605,93 @@ class SglangPointerSwapTests(unittest.TestCase):
                 self.assertEqual(gr.replay(4), "replayed:4")
             finally:
                 sys.modules.pop("sglang.srt.layers.toy_mod", None)
+
+    def test_driver_shim_null_func_eager_runner_breakable_segments_and_scheduler_entry(self):
+        # 1. _DriverShim.cuFuncGetName(None / 0) and _scan_matching_nodes with NULL func=None node
+        shim = PS._DriverShim(SimpleNamespace(cuFuncGetName=lambda *_a: 0), is_hip=False)
+        shim._cdll = True
+        self.assertEqual(shim.cuFuncGetName(None), (1, None))
+        self.assertEqual(shim.cuFuncGetName(0), (1, None))
+
+        drv = _FakeCudaDriver({
+            104: [
+                SimpleNamespace(node_id=1, ntype=0, params=_FakeKernelNodeParams(None, block=(128, 1, 1))),
+                SimpleNamespace(node_id=2, ntype=0, params=_FakeKernelNodeParams(0xAAA1, block=(128, 1, 1))),
+            ]
+        })
+        orig_get_name = drv.cuFuncGetName
+        called_names = []
+        drv.cuFuncGetName = lambda fh: (called_names.append(fh), orig_get_name(fh))[1]
+        matched, err = PS._scan_matching_nodes(
+            drv, [{"raw_graph_handle": 104, "raw_exec_handle": 204, "guard_keys": [("DECODE", 4)]}],
+            {0xAAA1: {"old_kernel": _FakeCompiledKernel(0xAAA1)}}, {"toy_kernel"},
+        )
+        self.assertIsNone(err)
+        self.assertEqual(len(matched), 1)
+        self.assertEqual(called_names, [])  # NULL func=None skipped cleanly without calling cuFuncGetName
+
+        # 2. EagerRunner (no .graphs / .backend._graphs) returns clean skip in Recapture.run
+        eager_rep = R1.Recapture().run(SimpleNamespace(), "t_eager", J.Journal(), W.Witness())
+        self.assertTrue(eager_rep["ok"])
+        self.assertIn("no decode graphs", eager_rep.get("skipped", ""))
+
+        # 3. BreakableCUDAGraph._segments recognized in has_cuda_graphs & extract_graphs
+        seg = _FakeCUDAGraphObj(501, 601)
+        breakable = SimpleNamespace(_segments=[seg])
+        self.assertEqual(PS.extract_graphs(breakable), [seg])
+        self.assertTrue(GG.has_cuda_graphs(SimpleNamespace(graphs={4: breakable})))
+
+        # 4. run_scheduler_entry enables keep_graph after scheduler import and BEFORE real_entry runs
+        prev_torch = sys.modules.get("torch")
+
+        class _FakeSched:
+            def __init__(self, *_a, **_k):
+                pass
+
+        class _FakeCUDAGraphCls:
+            def __init__(self, keep_graph: bool = False):
+                self.keep_graph = keep_graph
+
+            def capture_end(self):
+                return None
+
+            def raw_cuda_graph(self):
+                return 1
+
+            def raw_cuda_graph_exec(self):
+                return 0
+
+            def instantiate(self):
+                return None
+
+        fake_torch = types.ModuleType("torch")
+        fake_torch.cuda = SimpleNamespace(CUDAGraph=_FakeCUDAGraphCls)
+
+        class _LoaderSchedMod(types.ModuleType):
+            @property
+            def Scheduler(self):
+                sys.modules["torch"] = fake_torch
+                return _FakeSched
+
+        sys.modules["fake_sglang_sched_mod"] = _LoaderSchedMod("fake_sglang_sched_mod")
+        seen_kg = []
+        try:
+            PS.disable_keep_graph()
+            self.assertFalse(PS.is_keep_graph_enabled())
+            res = agent.run_scheduler_entry(
+                "/tmp/unused.sock", "fake_sglang_sched_mod",
+                lambda: (seen_kg.append(PS.is_keep_graph_enabled()), "ok")[1],
+            )
+            self.assertEqual(res, "ok")
+            self.assertEqual(seen_kg, [True])
+            self.assertTrue(_FakeCUDAGraphCls().keep_graph)
+        finally:
+            PS.disable_keep_graph()
+            sys.modules.pop("fake_sglang_sched_mod", None)
+            if prev_torch is None:
+                sys.modules.pop("torch", None)
+            else:
+                sys.modules["torch"] = prev_torch
 
 
 if __name__ == "__main__":

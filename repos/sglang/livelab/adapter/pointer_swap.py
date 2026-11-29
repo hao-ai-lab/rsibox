@@ -34,7 +34,8 @@ def extract_graphs(entry_obj: Any) -> list[Any]:
     """Extract all `CUDAGraph` handle objects from an SGLang graph entry or wrapper."""
     if entry_obj is None: return []
     if _is_cg(entry_obj): return [entry_obj]
-    cands = [getattr(entry_obj, "cudagraph", None), getattr(entry_obj, "graph", None)] + (list(entry_obj) if isinstance(entry_obj, (list, tuple)) else [])
+    roots = [entry_obj, getattr(entry_obj, "cudagraph", None), getattr(entry_obj, "graph", None)] + (list(entry_obj) if isinstance(entry_obj, (list, tuple)) else [])
+    cands = list(roots) + [s for r in roots if isinstance(getattr(r, "_segments", None), list) for s in r._segments]
     if (cap := getattr(entry_obj, "capture", None)) is not None: cands.extend(i for seg in (getattr(cap, "segments", None) or ()) for i in (getattr(seg, "__self__", None), seg))
     return list({id(g): g for g in cands if _is_cg(g)}.values())
 def pin_graph_kernels(handle_pairs, kernels: list[Any]) -> None:
@@ -93,7 +94,7 @@ class _DriverShim:
     def cuGraphKernelNodeGetParams(self, node: Any): return self._fn("GraphKernelNodeGetParams")(node) if not self._cdll else (self._fn("GraphKernelNodeGetParams")(ctypes.c_void_p(int(node)), ctypes.byref(p := self._pcls())), p)
     def cuGraphKernelNodeSetParams(self, node: Any, p: Any): return self._fn("GraphKernelNodeSetParams")(node, p) if not self._cdll else (self._fn("GraphKernelNodeSetParams")(ctypes.c_void_p(int(node)), ctypes.byref(p)),)
     def cuGraphExecKernelNodeSetParams(self, eh: int, node: Any, p: Any): return self._fn("GraphExecKernelNodeSetParams")(eh, node, p) if not self._cdll else (self._fn("GraphExecKernelNodeSetParams")(ctypes.c_void_p(int(eh)), ctypes.c_void_p(int(node)), ctypes.byref(p)),)
-    def cuFuncGetName(self, fh: Any): return (1, None) if (self._is_hip or not self._cdll or not hasattr(self._lib, "cuFuncGetName")) else (self._lib.cuFuncGetName(ctypes.byref(np_ := ctypes.c_char_p()), ctypes.c_void_p(int(fh))), np_.value)
+    def cuFuncGetName(self, fh: Any): return (1, None) if (self._is_hip or not self._cdll or not hasattr(self._lib, "cuFuncGetName") or _safe_int(fh) == 0) else (self._lib.cuFuncGetName(ctypes.byref(np_ := ctypes.c_char_p()), ctypes.c_void_p(_safe_int(fh))), np_.value)
 def detect_backend(torch_mod: Any = None) -> str:
     """Return `'hip'` on ROCm/HIP builds and `'cuda'` otherwise (no `torch` import)."""
     return "hip" if getattr(getattr(sys.modules.get("torch") if torch_mod is None else torch_mod, "version", None), "hip", None) is not None else "cuda"
@@ -201,7 +202,7 @@ def _scan_matching_nodes(driver: Any, graph_infos: list[dict[str, Any]], entries
                     continue
                 (params,) = chk(driver.cuGraphKernelNodeGetParams(node), "cuGraphKernelNodeGetParams")
                 if (old_f := _safe_int(params.func)) not in entries_by_func:
-                    if affected_names and callable(get_name) and (nr := get_name(params.func))[0] == ok_code and nr[1] and (nr[1].decode("utf-8", errors="replace") if isinstance(nr[1], (bytes, bytearray)) else str(nr[1])) in affected_names: raise _FallbackSignal("unmatched_affected_node")
+                    if old_f and affected_names and callable(get_name) and (nr := get_name(params.func))[0] == ok_code and nr[1] and (nr[1].decode("utf-8", errors="replace") if isinstance(nr[1], (bytes, bytearray)) else str(nr[1])) in affected_names: raise _FallbackSignal("unmatched_affected_node")
                     continue
                 ob, om = (int(params.blockDimX), int(params.blockDimY), int(params.blockDimZ)), getattr(entries_by_func[old_f]["old_kernel"], "metadata", None)
                 mw, mws = getattr(om, "warp_size", None), getattr(om, "num_warps", None)
@@ -241,6 +242,12 @@ def _rollback_patch_state(driver: Any, runner: Any, guard: Any, rctx: dict[str, 
         if rctx["has_max"]: runner.max_bs = rctx["old_max"]
         _restore_cache_entries(rctx["saved_cache"])
         if rctx["reg_wkeys"] and hasattr(guard, "clear_replay_witnesses"): guard.clear_replay_witnesses(rctx["reg_wkeys"], owner=rctx["txn"])
+        if rctx.get("unpin_ids"):
+            with _PIN_LOCK:
+                for p in rctx.get("phandles", ()):
+                    if p in _PINNED:
+                        _PINNED[p] = [k for k in _PINNED[p] if id(k) not in rctx["unpin_ids"]]
+                        if not _PINNED[p]: _PINNED.pop(p, None)
         try: runner_sync(runner)
         except Exception as exc: errors.append(f"post_undo_sync: {exc}")
         if not errors: guard.restore_modes(rctx["pre_pe"], rctx["pre_stamps"]); (guard.restore_replay_witnesses(rctx["pre_rw"], modes=("DECODE",)) if hasattr(guard, "restore_replay_witnesses") else None)
@@ -281,7 +288,7 @@ def try_pointer_swap(runner: Any, txn: str, journal: Any, witness: Any, guard: A
                 for wk, lwk in by_func[m["old_func_int"]]["witness_pairs"]: witness.hit(wk); witness.hit(lwk); [wk_by_gk.setdefault(gk, []).extend((wk, lwk)) for gk in gi["guard_keys"]]
         for gk in chosen_gks: guard.stamp(gk)
         for gk, kl in wk_by_gk.items(): guard.register_replay_witness(gk, witness, kl, owner=txn); rctx["reg_wkeys"].append(gk)
-        retained = [by_func[f]["old_kernel"] for f in uold] + list(comp.values()); pin_graph_kernels(phandles, retained); undo_lock, undo_done = threading.Lock(), [False]
+        retained = [by_func[f]["old_kernel"] for f in uold] + list(comp.values()); pin_graph_kernels(phandles, retained); rctx["phandles"], rctx["unpin_ids"] = phandles, {id(k) for k in comp.values()}; undo_lock, undo_done = threading.Lock(), [False]
         def undo_pointer_swap() -> None:
             with undo_lock:
                 if undo_done[0]: return

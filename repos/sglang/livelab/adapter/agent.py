@@ -476,6 +476,8 @@ def run_scheduler_entry(sock_path, scheduler_module_name, real_entry, *args, **k
     if server_args is not None:
         sync_sglang_gms_globals(server_args)
     scheduler_cls = __import__(scheduler_module_name, fromlist=["Scheduler"]).Scheduler
+    with contextlib.suppress(Exception):
+        PS.enable_keep_graph()
     if not getattr(scheduler_cls, "_rsibox_hooked", False):
         orig_init = scheduler_cls.__init__
         def hooked_init(self, *a, **k):
