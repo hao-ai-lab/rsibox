@@ -231,7 +231,8 @@ class LocalParticipant(Participant):
     staged."""
 
     def __init__(self, name, alias=None, quiesce=None, scope=None, resets=None,
-                 checks=None, capturing=None, engine_names=None):
+                 checks=None, capturing=None, engine_names=None,
+                 state_guard=None, weight_guard=None):
         self.name = name
         # at_base: module names the engine adds itself (a compiler's generated globals), not
         # left by an edit: fn(name) -> True, listed apart (`engine_names`)
@@ -241,6 +242,8 @@ class LocalParticipant(Participant):
         self.alias = dict(alias or {})
         self.quiesce = quiesce or (lambda fn: fn())
         self.scope = dict(scope or {})
+        self.state_guard = state_guard
+        self.weight_guard = weight_guard
         self.journal = J.Journal(name)
         self.witness = W.Witness(capturing)   # capturing: fn() -> True while a graph records
         self._staged, self._marks, self._done = {}, {}, {}
@@ -260,6 +263,29 @@ class LocalParticipant(Participant):
         self._lock = threading.Lock()  # the commit/undo decision of an in-flight job
         self._inflight = {}           # txn -> {"done": Event, "gone": bool} while it commits
         self._reinit = {}             # prepared txn -> [constructor field reinit (reinit.py)]
+
+    def _reference_guards(self):
+        if self.weight_guard is not None:
+            self.weight_guard.reference()
+        if self.state_guard is not None:
+            self.state_guard.reference()
+
+    def _verify_guards(self):
+        fs = []
+        for guard, check, expected in (
+            (self.weight_guard, "weight_layout_changed",
+             "model parameter storage, shape, stride, and dtype unchanged"),
+            (self.state_guard, "process_state_drifted",
+             "process flags and sys.path unchanged"),
+        ):
+            if guard is None:
+                continue
+            try:
+                guard.verify()
+            except Exception as e:
+                fs.append({**F.finding(check, str(e) or f"{type(e).__name__}", expected,
+                                       subject=self.name), "participant": self.name})
+        return fs
 
     def _live_source(self, module):
         """The text the live module runs: the latest committed transaction's, else None."""
@@ -408,13 +434,15 @@ class LocalParticipant(Participant):
                 new = sorted(keys - self._scope_keys.get(path, keys))
                 if new:
                     extra_attrs[path] = new
-        poisoned = bool(self._partial) or bool(getattr(self.journal, "poisoned", False))
+        guard_fs = self._verify_guards()
+        poisoned = bool(self._partial) or bool(getattr(self.journal, "poisoned", False)) or bool(guard_fs)
         ok = (not pending and not self.journal.entries and not extra_names and not missing
               and not extra_attrs and not poisoned and all(a == b for a, b in mods.values()))
         return F.ok(**{"ok": ok}, pending_txns=pending, journal_len=len(self.journal.entries),
                     modules=mods, extra_names=extra_names, missing_names=missing,
                     extra_attrs=extra_attrs,
-                    engine_names=engine, lazy_imports=lazy, poisoned=poisoned)
+                    engine_names=engine, lazy_imports=lazy, poisoned=poisoned,
+                    **({"findings": guard_fs} if guard_fs else {}))
 
     @_tagged
     def prepare(self, plan):
@@ -440,18 +468,22 @@ class LocalParticipant(Participant):
                                 subject=txn), "participant": self.name}], staged={}, txn=txn)
             return {**self._prepare(plan, txn), "txn": txn}
         except Exception as e:
+            guard_fs = self._verify_guards()
             if txn is not None:
-                self._state[txn] = "aborted"
+                self._state[txn] = "partial" if guard_fs else "aborted"
+                if guard_fs:
+                    self._partial[txn] = guard_fs
                 self._staged.pop(txn, None)
                 self._pending.pop(txn, None)
                 self._pending_maps.pop(txn, None)
             return F.not_ok(f"prepare: {type(e).__name__}: {e}", [{
                 **F.finding("patch_invalid", f"{type(e).__name__}: {e}",
                             "a plan as the coordinator's plan schema documents"),
-                "participant": self.name}], staged={}, txn=txn)
+                "participant": self.name}] + guard_fs, staged={}, txn=txn)
 
     def _prepare(self, plan, txn):
         self._remember_base(plan)
+        self._reference_guards()
         accept = plan.get("accept", ())
         fs, staged, items, ok, timings, targets = [], [], {}, True, {}, {}
         own = [c for cs in self._codes.values() for c in cs]
@@ -497,6 +529,13 @@ class LocalParticipant(Participant):
         # tag before deciding: a standing accept matches on participant and code_hash
         d = F.decide([{**f, "participant": self.name} for f in fs], accept)
         out_fs = d["findings"]
+        guard_fs = self._verify_guards()
+        if guard_fs:
+            out_fs = list(out_fs) + [{**f, "accepted": False} for f in guard_fs]
+            self._partial[txn] = guard_fs
+            self._state[txn] = "partial"
+            blocking = sorted(set(d["blocking"]) | {f["check"] for f in guard_fs})
+            return F.not_ok(f"vote no: {blocking}", out_fs, staged=items)
         if not (ok and d["proceed"]):
             self._state[txn] = "aborted"
             return F.not_ok(f"vote no: {d['blocking'] or 'stage failed'}", out_fs, staged=items)
@@ -554,21 +593,28 @@ class LocalParticipant(Participant):
                                               f"participant {time.time() - deadline_at:.3f} s "
                                               "after the deadline", "commit by the deadline"),
                                   "participant": self.name}])
+            self._reference_guards()
             mark = self.journal.mark(txn)
+
+            def rollback_with_guards(base_fs):
+                u = self.journal.undo_to(mark)
+                post_fs = self._verify_guards()
+                self._rolled_back(txn, u, list(base_fs) + post_fs)
+                return u, post_fs
+
             for st in staged:
                 r = S.apply(st, self.journal, self.witness)
                 if not r["ok"]:
                     self._note_added(mark)
-                    u = self.journal.undo_to(mark)
                     apply_fs = (r.get("undo") or {}).get("findings", []) + r.get("findings", [])
-                    self._rolled_back(txn, u, apply_fs)
-                    return {**r, "findings": r.get("findings", []) + u["findings"]}
+                    u, post_fs = rollback_with_guards(apply_fs)
+                    return {**r, "findings": r.get("findings", []) + u["findings"] + post_fs}
             reinit_fs, reinit_done = self._apply_reinit(txn)
             if reinit_fs:
                 self._note_added(mark)
-                u = self.journal.undo_to(mark)
-                self._rolled_back(txn, u, [])
-                return F.not_ok("commit refused: constructor_edit", reinit_fs + u["findings"])
+                u, post_fs = rollback_with_guards(())
+                return F.not_ok("commit refused: constructor_edit",
+                                reinit_fs + u["findings"] + post_fs)
             t_applied = time.monotonic()
             fs = []
             armed, n_routes = [], len(self.journal.routes)
@@ -595,20 +641,27 @@ class LocalParticipant(Participant):
                     # findings), so a rolled-back cell is never read as a clean rollback
                     left = list(rep.findings) if rep is not None else []
                     self._note_added(mark)
-                    u = self.journal.undo_to(mark)
-                    self._rolled_back(txn, u, fs + left)
+                    u, post_fs = rollback_with_guards(fs + left)
                     return F.not_ok("repair failed", [F.finding(
                         "repair_failed", f"{type(e).__name__}: {e}", "the cell runs")]
-                        + left + u["findings"], rebuild_routes=routes())
+                        + left + u["findings"] + post_fs, rebuild_routes=routes())
                 fs += rep.findings
             d = F.decide([{**f, "participant": self.name} for f in fs], accept)
             fs = d["findings"]
             rebuild_routes = routes()
             self._note_added(mark)
             if not d["proceed"]:
-                u = self.journal.undo_to(mark)
-                self._rolled_back(txn, u, fs)
-                return F.not_ok(f"commit refused: {d['blocking']}", fs + u["findings"],
+                u, post_fs = rollback_with_guards(fs)
+                return F.not_ok(f"commit refused: {d['blocking']}",
+                                fs + u["findings"] + post_fs,
+                                rebuild_routes=rebuild_routes)
+            guard_fs = self._verify_guards()
+            if guard_fs:
+                u, post_fs = rollback_with_guards(())
+                return F.not_ok(f"commit rolled back: {[f['check'] for f in guard_fs]}",
+                                guard_fs + u["findings"] + (
+                                    [f for f in post_fs if f["check"] not in {g["check"] for g in guard_fs}]
+                                ),
                                 rebuild_routes=rebuild_routes)
             # the decision: still wanted (caller waiting, deadline not passed)? Under the
             # lock, so the caller's give-up and this decision are ordered.
@@ -622,14 +675,13 @@ class LocalParticipant(Participant):
                     self._next_seq += 1
                     self._state[txn] = "committed"
             if abandon is not None:
-                u = self.journal.undo_to(mark)
-                self._rolled_back(txn, u, [])
+                u, post_fs = rollback_with_guards(())
                 with self._lock:
                     if self._state.get(txn) not in ("undone", "partial"):
                         self._state[txn] = "aborted"
                 return F.not_ok(f"commit abandoned: {abandon}; rolled back here", [{
                     **F.finding("deadline_missed", abandon, "commit decided while the host "
-                                "waits for it"), "participant": self.name}] + u["findings"],
+                                "waits for it"), "participant": self.name}] + u["findings"] + post_fs,
                     abandoned=True)
             self._done[txn] = staged
             self._sources[txn] = self._pending.pop(txn, {})
@@ -738,7 +790,10 @@ class LocalParticipant(Participant):
         what the journal cannot undo: repair_not_undoable, accepted or not), the transaction
         is "partial", as after a partial undo: at_base is poisoned and undo repeats the
         findings."""
-        partial_checks = ("repair_not_undoable", "undo_incomplete", "closure_not_restored")
+        partial_checks = (
+            "repair_not_undoable", "undo_incomplete", "closure_not_restored",
+            "process_state_drifted", "weight_layout_changed",
+        )
         lost = [{**f, "participant": self.name} for f in extra_findings
                 if f.get("check") in partial_checks]
         if not u["ok"]:
@@ -753,7 +808,13 @@ class LocalParticipant(Participant):
         self._pending.pop(txn, None)
         self._reinit.pop(txn, None)
         self._pending_maps.pop(txn, None)
-        if self._staged.pop(txn, None) is not None or self._state.get(txn) == "prepared":
+        had_staged = self._staged.pop(txn, None) is not None or self._state.get(txn) == "prepared"
+        guard_fs = self._verify_guards()
+        if guard_fs:
+            self._state[txn] = "partial"
+            self._partial[txn] = guard_fs
+            return F.not_ok(f"abort: {[f['check'] for f in guard_fs]}", guard_fs)
+        if had_staged:
             self._state[txn] = "aborted"
         return F.ok()
 
@@ -788,6 +849,12 @@ class LocalParticipant(Participant):
                     self._pending.pop(txn, None)
                     self._pending_maps.pop(txn, None)
                     self._state[txn] = "undone"
+            guard_fs = self._verify_guards()
+            if guard_fs:
+                with self._lock:
+                    self._partial[txn] = guard_fs
+                    self._state[txn] = "partial"
+                return F.not_ok(f"undo: {[f['check'] for f in guard_fs]}", guard_fs, undone=0)
             return F.ok(undone=0, note="nothing committed")
         mark = self._marks[txn]
         gone = []                     # set if the quiesce call gave up before the job ran
@@ -805,6 +872,13 @@ class LocalParticipant(Participant):
             later = sorted((t for t, n in self._seq.items() if n > seq and t in self._marks),
                            key=lambda t: self._seq[t])
             r = self.journal.undo_to(mark)
+            guard_fs = self._verify_guards()
+            if guard_fs:
+                r = F.not_ok(
+                    f"undo: {[f['check'] for f in guard_fs]}",
+                    list(r.get("findings", [])) + guard_fs,
+                    undone=r.get("undone", 0),
+                )
             for t in [txn] + later:
                 self._marks.pop(t, None)
                 self._seq.pop(t, None)
@@ -1246,6 +1320,9 @@ def _edit_stamp(edit_time, clock):
     return edit_time, mono - max(0.0, time.time() - edit_time)
 
 
+_DRIFT_CHECKS = ("process_state_drifted", "weight_layout_changed")
+
+
 class Coordinator:
     """The transaction host. Two phases:
 
@@ -1305,6 +1382,25 @@ class Coordinator:
                         poison_check, reason, "clean rollback or abort on every participant"),
                         "participant": participant})
             return True
+
+    def _poison_on_drift(self, replies, *, incarnation=None):
+        """Latch recovery and poison coordinator if any reply reports state/weight drift."""
+        for p_name, r in replies:
+            if not isinstance(r, dict):
+                continue
+            for unit in (r.get("ranks") or [r]):
+                if not isinstance(unit, dict):
+                    continue
+                for f in unit.get("findings") or ():
+                    chk = f.get("check")
+                    if chk in _DRIFT_CHECKS:
+                        pname = f.get("participant") or p_name
+                        self._latch_recovery(
+                            f"{pname}: {chk} ({f.get('observed', '')})",
+                            participant=pname,
+                            poison_check=chk,
+                            incarnation=incarnation,
+                        )
 
     def is_recovery_required(self):
         """True once a failed rollback, undo, or unconfirmed abort latched recovery_required."""
@@ -1568,6 +1664,7 @@ class Coordinator:
             for p, r in zip(parts,
                             self._fanout(parts, lambda p: call(p, "abort", abort_deadline))):
                 res[p.name]["abort"] = r
+                self._poison_on_drift([(p.name, r)], incarnation=inc)
                 if not r["ok"] and not r.get("queued") and p.name not in missed:
                     self._latch_recovery(
                         f"{p.name}: unconfirmed abort ({r.get('error')})",
@@ -1648,6 +1745,10 @@ class Coordinator:
                     for pname, err in hard_failed:
                         self._latch_recovery(f"{pname}: rollback failed ({err})", participant=pname,
                                              incarnation=inc)
+                self._poison_on_drift(
+                    [(p.name, res[p.name].get(step)) for p in parts for step in ("commit", "undo", "abort")],
+                    incarnation=inc,
+                )
         tl["gap_end"] = now()
         return out
 
@@ -1709,6 +1810,10 @@ class Coordinator:
                                 participant=p.name, poison_check="participant_failed",
                                 incarnation=inc,
                             )
+                    self._poison_on_drift(
+                        [(p.name, t["res"][p.name].get(step)) for p in participants for step in ("prepare", "abort")],
+                        incarnation=inc,
+                    )
                 self._done(txn, {"outcome": "aborted", "hashes": {}, "extra": [],
                                  "rollback": {"status": "not_needed", "participants": {}}})
                 return self._finish(txn, wait=True)
@@ -1753,6 +1858,10 @@ class Coordinator:
                                     participant=p.name, poison_check="participant_failed",
                                     incarnation=inc,
                                 )
+                        self._poison_on_drift(
+                            [(p.name, t["res"][p.name].get("abort")) for p in participants],
+                            incarnation=inc,
+                        )
                     self._done(txn, {"outcome": "aborted", "hashes": {},
                                      "rollback": {"status": "not_needed", "participants": {}},
                                      "extra": [F.finding("participant_failed",
@@ -2178,6 +2287,7 @@ class Coordinator:
                     f"{pname}: undo was partial", participant=pname,
                     poison_check="undo_incomplete", incarnation=txn_inc,
                 )
+        self._poison_on_drift([(n, r.get("undo")) for n, r in res.items()], incarnation=txn_inc)
         return {"ok": ok, "status": status_label, "participants": res, "receipt": rec,
                 "recovery_required": self.is_recovery_required(),
                 "written": self._write(rec)}

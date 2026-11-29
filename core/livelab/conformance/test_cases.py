@@ -7,6 +7,7 @@ number per participant); they exercise the cases' own logic, nothing else.
 
 Run from core/livelab:  python3 -m unittest discover -s conformance -t . -v
 """
+import sys
 import unittest
 
 from . import cases
@@ -20,13 +21,16 @@ class FakeLab:
 
     def __init__(self, receipts=None):
         self.factor, self.version, self.stack, self.n = 1, 0, [], 0
+        self.poisoned, self._pending_drift = False, None
 
     def _fp(self):
         return f"{self.factor}.{self.version}"
 
     def status(self):
-        return {"ok": True, "state": "edited" if self.stack else "base",
-                "txns": [t for t, _ in self.stack], "fingerprint": self._fp(), "poison": None}
+        state = "poisoned" if self.poisoned else ("edited" if self.stack else "base")
+        return {"ok": True, "state": state,
+                "txns": [t for t, _ in self.stack], "fingerprint": self._fp(),
+                "poison": [{"check": "process_state_drifted"}] if self.poisoned else None}
 
     def check(self, workload=None):
         out = {p: [self.factor * i for i in (1, 2, 3)] for p in ("p0", "p1")}
@@ -36,9 +40,21 @@ class FakeLab:
                 "findings": [], "cost_s": 0.0}
 
     def reset(self, kind="state"):
+        if kind == "respawn":
+            self.factor, self.stack, self.poisoned, self._pending_drift = 1, [], False, None
         return {"ok": True, "reset": [kind], "cost_s": 0.0}
 
     def install(self, patch):
+        if self.poisoned:
+            return {"ok": False, "id": None, "outcome": "refused", "codes": ["session_poisoned"],
+                    "mechanisms": [], "findings": [], "cost_s": 0.0}
+        if self._pending_drift is not None:
+            fault = self._pending_drift
+            self._pending_drift = None
+            self.poisoned = True
+            code = "process_state_drifted" if fault == "state_drift" else "weight_layout_changed"
+            return {"ok": False, "id": None, "outcome": "rolled_back", "codes": [code],
+                    "mechanisms": [], "findings": [{"check": code}], "cost_s": 0.0}
         factor = patch["files"]["m"]
         self.n += 1
         tid = f"t{self.n}"
@@ -59,6 +75,9 @@ class FakeLab:
         return {"ok": True, "output": {p: [f * i for i in (1, 2, 3)] for p in ("p0", "p1")}}
 
     def inject(self, fault, **kw):
+        if fault in ("state_drift", "weight_drift"):
+            self._pending_drift = fault
+            return {"ok": True, "fault": fault}
         return {"ok": True}
 
     def close(self):
@@ -221,6 +240,56 @@ class CasesCatchMissingProperties(unittest.TestCase):
     def test_c4_uninstall_catches_an_undo_that_leaves_the_edit(self):
         self.assertCase("c4_uninstall", FakeLab, "pass")
         self.assertCase("c4_uninstall", LeakyUninstall, "FAIL")
+
+    def test_c11_state_and_weight_guard_catches_silent_drift(self):
+        class DriftingPathLab(FakeLab):
+            def __init__(self, receipts=None):
+                super().__init__(receipts)
+                self._marker = "__fake_c11_drift__"
+
+            def install(self, patch):
+                if self._marker not in sys.path:
+                    sys.path.append(self._marker)
+                return super().install(patch)
+
+            def close(self):
+                while self._marker in sys.path:
+                    sys.path.remove(self._marker)
+
+        class SilentDriftInstall(FakeLab):
+            def install(self, patch):
+                self._pending_drift = None
+                factor = patch["files"]["m"]
+                self.n += 1
+                tid = f"t{self.n}"
+                self.stack.append((tid, (self.factor, self.version)))
+                self.factor, self.version = factor, self.version + 1
+                return {"ok": True, "id": tid, "outcome": "committed", "codes": [],
+                        "mechanisms": ["fake"], "findings": [], "cost_s": 0.0}
+
+        class UnsupportedInjectionLab(FakeLab):
+            def inject(self, fault, **kw):
+                return {"ok": False, "error": f"unknown fault {fault}"}
+
+        class DriftingUnsupportedInjectionLab(UnsupportedInjectionLab):
+            def __init__(self, receipts=None):
+                super().__init__(receipts)
+                self._marker = "__fake_c11_unsupported_drift__"
+
+            def install(self, patch):
+                if self._marker not in sys.path:
+                    sys.path.append(self._marker)
+                return super().install(patch)
+
+            def close(self):
+                while self._marker in sys.path:
+                    sys.path.remove(self._marker)
+
+        self.assertCase("c11_state_and_weight_guard", FakeLab, "pass")
+        self.assertCase("c11_state_and_weight_guard", UnsupportedInjectionLab, "pass")
+        self.assertCase("c11_state_and_weight_guard", DriftingUnsupportedInjectionLab, "FAIL")
+        self.assertCase("c11_state_and_weight_guard", DriftingPathLab, "FAIL")
+        self.assertCase("c11_state_and_weight_guard", SilentDriftInstall, "FAIL")
 
 
 if __name__ == "__main__":

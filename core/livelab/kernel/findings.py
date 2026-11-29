@@ -381,6 +381,19 @@ CATALOG = {
           "cost": "seconds"}, ACCEPT],
         "multi-node NVLink domain initialization fails or falls back to slower transport",
         [], True),
+    "process_state_drifted": (
+        "process-level runtime flags (TF32, precision, grad/inference mode, CUDA stream) or "
+        "sys.path changed during the transaction or undo",
+        [RESTART, {"action": "inspect what changed process state and restore it before continuing",
+                   "cost": "seconds"}],
+        "later steps run with different precision, grad mode, stream, or import path than base",
+        [], False),
+    "weight_layout_changed": (
+        "a live model parameter moved storage (data_ptr), changed shape/stride/dtype, or "
+        "disappeared during the transaction or undo",
+        [RESTART, {"action": "respawn the worker group (reset kind respawn)", "cost": "respawn"}],
+        "compiled graphs, kernels, or references to model weights read stale or wrong memory",
+        [], False),
 }
 
 

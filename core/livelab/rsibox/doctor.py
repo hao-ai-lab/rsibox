@@ -100,7 +100,7 @@ def run_preflight(
         else _finding("python_version", "fail", f"Python {py_str} (< 3.11 required)", "Install Python 3.11 or newer.", version=py_str),
         _finding("core_stdlib", "ok", f"{len(_CORE_STDLIB)}/{len(_CORE_STDLIB)} core stdlib modules available", None) if not missing_std
         else _finding("core_stdlib", "fail", f"missing stdlib modules: {missing_std}", "Use standard CPython 3.11+.", missing=missing_std),
-        _finding("core_livelab", "ok", f"kernel {len(core['kernel']['loaded'])} modules, conformance {core['conformance']['case_count']}/11 cases", None, case_count=core["conformance"]["case_count"]) if core["ok"]
+        _finding("core_livelab", "ok", f"kernel {len(core['kernel']['loaded'])} modules, conformance {core['conformance']['case_count']}/12 cases", None, case_count=core["conformance"]["case_count"]) if core["ok"]
         else _finding("core_livelab", "fail", "core kernel or conformance suite failed to load", "Ensure core/livelab is on PYTHONPATH.", missing=core["kernel"]["missing"], conformance_error=core["conformance"]["error"]),
         check_rlimit_nofile(nofile_limits),
     ]

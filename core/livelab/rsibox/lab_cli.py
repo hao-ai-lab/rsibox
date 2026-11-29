@@ -31,7 +31,8 @@ from . import ipc
 
 _CORE_KERNEL_MODULES = (
     "kernel.coordinator", "kernel.findings", "kernel.journal", "kernel.locate",
-    "kernel.receipt", "kernel.session", "kernel.swap", "kernel.witness", "kernel.toy_lab",
+    "kernel.receipt", "kernel.session", "kernel.state_guard", "kernel.swap",
+    "kernel.witness", "kernel.toy_lab",
 )
 _LAB_METHODS = ("install", "check", "reset", "uninstall", "status", "patches", "fresh_check", "inject", "close")
 # Generic GPU/accelerator runtime packages that must stay lazy at lab-module import time.
@@ -420,9 +421,9 @@ def _check_core_health() -> dict:
     try:
         conf_cases = importlib.import_module("conformance.cases")
         case_names = list(getattr(conf_cases, "CASES", ()))
-        conf_ok = len(case_names) == 11
+        conf_ok = len(case_names) == 12
         if not conf_ok:
-            conf_error = f"expected 11 conformance cases, found {len(case_names)}"
+            conf_error = f"expected 12 conformance cases, found {len(case_names)}"
     except Exception as exc:  # noqa: BLE001
         conf_error = f"{type(exc).__name__}: {exc}"
     return {
@@ -562,7 +563,7 @@ def _cmd_doctor(args) -> int:
     print(f"livelab_root:  {report['livelab_root']}")
     print(f"repo_root:     {report['repo_root']}")
     print(f"max_sock_path: {report['max_unix_sock_bytes']} bytes")
-    print(f"core:          {'ok' if core['ok'] else 'FAIL'} (kernel {k_ok}/{k_tot}, conformance {c_cnt}/11)")
+    print(f"core:          {'ok' if core['ok'] else 'FAIL'} (kernel {k_ok}/{k_tot}, conformance {c_cnt}/12)")
     print(f"env_findings:  {len(report['env_findings'])}")
     print()
     w_name = max((len(x["name"]) for x in report["labs"]), default=4)

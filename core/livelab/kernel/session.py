@@ -211,6 +211,20 @@ class Session:
         if reason and reason not in self._recovery_reasons:
             self._recovery_reasons.append(reason)
 
+    def _poison_if_drift(self, findings_iter):
+        existing = {
+            (f.get("check"), f.get("subject") or f.get("participant"))
+            for f in self.poisoned()
+        }
+        for f in findings_iter or ():
+            chk = f.get("check")
+            if chk in ("process_state_drifted", "weight_layout_changed"):
+                subj = f.get("subject") or f.get("participant")
+                if (chk, subj) not in existing:
+                    self.fault(chk, f.get("observed", ""), f.get("expected", ""), subject=subj)
+                    existing.add((chk, subj))
+                self._latch_recovery(f"{chk}: {f.get('observed', '')}")
+
     def _alias_map(self):
         for p in getattr(self.co, "participants", ()):
             if isinstance(p, C.LocalParticipant) and p.alias:
@@ -447,8 +461,9 @@ class Session:
                     next_src[m] = spec["source"]
             self._source_stack.append(next_src)
         else:                                    # aborted or rolled back: base must hold
+            receipt = _read_txn_receipt(self.co, res) if (outcome == "rolled_back" or res.get("txn")) else res.get("receipt")
+            self._poison_if_drift(list(res.get("findings") or ()) + list((receipt or {}).get("findings") or ()))
             if outcome == "rolled_back":
-                receipt = _read_txn_receipt(self.co, res)
                 rb = (receipt or {}).get("rollback") or {}
                 rollback_status = rb.get("status")
                 if rollback_status != "undone":
@@ -488,6 +503,7 @@ class Session:
             t = self.stack[-1]
             u = self.co.undo(t)
             results.append(u)
+            self._poison_if_drift(list(u.get("findings") or ()) + list((u.get("receipt") or {}).get("findings") or ()))
             if not u["ok"]:
                 status_label = u.get("status") or (u.get("receipt") or {}).get("status", "partial")
                 if status_label != "cancelled":

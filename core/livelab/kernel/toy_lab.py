@@ -25,6 +25,7 @@ from kernel import coordinator as C
 from kernel import locate as L
 from kernel import receipt as R
 from kernel import session as SS
+from kernel import state_guard as SG
 from kernel import toy
 
 LIVELAB = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -55,6 +56,28 @@ print(json.dumps(run_workload({r: E.Engine() for r in ranks}, inputs)))
 """
 
 
+class _ToyTensor:
+    def __init__(self, data_ptr=4096, shape=(4, 4), stride=(4, 1), dtype="float32"):
+        self._data_ptr = data_ptr
+        self.shape = shape
+        self._stride = stride
+        self.dtype = dtype
+
+    def data_ptr(self):
+        return self._data_ptr
+
+    def stride(self):
+        return self._stride
+
+
+class _ToyModel:
+    def __init__(self, data_ptr=4096):
+        self.weight = _ToyTensor(data_ptr=data_ptr)
+
+    def named_parameters(self):
+        return [("weight", self.weight)]
+
+
 class ToyLab:
     name = "toy"
 
@@ -63,22 +86,33 @@ class ToyLab:
         self.writer = R.ReceiptWriter(receipts) if receipts else None
         self.check_timeout, self.hang_s = check_timeout, hang_s
         self.base_text = {m: toy.source(m.split(".", 1)[1]) for m in MODULES}
+        self._injected_paths = []
         self._spawn()
         self.session = SS.Session(self.co, MODULES, base_sources=self.base_text)
 
     # -- process layout ------------------------------------------------------------------
+    def _cleanup_drift(self):
+        for marker in self._injected_paths:
+            while marker in sys.path:
+                sys.path.remove(marker)
+        self._injected_paths.clear()
+
     def _spawn(self):
+        self._cleanup_drift()
         tag = f"tl{next(_n)}"
         self.faults = {}
         self.live_text = [dict(self.base_text)]      # one entry per session stack depth
-        self.engines, self.locals, self.pkgs, ps = {}, {}, {}, []
-        for r in self.ranks:
+        self.engines, self.locals, self.pkgs, self.models, ps = {}, {}, {}, {}, []
+        for idx, r in enumerate(self.ranks):
             pkg = self.pkgs[r] = f"{tag}_{r}"
             toy.load_copy(pkg)
             e = self.engines[r] = sys.modules[pkg + ".engine"].Engine()
+            m = self.models[r] = _ToyModel(data_ptr=4096 + idx * 64)
             lp = self.locals[r] = C.LocalParticipant(
                 r, alias={"toy": pkg}, scope={"engine": e},
-                resets={"R2": e.drain, "R3": e.cache.clear})
+                resets={"R2": e.drain, "R3": e.cache.clear},
+                state_guard=SG.ProcessStateGuard(),
+                weight_guard=SG.WeightIntegrityGuard({"model": m}))
             ps.append(C.CallParticipant(r, self._rpc(r, lp)))
         toy.load_copy(f"{tag}_core")
         self.cluster = sys.modules[f"{tag}_core.engine"].Cluster(self.engines)
@@ -103,6 +137,7 @@ class ToyLab:
     def _halt(self):
         self._stop.set()
         self._thread.join(self.hang_s + 5)
+        self._cleanup_drift()
 
     def close(self):
         self._halt()
@@ -290,6 +325,21 @@ class ToyLab:
         elif fault == "tamper":
             fn = sys.modules[self.pkgs[rank] + ".ops"].scale
             fn.__code__ = (lambda x: x * 3).__code__        # a REPL edit, not journaled
+        elif fault in ("state_drift", "weight_drift"):
+            lp = self.locals[rank]
+            q = lp.quiesce
+            model = self.models[rank]
+
+            def drift_once(fn):
+                lp.quiesce = q
+                if fault == "state_drift":
+                    marker = f"__rsibox_state_drift_{next(_n)}__"
+                    self._injected_paths.append(marker)
+                    sys.path.append(marker)
+                else:
+                    model.weight._data_ptr += 128
+                return q(fn)
+            lp.quiesce = drift_once
         else:
             return {"ok": False, "error": f"unknown fault {fault}"}
         return {"ok": True, "fault": fault, "participant": rank}
