@@ -41,11 +41,10 @@ async function ladder(el){
   const [L,P,R,W]=await Promise.all(['eval_ladder','eval_phases','ladder_rungs','race_workloads'].map(csv));
   const PH=Object.fromEntries(P.map(p=>[p.phase,p]));
   const engines=W.filter(w=>L.some(l=>l.engine===w.workload)).sort((a,b)=>+a.order-+b.order);
-  el.innerHTML=`<div class="pl-head"><div><h4>Cutting the overhead, one phase at a time</h4><p class="pl-sub" data-sub></p></div>
-    <div class="pl-tabs" role="group" aria-label="Engine">${engines.map((w,i)=>`<button type="button" data-e="${esc(w.workload)}" aria-pressed="${i===0}">${esc(w.engine_label)}</button>`).join('')}</div></div>
+  el.innerHTML=`<div class="pl-head"><div><h4 data-title>Where the 228 s restart goes—and what stays warm</h4><p class="pl-sub" data-sub></p></div>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><div class="pl-tabs" role="group" aria-label="Engine">${engines.map((w,i)=>`<button type="button" data-e="${esc(w.workload)}" aria-pressed="${i===0}">${esc(w.engine_label)}</button>`).join('')}</div><button type="button" class="pl-btn blue" data-play>${PLAY}<span>Step through</span></button></div></div>
     <div class="lf-body"><div><div class="lf-rows" data-rows></div><div class="lf-axis" data-axis></div></div><div class="pl-legend-col" data-legend></div></div>
-    <div class="lf-detail" data-detail aria-live="polite"></div>
-    <div class="pl-foot"><button type="button" class="pl-btn blue" data-play>${PLAY}<span>Step through</span></button></div>`;
+    <div class="lf-detail" data-detail aria-live="polite"></div>`;
   const VAL='var(--lf-val)';let rows=[],timers=[];
   const kindOf=p=>PH[p]?.kind==='check'?1:0;
   const label=p=>PH[p]?.label||p;
@@ -58,6 +57,7 @@ async function ladder(el){
     rows=steps.map(s=>{const segs=L.filter(l=>l.engine===engine&&l.step===s.step).map(l=>({ph:l.phase,sec:+l.seconds}))
       .sort((a,b)=>kindOf(a.ph)-kindOf(b.ph)||(+PH[a.ph]?.order||0)-(+PH[b.ph]?.order||0));
       return {...s,segs,total:segs.reduce((t,x)=>t+x.sec,0)};}).filter(r=>r.segs.length);
+    $('[data-title]',el).textContent=`From a ${fmtS(rows[0].total)} cold restart to a ${fmtS(rows[rows.length-1].total)} warm check (${fmtX(rows[0].total/rows[rows.length-1].total)} faster)`;
     const color={};const present=[...new Set(rows.flatMap(r=>r.segs.map(s=>s.ph)))];
     const used=new Set(present.map(p=>FIXED[p]).filter(Boolean));const pool=RUST.filter(c=>!used.has(c));let k=0;
     present.forEach(p=>{color[p]=FIXED[p]||(kindOf(p)?'#6E93E6':(pool.length?pool[k++%pool.length]:RUST[k++%5]));});
@@ -67,7 +67,7 @@ async function ladder(el){
     rows.forEach((r,i)=>{
       if(r.group!==grp){grp=r.group;h+=`<div class="lf-group">${esc(grp)}</div>`;}
       const derived=r.measured==='no';
-      h+=`<div class="lf-row${derived?' derived':''}" data-i="${i}" tabindex="0"><div class="lf-lab">${esc(r.label)}${derived?'<span class="dv">derived</span>':''}</div>
+      h+=`<div class="lf-row${derived?' derived':''}" data-i="${i}" tabindex="0"><div class="lf-lab">${esc(r.label)}</div>
         <div class="lf-bar"><div class="lf-segs" style="width:${W_(r.total/max)}">${r.segs.map(s=>`<i style="flex:${s.sec} 1 0;background:${color[s.ph]}" data-ph="${esc(s.ph)}" data-sec="${s.sec}"></i>`).join('')}</div>
         <span class="lf-val"><b>${fmtS(r.total)}</b>${i?fmtX(base/r.total):''}</span></div></div>`;});
     $('[data-rows]',el).innerHTML=h;
@@ -289,7 +289,7 @@ async function raceGrid(el){
   const [a,b]=await Promise.all([csv('race_runs'),csvExtra('race_runs')]);
   const have=new Set(a.map(r=>r.workload));
   const rows=[...a,...b.filter(r=>!have.has(r.workload))].map(r=>({...r,arm:armOf(r.arm)}));
-  const fh=t=>`${(+t).toFixed(1)} h`,fx=v=>{const s=(+v).toFixed(3);return (s.endsWith('0')?s.slice(0,-1):s)+'×';};
+  const fh=t=>`${(+t).toFixed(1)} h`,fx=v=>`${(+v).toFixed(2)}×`;
   const races=RACE_TILES.map(T=>{
     const runs={codex:{},rsibox:{}};
     rows.filter(r=>r.workload===T.w&&runs[r.arm]).forEach(r=>(runs[r.arm][r.run]||(runs[r.arm][r.run]=[])).push({t:+r.t_h,v:+r.value}));

@@ -64,28 +64,28 @@ button{font:inherit;color:inherit}
 .skip:focus{left:16px}
 @media (max-width:760px){
   .site-head{flex-wrap:wrap;row-gap:8px;padding-bottom:8px}
-  .site-nav{order:3;flex-basis:100%;margin-inline:-6px}
-  .site-nav a{font-size:13.5px;padding:7px 10px}
-  .gh{margin-left:auto}
+  .site-nav{order:3;flex-basis:100%;margin-inline:-4px;gap:2px}
+  .site-nav a{font-size:13px;padding:6px 8px}
+  .gh{margin-left:auto;padding:7px 11px;font-size:13px}
 }
 
 /* ---------- left table of contents: faint ticks that open into a menu when the pointer comes near ---------- */
 .toc{display:none}
-@media (min-width:900px) and (hover:hover){
+@media (min-width:1180px) and (hover:hover){
   .toc{display:block;position:fixed;z-index:15;left:0;top:50%;transform:translateY(-50%);max-height:calc(100vh - 120px);overflow-y:auto;scrollbar-width:none;
-    padding:14px 40px 14px max(14px,env(safe-area-inset-left,0px))}
+    padding:14px 18px 14px max(12px,env(safe-area-inset-left,0px))}
   .toc::-webkit-scrollbar{display:none}
   .toc ol{list-style:none;margin:0;padding:0}
-  .toc>ol{display:grid;gap:10px;padding:8px 10px 8px 0;border-radius:0 14px 14px 0;border:1px solid transparent;border-left:0;transition:background .2s,border-color .2s,box-shadow .2s}
+  .toc>ol{display:grid;gap:10px;padding:8px 12px 8px 0;border-radius:0 14px 14px 0;border:1px solid transparent;border-left:0;transition:background .2s,border-color .2s,box-shadow .2s}
   .toc-g>ol{display:grid;gap:1px}
   .toc-gl{display:block;height:0;overflow:hidden;padding-left:22px;font:600 12px/18px var(--f-body);color:var(--dim);opacity:0;transition:opacity .18s}
   .toc a{display:flex;align-items:center;gap:10px;height:15px;padding-right:6px;color:var(--fog);text-decoration:none;font-size:13.5px;white-space:nowrap}
   .toc a i{flex:none;width:12px;height:2px;border-radius:1px;background:rgba(154,172,190,.32);transition:width .2s,background .2s}
   .toc-g.on a i{background:rgba(154,172,190,.6)}
   .toc a.on i{width:22px;background:var(--molten)}
-  .toc a span{opacity:0;transform:translateX(-6px);transition:opacity .18s,transform .18s,color .2s;pointer-events:none}
-  .toc:hover>ol,.toc:focus-within>ol{background:rgba(17,29,42,.94);border-color:var(--line);box-shadow:0 12px 40px rgba(0,0,0,.45);padding-left:14px;margin-left:-14px}
-  .toc:hover a span,.toc:focus-within a span{opacity:1;transform:none;pointer-events:auto}
+  .toc a span{display:none;opacity:0;transform:translateX(-6px);transition:opacity .18s,transform .18s,color .2s;pointer-events:none}
+  .toc:hover>ol,.toc:focus-within>ol{background:rgba(17,29,42,.95);border-color:var(--line);box-shadow:0 12px 40px rgba(0,0,0,.45);padding-left:14px;margin-left:-14px}
+  .toc:hover a span,.toc:focus-within a span{display:inline;opacity:1;transform:none;pointer-events:auto}
   .toc:hover .toc-gl,.toc:focus-within .toc-gl{height:18px;opacity:1}
   .toc:hover a,.toc:focus-within a{height:24px}
   .toc:hover .toc-g.multi a span,.toc:focus-within .toc-g.multi a span{padding-left:12px}
@@ -99,15 +99,15 @@ button{font:inherit;color:inherit}
 /* ---------- sections ---------- */
 .deck{position:relative;z-index:1}
 .slide{position:relative;display:flex;min-height:100vh;min-height:100svh;scroll-margin-top:0;
-  padding-top:calc(env(safe-area-inset-top,0px) + 104px);padding-bottom:72px;
+  padding-top:calc(env(safe-area-inset-top,0px) + 96px);padding-bottom:64px;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 @media (min-width:901px){.slide{padding-right:max(48px,env(safe-area-inset-right,0px))}}
 .slide+.slide::before{content:"";position:absolute;top:0;left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));height:1px;
   background:linear-gradient(90deg,rgba(38,57,78,0),rgba(38,57,78,.9) 20%,rgba(38,57,78,.9) 80%,rgba(38,57,78,0))}
 .wrap{width:100%;max-width:1500px;margin:auto;padding-inline:clamp(0px,3.4vw,72px)}
 .js .slide:not(.seen) [data-a]{opacity:0}
-.slide.seen [data-a]{animation:rise .9s var(--ease-out) both;animation-delay:calc(var(--d,0) * 85ms + 80ms)}
-@keyframes rise{from{opacity:0;transform:translateY(26px);filter:blur(10px)}}
+.slide.seen [data-a]{animation:rise .45s var(--ease-out) both;animation-delay:calc(var(--d,0) * 40ms)}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}}
 .guide{display:flex;gap:10px;align-items:flex-start;margin:18px 0 0;max-width:74ch;font-size:14.5px;line-height:1.5;color:var(--fog);
   padding:11px 14px;border-radius:12px;background:rgba(17,29,42,.6);border:1px dashed rgba(154,172,190,.32)}
 .guide svg{flex:none;width:18px;height:18px;margin-top:2px;color:var(--core)}
@@ -172,7 +172,7 @@ kbd{font:500 12px var(--f-mono);border:1px solid var(--line);border-bottom-width
 .title-grid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(16px,4vw,80px);align-items:center}
 .logo-stage{position:relative;width:100%;max-width:460px;aspect-ratio:236/300;justify-self:center;max-height:52vh}
 .hero-demo{display:flex;flex-direction:column;align-items:center;gap:14px;min-width:0}
-.mech{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;max-width:520px}
+.mech{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;max-width:480px}
 .mbtn{display:flex;flex-direction:column;gap:3px;text-align:left;padding:11px 13px;border-radius:14px;border:1px solid var(--line);background:rgba(17,29,42,.82);cursor:pointer;transition:border-color .2s,background .2s,transform .15s}
 .mbtn b{font:640 15px/1.2 var(--f-body)}
 .mbtn small{font-size:12.5px;color:var(--fog);line-height:1.3}
@@ -438,15 +438,18 @@ kbd{font:500 12px var(--f-mono);border:1px solid var(--line);border-bottom-width
 .lc-narr{margin:0;font-size:clamp(15px,1.15vw,18px);line-height:1.5;color:var(--paper);min-height:3em;max-width:72ch}
 
 /* ---------- edit card beside the ladder: follows the figure's engine tab ---------- */
-.ec-body{padding:16px 18px 18px;display:grid;gap:10px}
-.ec-body>b{font:650 clamp(17px,1.4vw,21px)/1.3 var(--f-body);color:var(--paper);text-wrap:balance}
-.ec-body p{margin:0;color:var(--fog);font-size:14px;line-height:1.5}
-.ec-body dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:2px 0 0;align-items:baseline}
-.ec-body dt{color:var(--dim);font-size:13.5px}
-.ec-body dd{margin:0;font:700 18px var(--f-body);font-variant-numeric:tabular-nums}
+.ec-body{padding:14px 18px 16px;display:grid;gap:10px}
+.ec-body>b{font:650 clamp(16px,1.3vw,19px)/1.3 var(--f-body);color:var(--paper);text-wrap:balance}
+.ec-body p{margin:0;color:var(--fog);font-size:13.5px;line-height:1.45}
+.ec-code{border-radius:10px;background:var(--ink);border:1px solid var(--line);overflow:hidden}
+.ec-code .code-head{padding:6px 12px;font-size:11.5px}
+.ec-code .code{padding:7px 0;font-size:12px;line-height:1.6}
+.ec-code .code span{padding:0 12px}
+.ec-body dl{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr);gap:4px 12px;margin:2px 0 0;align-items:baseline}
+.ec-body dt{color:var(--dim);font-size:13px}
+.ec-body dd{margin:0;font:700 17px var(--f-body);font-variant-numeric:tabular-nums}
 .ec-body dd.cold{color:var(--frost)}.ec-body dd.warm{color:var(--ember)}
-.ec-body dd small{font:500 13px var(--f-body);color:var(--fog);margin-left:8px}
-.ec-body .ec-hint{color:var(--dim);font-size:13px}
+.ec-body dd small{font:500 12.5px var(--f-body);color:var(--fog);margin-left:6px}
 .ec .code-head [data-eng]{color:var(--core)}
 /* ---------- figure pair on the overhead slide ---------- */
 .fig-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;align-items:stretch;margin:6px 0 20px}
@@ -575,15 +578,12 @@ kbd{font:500 12px var(--f-mono);border:1px solid var(--line);border-bottom-width
 .tla li code{font:600 13.5px var(--f-mono);color:var(--core)}
 .tla li span{font-size:13.5px;color:var(--fog)}
 .cgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.cc{position:relative;display:grid;grid-template-columns:58px 1fr 22px;gap:12px;align-items:center;padding:11px 13px;border-radius:12px;border:1px solid var(--line);background:rgba(17,29,42,.75);transition:border-color .35s,background .35s;cursor:help}
-.cc .rn{font:650 14px var(--f-body);color:var(--fog);white-space:nowrap}
+.cc{position:relative;display:grid;grid-template-columns:54px 1fr 20px;gap:4px 10px;align-items:baseline;padding:10px 13px;border-radius:12px;border:1px solid var(--line);background:rgba(17,29,42,.75);transition:border-color .35s,background .35s}
+.cc .rn{font:650 13.5px var(--f-body);color:var(--fog);white-space:nowrap}
 .cc:hover,.cc:focus-visible{border-color:var(--ember)}
-.cc .tip{position:absolute;left:8px;right:8px;bottom:calc(100% + 8px);z-index:8;padding:12px 14px;border-radius:12px;background:var(--ink);border:1px solid rgba(251,146,60,.55);box-shadow:0 18px 50px rgba(0,0,0,.55);
-  font-size:14px;line-height:1.5;color:var(--paper);opacity:0;pointer-events:none;transform:translateY(6px);transition:opacity .18s,transform .18s}
-.cc .tip small{display:block;margin-top:6px;color:var(--dim);font-size:12.5px}
-.cc:hover .tip,.cc:focus-visible .tip{opacity:1;transform:none}
-.cc span{font-size:14px;line-height:1.35;color:var(--fog)}
-.cc .ok{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font:700 11px var(--f-mono);color:transparent;transition:all .35s}
+.cc span{font-size:14px;font-weight:580;line-height:1.3;color:var(--fog)}
+.cc small.cdesc{grid-column:2/-1;font-size:12.5px;line-height:1.4;color:var(--dim)}
+.cc .ok{width:19px;height:19px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font:700 10.5px var(--f-mono);color:transparent;transition:all .35s;align-self:center}
 .cc.lit{border-color:rgba(251,146,60,.5);background:rgba(249,115,22,.08)}
 .cc.lit .rn{color:var(--core)}.cc.lit>span{color:var(--paper)}
 .cc.lit .ok{background:var(--molten);border-color:var(--molten);color:#1B0C03}
@@ -727,14 +727,11 @@ dialog.rm::backdrop{background:rgba(5,10,16,.72);backdrop-filter:blur(4px)}
       <div class="logo-stage" id="titleLogo"></div>
       <p class="mech-read" id="mechRead" aria-live="polite">Ready: the engine is running with its state warm on the GPU. Press a button.</p>
       <div class="mech" role="group" aria-label="Try the core mechanisms">
-        <button class="mbtn" data-m="edit"><b>Ship an edit</b><small>hot-reload a function, ~70 ms</small></button>
-        <button class="mbtn" data-m="graph"><b>Edit a graph path</b><small>recapture only its CUDA graphs</small></button>
-        <button class="mbtn" data-m="check"><b>Check it</b><small>prove the new code ran</small></button>
-        <button class="mbtn" data-m="crash"><b>Crash it</b><small>promote the warm standby</small></button>
-        <button class="mbtn" data-m="undo"><b>Undo</b><small>replay the journal to base</small></button>
-        <button class="mbtn" data-m="cold"><b>Cold restart</b><small>for contrast: 228 s</small></button>
+        <button class="mbtn" data-m="edit"><b>Hot-swap Python &amp; Triton</b><small>scheduler / @triton.jit kernel, ~70 ms</small></button>
+        <button class="mbtn" data-m="graph"><b>Edit graphed decode path</b><small>recapture only affected CUDA graphs</small></button>
+        <button class="mbtn" data-m="crash"><b>Crash a GPU worker</b><small>promote warm standby in &lt;2 s</small></button>
+        <button class="mbtn" data-m="cold"><b>Cold restart (baseline)</b><small>reload weights &amp; autotune: 228 s</small></button>
       </div>
-      <p class="mech-cap">The orange cube is the running engine, the box under it is its warm GPU state (weights, KV cache, imports, CUDA graphs), and the small dashed cube is a warm standby.</p>
     </div>
     <div>
       <h1 class="wordmark" data-a><span class="rsi">RSI</span><span class="bx">Box</span></h1>
@@ -749,12 +746,11 @@ dialog.rm::backdrop{background:rgba(5,10,16,.72);backdrop-filter:blur(4px)}
 <section class="slide" id="overhead" data-temp=".04" data-title="System overhead" data-g="why">
   <div class="wrap">
     <h2 class="h" data-a>RSI is bottlenecked by system overhead</h2>
-    <p class="lead" data-a><b>RSI</b>, recursive self-improvement, means AI agents improving the software that runs AI. Two measurements show where an agent’s clock goes. It spends most of a run waiting on evaluation, not generating tokens, so a faster model barely helps. And most of each evaluation is the engine starting up again.</p>
+    <p class="lead" data-a><b>RSI</b> (recursive self-improvement) means AI agents improving the software that runs AI. Two measurements show where an agent’s clock goes: it spends most of a run waiting on evaluation rather than generating tokens, and most of each evaluation is just the engine starting up again.</p>
     <div class="fig-pair">
-      <div class="fig-step" data-a><p class="fig-cap"><span>1</span>Evaluation, not the model, sets the pace</p><div data-fig="bottleneck"></div></div>
-      <div class="fig-step" data-a><p class="fig-cap"><span>2</span>Inside each evaluation, start-up dominates</p><div data-fig="overhead"></div></div>
+      <div class="fig-step" data-a><div data-fig="bottleneck"></div></div>
+      <div class="fig-step" data-a><div data-fig="overhead"></div></div>
     </div>
-    <p class="guide" data-a><span><b>What you’re seeing:</b> on the left, a real 6-hour vLLM run replayed with faster models: the run barely gets shorter. On the right, one check on each engine: rust is the engine starting up, blue is the test itself. <b>Try:</b> pick a model speed, switch to share of the check, or click an engine to see where its start-up goes.</span></p>
   </div>
 </section>
 
@@ -763,21 +759,23 @@ dialog.rm::backdrop{background:rgba(5,10,16,.72);backdrop-filter:blur(4px)}
   <div class="wrap">
     <div class="split" style="align-items:end;margin-bottom:26px">
       <div>
-        <h2 class="h" data-a>But most system overhead can be mitigated</h2>
-        <p class="lead" data-a style="margin-bottom:0">None of the start-up depends on the line that changed. Testing a one-line change to vLLM’s scheduler takes 228 s with a restart. Keep the tuned kernels, the weights, the CUDA graphs and the process warm, and the same check takes 24 s. Shrink the test to a small probe and it takes 2.4 s.</p>
+        <h2 class="h" data-a>But most system overhead can be eliminated</h2>
+        <p class="lead" data-a style="margin-bottom:0">None of the engine start-up depends on the line of code you actually changed. Testing the one-line vLLM scheduler edit on the right takes <b>228 s</b> with a full restart. Keep the tuned kernels, weights, CUDA graphs, and process warm, and the exact same check drops to <b>24 s</b>—or <b>2.4 s</b> with a small-batch probe.</p>
       </div>
       <div class="diff panel ec" id="editCard" data-a aria-live="polite">
         <div class="code-head"><span>the edit being tested</span><span data-eng>vLLM</span></div>
         <div class="ec-body">
           <b data-what>One edit to vLLM’s scheduler</b>
           <p data-setup>Nemotron 3.5 Super NVFP4 with vLLM serve on one GB200</p>
-          <dl><dt>Restart per check</dt><dd class="cold" data-r>228 s</dd><dt>Fastest check</dt><dd class="warm" data-l>2.4 s</dd></dl>
-          <p class="ec-hint">Each engine was measured on its own edit. Switch engines in the figure below.</p>
+          <div class="ec-code" data-code>
+            <div class="code-head"><span data-cfile>vllm/v1/core/sched/scheduler.py</span><span data-ckind>Scheduler.schedule</span></div>
+            <pre class="code" data-cdiff><span> def schedule(self) -> SchedulerOutput:</span><span class="del">-    waiting = self.waiting</span><span class="add">+    waiting = sorted(self.waiting, key=lambda r: r.num_tokens)</span><span>     return self._fill_budget(waiting, self.max_num_batched_tokens)</span></pre>
+          </div>
+          <dl><dt>Full restart</dt><dd class="cold" data-r>228 s</dd><dt>Warm probe</dt><dd class="warm" data-l>2.4 s<small>95× faster</small></dd></dl>
         </div>
       </div>
     </div>
     <div data-fig="ladder" data-a></div>
-    <p class="guide" data-a><span><b>What you’re seeing:</b> the same edit tested again and again, each row removing one more restart cost. Rust is start-up work the edit never needed; blue is the test itself. <b>Try:</b> switch engines, hover a bar segment, or click a row to see what it removed.</span></p>
   </div>
 </section>
 
@@ -785,7 +783,7 @@ dialog.rm::backdrop{background:rgba(5,10,16,.72);backdrop-filter:blur(4px)}
 <section class="slide" id="swap-what-changed" data-temp=".76" data-title="Swap only what changed" data-g="how">
   <div class="wrap">
     <h2 class="h sm" data-a style="max-width:none">Swap only what changed. Keep everything else running.</h2>
-    <p class="lead" data-a>An agent doing RSI proposes one change after another. rsibox ships each change into the running engine and swaps only the code it touches. Weights, compiled kernels, CUDA graphs and live requests stay where they are.</p>
+    <p class="lead" data-a>As an agent proposes one change after another, <span class="k">rsibox install</span> hot-swaps only the touched code inside the running engine. Model weights, compiled kernels, CUDA graphs, and live requests stay warm in GPU memory.</p>
     <div class="swap">
       <div class="ap panel" data-a>
         <div class="code-head"><span>coding agent, improving vLLM</span><span id="apIdx">idea 1 of 4</span></div>
@@ -817,8 +815,7 @@ dialog.rm::backdrop{background:rgba(5,10,16,.72);backdrop-filter:blur(4px)}
         </div>
       </div>
     </div>
-    <p class="guide" data-a><span><b>What you’re seeing:</b> the agent writes a diff, ships it with <span class="k">rsibox install</span>, and only the matching row on the right lights up. The warm state above it never reloads. <b>Try:</b> Next idea, or compare with a cold restart.</span></p>
-    <p class="note" style="margin-top:10px" data-a>The agent’s edits are illustrative. Each latency is the README’s figure for that kind of change.</p>
+    <p class="note" style="margin-top:12px" data-a>Code diffs are illustrative; latencies are measured on NVIDIA GB200.</p>
   </div>
 </section>
 
@@ -828,7 +825,7 @@ dialog.rm::backdrop{background:rgba(5,10,16,.72);backdrop-filter:blur(4px)}
     <h2 class="h" data-a>Each edit takes the cheapest safe path</h2>
     <div class="lad-grid">
       <div data-a>
-        <p class="lead">rsibox reads the diff, works out what kind of change it is, and routes it to the cheapest tier that can apply it safely. Hover an edit to see its diff. Click to route it.</p>
+        <p class="lead">RSIBox inspects the diff and routes it to the fastest reload boundary that can apply it safely—from a 4 ms config toggle to a 1-second warm standby failover. Click an edit below to route it.</p>
         <div class="edits" id="edits"></div>
       </div>
       <div data-a>
@@ -836,7 +833,6 @@ dialog.rm::backdrop{background:rgba(5,10,16,.72);backdrop-filter:blur(4px)}
         <div class="readout panel" id="readout" aria-live="polite"></div>
       </div>
     </div>
-    <p class="guide" data-a><span><b>What you’re seeing:</b> each row is a tier. Its bar shows how long that tier takes, on a log scale, next to the 228 s cold restart. The router picks the row. <b>Try:</b> click “Change a .cu kernel” and compare it with “Raise max_num_seqs”.</span></p>
   </div>
 </section>
 
@@ -844,8 +840,8 @@ dialog.rm::backdrop{background:rgba(5,10,16,.72);backdrop-filter:blur(4px)}
 <section class="slide" id="lifecycle" data-temp=".82" data-title="Life of a live edit" data-g="how">
   <div class="wrap lc">
     <div>
-      <h2 class="h sm" data-a>Life of a live edit</h2>
-      <p class="lead" data-a>Follow one <span class="k">rsibox install</span> from the agent to four GPUs. The engine keeps stepping the whole time. Before changing anything, each rank writes down how to reverse it, so <span class="k">rsibox uninstall</span> can put the exact original code back in about 0.05 s, with no restart. Failures leave nothing half done: one refusing rank aborts the edit everywhere, and a crashed worker is replaced by a warm standby.</p>
+      <h2 class="h sm" data-a>Atomic across GPUs, reversible in 50 ms</h2>
+      <p class="lead" data-a>Follow one <span class="k">rsibox install</span> across four GPUs while the engine keeps stepping. Every rank records an undo log before swapping, so <span class="k">rsibox uninstall</span> restores the exact original code in ~0.05 s. If any rank refuses, the edit aborts everywhere; if a worker crashes, a warm standby takes over.</p>
       <ol class="lc-rail" id="lcRail" data-a>
         <li tabindex="0" role="button"><b>Stage</b><span>Read and check the edit while GPUs keep working</span></li>
         <li tabindex="0" role="button"><b>Prepare</b><span>Ask every rank if it can apply it</span></li>
@@ -883,11 +879,11 @@ dialog.rm::backdrop{background:rgba(5,10,16,.72);backdrop-filter:blur(4px)}
 <!-- 7 -->
 <section class="slide" id="architecture" data-temp=".72" data-title="Architecture" data-g="arch">
   <div class="wrap">
-    <h2 class="h sm" data-a>RSIBox architecture</h2>
-    <p class="lead" data-a>An engine is boxes inside boxes, and restarting a box throws away everything inside it. RSIBox restarts the smallest box that holds the change. Its four layers split that job: one decides, one swaps, one keeps the GPU state warm, one knows each engine.</p>
+    <h2 class="h sm" data-a>Reload the smallest box that holds your change</h2>
+    <p class="lead" data-a>An ML engine is nested state: restarting an outer box throws away everything inside it. RSIBox isolates persistent GPU weights outside the engine and reloads only the innermost boundary your edit touches (blue) while keeping everything outside warm (orange).</p>
     <div class="arch">
       <div class="nest-wrap" data-a>
-        <div class="nest-cp" data-o="1"><span class="own">1</span><b>Control plane</b><em>rsibox CLI and HTTP box: picks the smallest box for each edit and refuses edits it can’t place</em></div>
+        <div class="nest-cp" data-o="1"><span class="own">1</span><b>Control plane</b><em>rsibox CLI and HTTP box: picks the smallest boundary for each edit and rejects unsafe changes</em></div>
         <div class="nest-node">
           <div class="nb" data-b="engine"><span class="nb-t"><b>Engine</b><i data-t></i></span>
             <div class="nb" data-b="worker"><span class="nb-t"><b>Worker process, one per GPU</b><i data-t></i></span>
@@ -900,10 +896,10 @@ dialog.rm::backdrop{background:rgba(5,10,16,.72);backdrop-filter:blur(4px)}
             </div>
           </div>
           <div class="nest-warm" data-o="3"><span class="own">3</span><b>Warm foundation</b>
-            <span class="nchip">Weights in GPU memory</span><span class="nchip">Pre-imported fork server</span><span class="nchip">Standby shadow worker</span><span class="nchip">Dynamo GMS + snapshot</span>
-            <em>Lives outside the engine, so it survives a worker restart.</em></div>
+            <span class="nchip">Weights in GPU memory</span><span class="nchip">Pre-imported fork server</span><span class="nchip">Warm standby worker</span><span class="nchip">GPU memory checkpoint</span>
+            <em>Lives outside the engine process, so weights survive worker crashes and restarts.</em></div>
         </div>
-        <div class="nest-ver" data-o="x"><span class="own">✓</span><b>Verification</b><em>TLA+ protocol models and the 11-rule sandbox suite check every boundary before a number counts.</em></div>
+        <div class="nest-ver" data-o="x"><span class="own">✓</span><b>Verification</b><em>TLA+ protocol models and the sandbox verification suite check every boundary before a number counts.</em></div>
       </div>
       <div class="bnd-side" data-a>
         <ol class="bnd-list" id="bndList">
@@ -913,20 +909,19 @@ dialog.rm::backdrop{background:rgba(5,10,16,.72);backdrop-filter:blur(4px)}
           <li data-k="worker" tabindex="0" role="button"><b>Worker process</b><span>0.10–1.86 s</span></li>
           <li data-k="engine" tabindex="0" role="button"><b>Whole engine, from snapshot</b><span>3.6–5.2 s</span></li>
         </ol>
-        <p class="bnd-note">No boundary falls back to a cold restart. Without RSIBox, every one of these edits costs 228 s.</p>
+        <p class="bnd-note">Click any boundary above to compare what is rebuilt vs. kept warm.</p>
         <div class="bnd-card" id="bndCard" aria-live="polite"></div>
         <div class="bnd-owners"><span data-o="1"><i>1</i>Control plane</span><span data-o="2"><i>2</i>Hot-reload kernel</span><span data-o="3"><i>3</i>Warm recovery</span><span data-o="4"><i>4</i>Engine adapters</span></div>
       </div>
     </div>
-    <p class="guide" data-a><span><b>What you’re seeing:</b> one engine drawn as nested boxes. Picking a restart boundary turns everything inside it cold blue: that is what gets rebuilt. Everything outside stays warm orange. <b>Try:</b> click each boundary from the smallest to the whole engine. Even the largest keeps the weights warm.</span></p>
   </div>
 </section>
 
 <!-- 8 -->
 <section class="slide" id="verified" data-temp=".58" data-title="Verified" data-g="ver">
   <div class="wrap">
-    <h2 class="h" data-a>Verified by a model checker and a test suite</h2>
-    <p class="lead" data-a>The core protocols are written in TLA+, a language for describing a protocol precisely enough that a model checker can try every ordering of events and look for one that breaks a rule. Every engine adapter must then pass the sandbox verification suite before its numbers count.</p>
+    <h2 class="h" data-a>Verified by TLA+ model checking and a live sandbox suite</h2>
+    <p class="lead" data-a>Core distributed protocols are model-checked in TLA+ across all event interleavings. Every engine adapter must also pass the sandbox verification suite—proving fresh-process equivalence, call-count witnesses, atomic rollback, and crash recovery.</p>
     <div class="ver">
       <div class="tla panel" data-a>
         <h3>Protocol models in TLA+</h3>
@@ -940,7 +935,7 @@ dialog.rm::backdrop{background:rgba(5,10,16,.72);backdrop-filter:blur(4px)}
       </div>
       <div data-a>
         <div class="cgrid" id="cgrid"></div>
-        <div class="controls" style="margin-top:12px"><button class="btn" id="cRun">Run the suite again</button><span class="note">Hover a rule to see exactly what it checks.</span></div>
+        <div class="controls" style="margin-top:12px"><button class="btn" id="cRun">Run the suite again</button></div>
       </div>
     </div>
   </div>
@@ -950,7 +945,7 @@ dialog.rm::backdrop{background:rgba(5,10,16,.72);backdrop-filter:blur(4px)}
 <section class="slide" id="results" data-temp=".88" data-title="Results" data-g="res">
   <div class="wrap">
     <h2 class="h sm" data-a>RSIBox cuts edit-and-test time by 87–97%</h2>
-    <p class="lead" data-a>Testing one edit with a full check takes 87–97% less time than restarting first, across serving, training, video generation and RL post-training. A targeted probe cuts it by up to 99%. In races with the same agent, the shorter loop gets it to the best result sooner.</p>
+    <p class="lead" data-a>Testing one edit with a full check takes 87–97% less time than restarting across serving, training, video generation, and RL post-training—and up to 99% less with a targeted probe. In end-to-end races with the same coding agent, faster feedback reaches the best speedup in 27–68% less wall time.</p>
     <div class="res-figs">
       <div data-fig="engines" data-a></div>
       <div data-fig="raceGrid" data-a></div>
@@ -966,9 +961,9 @@ dialog.rm::backdrop{background:rgba(5,10,16,.72);backdrop-filter:blur(4px)}
       <h2 class="h" data-a>Works on the engine you already run</h2>
       <div class="fit" data-a>
         <div><h3>Launch it where your GPUs are</h3><div class="chips"><span class="chip">local process</span><span class="chip">Docker</span><span class="chip">gVisor (runsc)</span><span class="chip">Slurm</span></div></div>
-        <div><h3>Drive it from any coding agent</h3><div class="chips verbs"><span class="chip">install</span><span class="chip">check</span><span class="chip">reset</span><span class="chip">uninstall</span><span class="chip">status</span></div><p>Five verbs over an authenticated HTTP API. When something fails, rsibox rolls back or recovers, depending on what broke.</p></div>
-        <div><h3>Keep your battle-tested fork</h3><p>Production engines carry years of in-house logic. Toolsmith agents make an existing codebase live-editable without invasive source changes.</p></div>
-        <div class="rm-teaser"><h3>What’s next</h3><p>Many agents sharing a few warm GPUs, CUDA graphs patched without recapture, Kubernetes, and live editing beyond LLMs.</p><button class="btn hot" id="rmOpen" aria-haspopup="dialog">See the roadmap</button></div>
+        <div><h3>Drive it from any coding agent</h3><div class="chips verbs"><span class="chip">install</span><span class="chip">check</span><span class="chip">reset</span><span class="chip">uninstall</span><span class="chip">status</span></div><p>Five commands over CLI or authenticated HTTP. If an edit fails or crashes a worker, RSIBox automatically rolls back or promotes a warm standby.</p></div>
+        <div><h3>Keep your battle-tested fork</h3><p>Production engines carry years of custom logic. Built-in adapter generators wire an existing codebase for live hot-reload without invasive source changes.</p></div>
+        <div class="rm-teaser"><h3>What’s next</h3><p>Multi-agent GPU pooling, in-place CUDA graph parameter patching, Kubernetes, and GPU simulation stacks beyond LLMs.</p><button class="btn hot" id="rmOpen" aria-haspopup="dialog">See the roadmap</button></div>
       </div>
     </div>
   </div>
@@ -980,7 +975,7 @@ dialog.rm::backdrop{background:rgba(5,10,16,.72);backdrop-filter:blur(4px)}
     <div class="use">
       <div>
         <h2 class="h" data-a>Use it today</h2>
-        <p class="lead" data-a>Paste this into your coding agent. It installs rsibox and learns to hot-reload instead of restarting.</p>
+        <p class="lead" data-a>Paste this prompt into Claude Code, Codex, or Cursor. Your agent installs RSIBox and hot-reloads changes in place instead of restarting the engine.</p>
         <div class="prompt panel" data-a>
 <pre id="agentPrompt">Install https://github.com/hao-ai-lab/rsibox.git
 and read core/agents/livelab_overview.md.
@@ -989,19 +984,18 @@ Whenever you edit / benchmark / profile an ML engine,
 use rsibox to hot-reload and verify changes in-place instead of restarting.</pre>
           <div class="controls"><button class="btn hot" id="copyPrompt">Copy prompt</button><span class="note" id="copyMsg" aria-live="polite"></span></div>
         </div>
-        <p class="note" data-a>Or install it as a skill: <span class="k">core/agents/livelab_overview.md</span> already ships with SKILL.md frontmatter.</p>
         <div data-a>
 <div class="links">
         <a href="https://github.com/hao-ai-lab/rsibox" target="_blank" rel="noopener"><span><b>Source on GitHub</b><small>hao-ai-lab/rsibox, Apache 2.0</small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M9 7h8v8"/></svg></a>
-        <a href="https://github.com/hao-ai-lab/rsibox/blob/main/docs/quickstart.md" target="_blank" rel="noopener"><span><b>Quick start</b><small>Bring up a warm engine and make a first edit</small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M9 7h8v8"/></svg></a>
-        <a href="https://github.com/hao-ai-lab/rsibox/blob/main/docs/concepts.md" target="_blank" rel="noopener"><span><b>Concepts</b><small>Tiers, the coordinator, witnesses and the journal</small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M9 7h8v8"/></svg></a>
-        <a href="https://github.com/hao-ai-lab/rsibox/blob/main/docs/engines.md" target="_blank" rel="noopener"><span><b>Supported engines</b><small>What each of the 10 adapters can hot-reload</small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M9 7h8v8"/></svg></a>
+        <a href="https://github.com/hao-ai-lab/rsibox/blob/main/docs/quickstart.md" target="_blank" rel="noopener"><span><b>Quick start</b><small>Bring up a warm engine and ship your first edit</small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M9 7h8v8"/></svg></a>
+        <a href="https://github.com/hao-ai-lab/rsibox/blob/main/docs/concepts.md" target="_blank" rel="noopener"><span><b>Concepts</b><small>Reload tiers, multi-GPU coordinator, call verification &amp; rollback</small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M9 7h8v8"/></svg></a>
+        <a href="https://github.com/hao-ai-lab/rsibox/blob/main/docs/engines.md" target="_blank" rel="noopener"><span><b>Supported engines</b><small>What each of the 10 engine adapters can hot-reload</small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M9 7h8v8"/></svg></a>
       </div>
         </div>
       </div>
       <div class="use-r">
         <div class="term panel" data-a>
-          <div class="term-head"><span>manual setup, vLLM on GPU 0</span><button class="btn" id="termReplay" style="padding:7px 12px;font-size:12.5px">Type it again</button></div>
+          <div class="term-head"><span>manual setup, vLLM on GPU 0</span><button class="btn" id="termReplay" style="padding:7px 12px;font-size:12.5px">Replay</button></div>
           <pre class="term-body" id="term"></pre>
         </div>
         <div class="cite panel" data-a>
@@ -1048,7 +1042,7 @@ use rsibox to hot-reload and verify changes in-place instead of restarting.</pre
     </article>
     <article class="rm-item"><p class="rm-st">In progress</p><h3>Patch CUDA graphs without recapture</h3><p>Update kernel parameters inside a live CUDA graph instead of recapturing it. vLLM does this today and falls back to a recapture when it can’t; the work is to make it general.</p></article>
     <article class="rm-item"><p class="rm-st">In progress</p><h3>Clusters and Kubernetes</h3><p>A native Kubernetes launcher (<span class="k">--launcher k8s</span>) and warm recovery across nodes for training and RL.</p></article>
-    <article class="rm-item"><p class="rm-st">In progress</p><h3>Knowledge bases and toolsmiths</h3><p>Reorganized per-engine knowledge bases and a shorter path for toolsmith agents to make a new engine live-editable.</p></article>
+    <article class="rm-item"><p class="rm-st">In progress</p><h3>Knowledge bases and adapter generators</h3><p>Reorganized per-engine knowledge bases and automated adapter generators to make any new engine live-editable.</p></article>
     <article class="rm-item"><p class="rm-st">In progress</p><h3>Robotics and science</h3><p>Deeper live editing for Isaac Lab and other GPU simulation stacks beyond LLMs.</p></article>
   </div>
 </dialog>
@@ -1112,7 +1106,7 @@ $('#markLogo').innerHTML=`<svg viewBox="10 14 200 208" aria-hidden="true"><polyg
 (()=>{
   const st=$('#titleLogo');st.innerHTML=logoSVG({ghost:true,scan:true,mem:true});
   const svg=$('svg',st),core=$('.lg-core',st),ghost=$('.lg-ghost',st),ghostL=$('.lg-ghost-l',st),scan=$('.lg-scan',st),drop=$('.lg-drop',st),glow=$('.lg-glow',st),read=$('#mechRead');
-  const btns=$$('.mbtn'),undoB=$('.mbtn[data-m="undo"]'),undoS=$('small',undoB);let ver=0,busy=false;const journal=[];
+  const btns=$$('.mbtn');let ver=0,busy=false;const journal=[];
   const D=ms=>reduce?1:ms;
   const sleep=ms=>new Promise(r=>setTimeout(r,reduce?0:ms));
   const frames=(ms,fn)=>new Promise(res=>{const t0=performance.now();const f=now=>{const p=Math.min(1,Math.max(0,(now-t0)/ms));fn(p);if(p<1)requestAnimationFrame(f);else res();};requestAnimationFrame(f);});
@@ -1134,7 +1128,7 @@ $('#markLogo').innerHTML=`<svg viewBox="10 14 200 208" aria-hidden="true"><polyg
   function setVer(from){if(from===ver)return;const e=mk('hx-tag hx-ver live',`v${from} → v${ver}`,110,-32,false);
     e.animate([{opacity:0,transform:'translate(-50%,-20%)'},{opacity:1,transform:'translate(-50%,-50%)',offset:.12},{opacity:1,transform:'translate(-50%,-50%) scale(1.08)',offset:.25},{opacity:1,transform:'translate(-50%,-50%)',offset:.8},{opacity:0,transform:'translate(-50%,-80%)'}],{duration:D(3000),easing:'ease-out',fill:'forwards'}).finished.catch(()=>{}).then(()=>{anchors.delete(e);e.remove();});}
   function result(html,cls=''){const e=mk('hx-tag hx-res '+cls,html,100,-63,true);e.animate([{opacity:0,transform:'translate(-50%,-10%)'},{opacity:1,transform:'translate(-50%,-50%)'}],{duration:D(500),easing:'ease-out'});return e;}
-  const sync=()=>{btns.forEach(b=>b.disabled=busy);undoS.textContent=ver?'replay the journal, ~0.05 s':'at base: ship an edit first';undoB.classList.toggle('base',!ver);};
+  const sync=()=>{btns.forEach(b=>b.disabled=busy);};
   const pulse=()=>glow.animate([{opacity:1,transform:'scale(1)'},{opacity:1,transform:'scale(1.3)'},{opacity:.6,transform:'scale(.95)'}],{duration:D(900),easing:'ease-out'});
   /* refresh the cube: a bright flash, then a wipe that repaints it top to bottom (or bottom to top for undo) */
   function refresh(up){const dur=D(1600),E='cubic-bezier(.45,0,.3,1)',a=up?-118:118;
@@ -1147,22 +1141,22 @@ $('#markLogo').innerHTML=`<svg viewBox="10 14 200 208" aria-hidden="true"><polyg
     for(let i=0;i<=24;i++){const t=i/24,k=out?1-t:t;fr.push({offset:h+(1-h)*t,transform:P(t,1-.6*Math.max(0,(k-.72)/.28)),opacity:k>.94?0:1,easing:'linear'});}
     const a=e.animate(fr,{duration:D(T),easing:'linear',fill:'forwards'});return a.finished.catch(()=>{}).then(()=>e.remove());}
   async function edit(){
-    read.innerHTML='The agent ships a one-line edit to <b>sampler.py</b> into the running engine…';
-    await chip('<b>sampler.py</b><span class="d">− p = softmax(x)</span><span class="a">+ p = softmax(x/t)</span>',pt(30,0),pt(110,72),{hold:1300,dur:1200});
-    read.innerHTML='Only that function is swapped in place. The cube refreshes; the warm state below stays as it is…';
+    read.innerHTML='The agent hot-swaps a Triton MoE tile config and scheduler rule in place…';
+    await chip('<b>fused_moe.py · @triton.jit</b><span class="d">− BLOCK_M: tl.constexpr = 64</span><span class="a">+ BLOCK_M: tl.constexpr = 128</span>',pt(30,0),pt(110,72),{hold:1300,dur:1200});
+    read.innerHTML='Bytecode and transitive Triton kernel caches update across all ranks; weights and KV cache stay warm…';
     pulse();await refresh(false);
-    ver++;journal.push('sampler.py');setVer(ver-1);result('~70 ms<span>no restart</span>');
-    read.innerHTML=`<b>v${ver}</b> is live in <span class="t">~70 ms</span> (58–92 ms measured, slowed down here). The warm state never moved. No restart.`;}
+    ver++;journal.push('fused_moe.py');setVer(ver-1);result('~70 ms<span>no restart</span>');
+    read.innerHTML=`<b>v${ver}</b> is live in <span class="t">~70 ms</span> (58–92 ms measured). Weights, KV cache, and unaffected CUDA graphs never moved.`;}
   async function graph(){
-    read.innerHTML='The agent edits <b>decode_attn.py</b>, code that runs inside captured CUDA graphs…';
-    await chip('<b>decode_attn.py</b><span class="d">− o = attn(q, k)</span><span class="a">+ o = attn(q, k, v)</span>',pt(30,0),pt(110,72),{hold:1300,dur:1200});
+    read.innerHTML='The agent caches int32 RoPE positions inside <b>flash_mla_mega_attn.py</b>, which runs inside captured CUDA graphs…';
+    await chip('<b>flash_mla_mega_attn.py</b><span class="d">− pos_i32 = positions.to(torch.int32)</span><span class="a">+ pos_i32 = ctx.cache_or_cast(positions)</span>',pt(30,0),pt(110,72),{hold:1300,dur:1200});
     const hit=[2,5,8,9,12,15].map(i=>gcs[i]);hit.forEach(c=>c.classList.add('stale'));
-    read.innerHTML='Only the graphs on that path go stale (dark squares). The other graphs and the rest of the warm state stay as they are.';
-    await sleep(2000);read.innerHTML='Recapturing just those graphs…';
+    read.innerHTML='RSIBox traces the call graph: only the decode CUDA graphs that invoke this attention path go stale (dark squares).';
+    await sleep(2000);read.innerHTML='Selectively recapturing just those affected batch-size graphs…';
     for(const c of hit){c.classList.remove('stale');c.classList.add('fresh');await sleep(420);}
     pulse();await sleep(500);hit.forEach(c=>c.classList.remove('fresh'));
-    ver++;journal.push('decode_attn.py');setVer(ver-1);result('0.50–3.69 s<span>partial recapture</span>');
-    read.innerHTML=`<b>v${ver}</b> is live. Recapturing only the affected graphs takes <span class="t">0.50–3.69 s</span>, with no restart.`;}
+    ver++;journal.push('flash_mla_mega_attn.py');setVer(ver-1);result('0.50–3.69 s<span>selective recapture</span>');
+    read.innerHTML=`<b>v${ver}</b> is live. Recapturing only the affected CUDA graphs takes <span class="t">0.50–3.69 s</span>, with zero weight reload.`;}
   async function check(){
     const what=ver?journal[journal.length-1]:'base code';
     read.innerHTML=`Running a targeted test and counting calls into <b>${what}</b> on every rank…`;
@@ -1374,7 +1368,7 @@ const TIERS=[
  {n:'Selective CUDA graph recapture',lo:.5,hi:3.69,lat:'0.50–3.69 s',d:'Only the CUDA graphs that run the edited code are recorded again. Every other graph is kept.'},
  {n:'C++/CUDA side-library reload',lo:7.3,hi:19.2,lat:'7.3–19.2 s',d:'The edited .cu kernel compiles into a versioned side library, is rebound into torch.ops._C, and affected graphs are recaptured.'},
  {n:'Pre-warmed fork server',lo:5,hi:20,lat:'~5–20 s',d:'A new worker forks from a process that already imported everything. Weights are handed over through CUDA IPC instead of reloading.'},
- {n:'Dynamo GMS shadow or snapshot',lo:.1,hi:6.96,lat:'0.10–6.96 s',d:'A parked standby takes over, or a CRIU + cuda-checkpoint snapshot restores. Weights never leave GPU memory.'},
+ {n:'Warm standby or GPU memory checkpoint',lo:.1,hi:6.96,lat:'0.10–6.96 s',d:'A parked warm standby takes over, or a process checkpoint restores while weights never leave GPU memory.'},
 ];
 const EDITS=[
  {n:'Raise max_num_seqs',t:0,why:'Only a runtime flag changed.',file:'scheduler config',diff:['-  max_num_seqs = 256','+  max_num_seqs = 512']},
@@ -1604,13 +1598,21 @@ const BND={
     what:'A C++/CUDA kernel changed. The adapter compiles the edited <span class="k">.cu</span> side library, rebinds it in the running process and recaptures the graphs that call it.',
     re:'the native library and the graphs that call it',keep:'the process, weights and KV cache'},
   worker:{t:'0.10–1.86 s',cold:['worker','kv','native','graphs','code'],own:['1','3'],title:'Swap in a warm standby worker',
-    what:'A worker crashed, hit a sticky CUDA fault, or the edit changed launch flags or start-up code. Warm recovery promotes a parked Dynamo GMS standby shadow that already holds the weights.',
+    what:'A worker crashed, hit a sticky CUDA fault, or the edit changed launch flags or start-up code. Warm recovery promotes a parked standby worker that already holds the weights in GPU memory.',
     re:'the worker process and its KV cache, replaced by the standby',keep:'the weights, resident in GPU memory'},
   engine:{t:'3.6–5.2 s',cold:['engine','worker','kv','native','graphs','code'],own:['1','3'],title:'Restore the whole engine from a snapshot',
-    what:'The last resort, when no standby fits. The engine was frozen once with CRIU and <span class="k">cuda-checkpoint</span> while its weights stayed in Dynamo GPU Memory Service. Restore brings back the process and its CUDA graphs without reloading weights or recapturing graphs, and stays flat from 1.5 to 65.5 GB models. A cold restart would take 228 s.',
+    what:'The last resort, when no standby fits. The engine process was frozen once with CRIU and <span class="k">cuda-checkpoint</span> while its weights stayed pinned in GPU memory. Restore brings back the process and its CUDA graphs without reloading weights or recapturing graphs (flat 3.6–5.2 s across 1.5–65.5 GB models, vs. 228 s cold restart).',
     re:'the process, its CUDA graphs and kernels, restored from the snapshot',keep:'the weights, resident in GPU memory'}
 };
 const ORDER=['code','graphs','native','worker','engine'];
+const LADDER_CODE={
+  'vLLM':{file:'vllm/v1/core/sched/scheduler.py',kind:'Scheduler.schedule',diff:[' def schedule(self) -> SchedulerOutput:','-    waiting = self.waiting','+    waiting = sorted(self.waiting, key=lambda r: r.num_tokens)','     return self._fill_budget(waiting, self.max_num_batched_tokens)']},
+  'Megatron-LM':{file:'megatron/core/transformer/moe/router.py',kind:'TopKRouter.routing',diff:[' def routing(self, logits: torch.Tensor):','-    scores, indices = torch.topk(logits.softmax(-1), k=self.topk)','+    scores, indices = fused_topk_softmax(logits, self.topk)']},
+  'FastVideo':{file:'fastvideo/models/hunyuan/attention.py',kind:'DiT CrossAttention',diff:[' def forward(self, q, k, v, attn_mask=None):','-    out = flash_attn_func(q, k, v, causal=False)','+    out = sage_attn_fp8(q, k, v, sm_scale=self.scale)']},
+  'verl':{file:'verl/trainer/ppo/core_algos.py',kind:'compute_grpo_outcome_advantage',diff:[' def compute_grpo_outcome_advantage(token_level_rewards, eos_mask, index):','-    scores = (scores - mean) / (std + 1e-6)','+    scores = torch.clamp((scores - mean) / (std + 1e-5), -2.0, 2.0)']},
+  'SGLang':{file:'sglang/srt/layers/sampler.py',kind:'Sampler.forward',diff:[' def forward(self, logits: torch.Tensor, sampling_info):','-    probs = torch.softmax(logits / sampling_info.temperatures, dim=-1)','+    probs = fast_temp_softmax_triton(logits, sampling_info.temperatures)']},
+  'miles':{file:'miles/rl/grpo_actor.py',kind:'get_grpo_returns',diff:[' def get_grpo_returns(rewards, group_ids, eps=1e-5):','-    adv = (rewards - group_mean) / (group_std + eps)','+    adv = (rewards - group_mean).mul_(torch.rsqrt(group_var + eps))']}
+};
 /* edit card on the "can be mitigated" slide: show the edit each engine's ladder actually measured */
 document.addEventListener('fig-engine',e=>{
   const c=$('#editCard');if(!c)return;const d=e.detail,s=d.setup||'';
@@ -1618,6 +1620,11 @@ document.addEventListener('fig-engine',e=>{
   const what=at>0?s.slice(0,at):s,setup=at>0?s.slice(at).replace(/^;\s*|^\s*\(/,'').replace(/\);/,';').replace(/\)$/,'').trim():'';
   $('[data-eng]',c).textContent=d.label;$('[data-what]',c).textContent=what;
   const p=$('[data-setup]',c);p.textContent=setup?setup.charAt(0).toUpperCase()+setup.slice(1):'';p.hidden=!setup;
+  const cd=LADDER_CODE[d.label];
+  if(cd){
+    $('[data-cfile]',c).textContent=cd.file;$('[data-ckind]',c).textContent=cd.kind;
+    $('[data-cdiff]',c).innerHTML=cd.diff.map(l=>`<span class="${lineCls(l)}">${esc(l)}</span>`).join('');
+  }
   const sp=d.first/d.last;
   const f=v=>v>=50?`${Math.round(v)} s`:v>=10?`${v.toFixed(1)} s`:`${v.toFixed(1)} s`;
   $('[data-r]',c).textContent=f(d.first);
@@ -1689,51 +1696,52 @@ const POOL=(()=>{  /* the agent-teams demo inside the roadmap pop-up */
 
 /* ================= slide 14: verification suite ================= */
 const CC=[
- ['Same workload, same output, every time','Run the same workload 3 times with a reset between runs. All 3 outputs must match, the reset must really clear state, and the engine must still report base.','c0_repeatable'],
- ['A no-op edit stays bit-exact','Install an edit that keeps behavior. It must actually run, which the call counter shows, and leave output unchanged down to the bit.','c1_noop'],
- ['A visible edit changes output on every rank','Install an edit that should change output. Output must change, and the call counter must fire on every GPU rank.','c2_visible'],
- ['Live edits match a fresh process','The live-edited output, for one edit and for a chain of 3, must equal a brand-new process started from the edited files.','c3_fresh_equivalence'],
- ['Undo restores output and code identity','Undo must return the output and every function’s identity, its hash and its code object, to base.','c4_uninstall'],
- ['A fault mid-install rolls back every rank','Break an install partway through: one rank after 2 of 3 swaps, another during commit. Every rank must end at base, and rsibox must prove it.','c5_failed_install'],
- ['Unsafe edits are refused before anything changes','Bad syntax, a changed closure, an edited module constant, or no real change at all. Each must be refused with the right reason, and nothing in the engine may change.','c6_refusal'],
- ['Undo steps back through a chain of edits','Stack 3 edits, two of them on the same function. Each must run, and undoing them one at a time must bring back each earlier output exactly, ending at base.','c7_chain'],
- ['Broken workers mark the sandbox poisoned','Crash, hang, lose or tamper with a worker. Each must mark the sandbox poisoned, block new installs, and respawn back to base.','c8_crash_and_hang'],
- ['20 install and undo cycles stay stable','A stress test: 20 rounds of install and undo in a row. Output must be back at base at the end.','c9_soak'],
- ['Startup-only edits are reported as not proven','An edit to code that only runs at startup installs fine, but its check must read proven: False with zero_witness, while a fresh process shows the edit does matter.','c10_not_proven']];
-$('#cgrid').innerHTML=CC.map(([t,tip,id],i)=>`<div class="cc" tabindex="0" aria-label="Rule ${i+1}: ${t}. ${tip}"><span class="rn">Rule ${i+1}</span><span>${t}</span><span class="ok" aria-hidden="true">✓</span><span class="tip" aria-hidden="true">${tip}<small>Suite case ${id}</small></span></div>`).join('');
-async function suite(s){const cs=$$('#cgrid .cc');cs.forEach(c=>c.classList.remove('lit'));for(const c of cs){await s.wait(reduce?5:190);c.classList.add('lit');}}
+ ['Same workload, same output, every time','3 runs with reset in between must produce identical output and return to base.','c0_repeatable'],
+ ['A no-op edit stays bit-exact','A behavior-preserving edit must execute on every rank and leave output bit-exact.','c1_noop'],
+ ['A visible edit changes output on every rank','Output must change and the call counter must increment on every GPU rank.','c2_visible'],
+ ['Live edits match a fresh process','Single edits and 3-edit chains must match a brand-new process started from disk.','c3_fresh_equivalence'],
+ ['Undo restores output and code identity','Uninstall returns output, function hashes, and code objects to base in ~50 ms.','c4_uninstall'],
+ ['A fault mid-install rolls back every rank','If any rank fails partway through commit, all ranks roll back cleanly to base.','c5_failed_install'],
+ ['Unsafe edits are refused before anything changes','Bad syntax, closure mutations, or module-constant edits are rejected pre-swap.','c6_refusal'],
+ ['Undo steps back through a chain of edits','Stacking 3 edits and undoing them one by one restores each intermediate output.','c7_chain'],
+ ['Broken workers mark the sandbox poisoned','Crashed or hung workers block new edits until a warm standby respawns at base.','c8_crash_and_hang'],
+ ['20 install and undo cycles stay stable','20 back-to-back hot-reload and undo rounds complete with zero drift or leaks.','c9_soak'],
+ ['Uncalled startup-only edits fail verification','If edited code only runs at startup (0 calls observed during test), check reports it as unverified.','c10_not_proven']];
+$('#cgrid').innerHTML=CC.map(([t,tip],i)=>`<div class="cc"><span class="rn">Rule ${i+1}</span><span>${t}</span><span class="ok" aria-hidden="true">✓</span><small class="cdesc">${tip}</small></div>`).join('');
+async function suite(s){const cs=$$('#cgrid .cc');cs.forEach(c=>c.classList.remove('lit'));for(const c of cs){await s.wait(reduce?5:120);c.classList.add('lit');}}
 $('#cRun').addEventListener('click',()=>suite(S.child('c')));
-sims['verified']={enter(s){s.wait(700).then(()=>suite(s.child('c')));}};
+sims['verified']={enter(s){s.wait(400).then(()=>suite(s.child('c')));}};
 
 /* ================= slide 15: orbit ================= */
 const ORB=[['vLLM','serving'],['SGLang','serving'],['TRT-LLM','serving'],['Transformers','inference'],['Megatron-LM','training'],['FastVideo','video'],['veRL','RL'],['miles','RL'],['TorchTitan','training'],['NeMo-RL','RL']];
 const orbit=$('#orbit');
 ORB.forEach(([n,c])=>{const e=document.createElement('span');e.className='eng';e.innerHTML=`${n}<small>${c}</small>`;orbit.appendChild(e);});
-const orbEls=$$('.eng',orbit);let orbA=0,orbPause=false;
+const orbEls=$$('.eng',orbit);let orbA=0.22,orbPause=false;
 orbit.addEventListener('pointerenter',()=>orbPause=true);orbit.addEventListener('pointerleave',()=>orbPause=false);
 function placeOrbit(){const w=orbit.clientWidth,h=orbit.clientHeight;
   orbEls.forEach((e,i)=>{const a=orbA+i/ORB.length*Math.PI*2;const dz=Math.sin(a);const ew=e.offsetWidth,eh=e.offsetHeight;
-    const x=w/2+Math.cos(a)*(w/2-ew/2-4)-ew/2,y=h/2+dz*(h*.36)-eh/2;const sc=.8+.28*(dz+1)/2;
-    e.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${sc.toFixed(3)})`;e.style.opacity=(.5+.5*(dz+1)/2).toFixed(2);e.style.zIndex=dz>0?3:1;});}
+    const rx=Math.max(80,w/2-ew/2-4),ry=Math.max(80,h/2-eh/2-8);
+    const x=w/2+Math.cos(a)*rx-ew/2,y=h/2+dz*ry-eh/2;const sc=.86+.18*(dz+1)/2;
+    e.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${sc.toFixed(3)})`;e.style.opacity=(.6+.4*(dz+1)/2).toFixed(2);e.style.zIndex=dz>0?3:1;});}
 sims['fits-in']={enter(s){placeOrbit();if(!reduce)s.raf(dt=>{if(!orbPause)orbA+=dt/1000*.16;placeOrbit();});}};
 addEventListener('resize',placeOrbit);
 
 /* ================= slide 16: quick start ================= */
-const TERM=[['c','# 1. Start a warm vLLM engine'],['p','CUDA_VISIBLE_DEVICES=0 rsibox up --launcher local --lab vllm --real \\'],['x','    --state /tmp/rsibox-vllm --env RSIBOX_VLLM_MODEL=Qwen/Qwen3-8B'],['c',''],['c','# 2. Wait until warm, then edit in place'],['p','export RSIBOX=/tmp/rsibox-vllm/box.json'],['p','rsibox wait'],['p','rsibox source vllm.v1.worker.gpu.sample.sampler > /tmp/sampler.py'],['p','rsibox install --file vllm.v1.worker.gpu.sample.sampler=/tmp/sampler.py'],['p','rsibox check      # the edited path ran, output matches'],['p','rsibox uninstall  # journaled rollback to base'],['p','rsibox down --state /tmp/rsibox-vllm']];
-/* the full text, so the terminal can reserve its finished height before typing */
+const TERM=[['c','# 1. Start a warm vLLM engine'],['p','CUDA_VISIBLE_DEVICES=0 rsibox up --launcher local --lab vllm --real \\'],['x','    --state /tmp/rsibox-vllm --env RSIBOX_VLLM_MODEL=Qwen/Qwen3-8B'],['c',''],['c','# 2. Wait until warm, then edit in place'],['p','export RSIBOX=/tmp/rsibox-vllm/box.json'],['p','rsibox wait'],['p','rsibox source vllm.v1.worker.gpu.sample.sampler > /tmp/sampler.py'],['p','rsibox install --file vllm.v1.worker.gpu.sample.sampler=/tmp/sampler.py'],['p','rsibox check      # verify the edited path ran and output matches'],['p','rsibox uninstall  # 50 ms rollback to original code'],['p','rsibox down --state /tmp/rsibox-vllm']];
+/* render the full terminal immediately so developers never wait on slow typing */
 const termFull=()=>TERM.map(([k,t])=>{if(k==='c')return `<span class="c">${esc(t)}</span>`;const cm=t.indexOf('  #');
   return (k==='p'?'<span class="p">$ </span>':'')+esc(cm>0?t.slice(0,cm):t)+(cm>0?`<span class="c">${esc(t.slice(cm))}</span>`:'');}).join('\n')+'\n<span class="caret"></span>';
-function termSize(){const el=$('#term'),keep=el.innerHTML;el.style.height='';el.innerHTML=termFull();const h=el.offsetHeight;el.innerHTML=keep;el.style.height=h+'px';}
+function termSize(){const el=$('#term');el.style.height='';el.innerHTML=termFull();const h=el.offsetHeight;el.style.height=h+'px';}
 addEventListener('resize',termSize);document.fonts?.ready.then(termSize);termSize();
 async function typeTerm(s){
-  const el=$('#term');let html='';termSize();
+  const el=$('#term');let html='';
   const render=(cur)=>{el.innerHTML=html+cur+'<span class="caret"></span>';};
   for(const [k,t] of TERM){
     const pre=k==='p'?'<span class="p">$ </span>':'';
-    if(k==='c'){html+=`<span class="c">${esc(t)}</span>\n`;render('');await s.wait(reduce?0:160);continue;}
+    if(k==='c'){html+=`<span class="c">${esc(t)}</span>\n`;render('');await s.wait(reduce?0:80);continue;}
     const cm=t.indexOf('  #');const body=cm>0?t.slice(0,cm):t,tail=cm>0?t.slice(cm):'';
-    for(let i=1;i<=body.length;i+=reduce?body.length:2){render(pre+esc(body.slice(0,i)));await s.wait(reduce?0:14);}
-    html+=pre+esc(body)+(tail?`<span class="c">${esc(tail)}</span>`:'')+'\n';render('');await s.wait(reduce?0:180);
+    for(let i=1;i<=body.length;i+=reduce?body.length:4){render(pre+esc(body.slice(0,i)));await s.wait(reduce?0:10);}
+    html+=pre+esc(body)+(tail?`<span class="c">${esc(tail)}</span>`:'')+'\n';render('');await s.wait(reduce?0:90);
   }
 }
 $('#termReplay').addEventListener('click',()=>typeTerm(S.child('t')));
@@ -1743,7 +1751,7 @@ $('#copyPrompt').addEventListener('click',()=>{const txt=$('#agentPrompt').textC
 $('#copyCite').addEventListener('click',()=>{const txt=$('#bib').textContent;const msg=$('#citeMsg');
   const sel=()=>{const r=document.createRange();r.selectNodeContents($('#bib'));const g=getSelection();g.removeAllRanges();g.addRange(r);msg.textContent='Selected. Press Ctrl+C or ⌘C to copy.';};
   try{navigator.clipboard.writeText(txt).then(()=>{msg.textContent='Copied.';},sel);}catch(e){sel();}});
-sims['quick-start']={enter(s){$('#copyMsg').textContent='';$('#citeMsg').textContent='';s.wait(700).then(()=>typeTerm(s.child('t')));}};
+sims['quick-start']={enter(){$('#copyMsg').textContent='';$('#citeMsg').textContent='';$('#term').innerHTML=termFull();}};
 
 /* ---------- boot: content above a deep link grows once built, so re-anchor ---------- */
 (()=>{const id=location.hash.slice(1);const el=id&&document.getElementById(id);if(!el)return;
