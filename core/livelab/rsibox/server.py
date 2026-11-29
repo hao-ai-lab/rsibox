@@ -134,13 +134,7 @@ class Daemon:
         self._thread = None
 
     def write_box_file(self):
-        return write_box_file(
-            self.state_dir,
-            url=self.url,
-            token=self.token,
-            lab=self.box.spec,
-            port=self.port,
-        )
+        return write_box_file(self.state_dir, url=self.url, token=self.token, lab=self.box.spec, port=self.port)
 
     def start(self):
         self._thread = threading.Thread(target=self.httpd.serve_forever, name="rsibox-http", daemon=True)

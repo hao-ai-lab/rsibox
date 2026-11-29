@@ -1,41 +1,48 @@
 # Upstream Engine Plugin Contract
 
-RSIBox works without custom launch wrappers when an inference or training engine exposes six small runtime seams through standard Python entry points. Installing `rsibox` registers the entry points automatically while keeping every hook dormant until `RSIBOX_DEV_MODE=1` is set.
+RSIBox keeps 2PC transaction staging, bytecode/kernel patching, execution proofs (`witness`), and LIFO rollback inside [`core/livelab/kernel/`](../core/livelab/kernel/README.md) rather than rewriting engine schedulers or model runners. Upstream engines only need thin opt-in runtime seams so `rsibox` can register handlers in process without custom launch wrappers.
 
-## Zero-Wrapper Usage
+## Activation Gates & Zero-Wrapper Usage
+
+Two separate gates keep production servers untouched:
+
+1. **Plugin allowlisting (`VLLM_PLUGINS=rsibox` / `SGLANG_PLUGINS=rsibox`):** Tells vLLM or SGLang which installed entry points to load.
+2. **Dormant runtime gate (`RSIBOX_DEV_MODE=1`):** Every RSIBox entry point (`register`, `register_general`, `RsiboxEndpointPlugin`) stays inert and returns immediately without mounting routes, registering RPCs, or importing `torch` unless `RSIBOX_DEV_MODE=1` is set.
 
 ```sh
-RSIBOX_DEV_MODE=1 VLLM_PLUGINS=rsibox vllm serve <model>
-RSIBOX_DEV_MODE=1 SGLANG_PLUGINS=rsibox python3 -m sglang.launch_server --model-path <model>
+# vLLM (with upstream live-runtime seams enabled)
+RSIBOX_DEV_MODE=1 VLLM_PLUGINS=rsibox VLLM_ENABLE_LIVE_RUNTIME=1 vllm serve <model>
+
+# SGLang (with upstream live-runtime seams enabled)
+RSIBOX_DEV_MODE=1 SGLANG_PLUGINS=rsibox python3 -m sglang.launch_server --model-path <model> --enable-live-runtime
 ```
 
-When `RSIBOX_DEV_MODE` is unset or anything other than `"1"`, every entry point (`register`, `register_general`, and `RsiboxEndpointPlugin`) returns immediately without registering routes, patching graph capture, or importing `torch`.
+## Engine Seams vs. RSIBox Handlers
 
-## The Six Upstream Seams
+The engine exposes six minimal seams (defined in [`core/livelab/rsibox/plugins/contract.py`](../core/livelab/rsibox/plugins/contract.py)); RSIBox supplies the transaction, guard, and rollback handlers:
 
-Every plugin maps onto the same six seams in [`core/livelab/rsibox/plugins/contract.py`](../core/livelab/rsibox/plugins/contract.py):
-
-| Seam | Purpose | Hook Surface |
+| Seam | Engine Provides | RSIBox Connects |
 |---|---|---|
-| `config_hot_swap` | Update mutable scheduler/runtime scalars in place | `rsibox_config` / `POST /rsibox/v1/config` |
-| `weight_transport` | Attach or reshard resident GPU weights (CUDA IPC / Dynamo GMS) | `register_weight_transport` |
-| `code_hot_swap` | Stage, validate, and commit Python/Triton edits in a step gap | `rsibox_txn` + `LocalParticipant` + `witness` |
-| `graph_swizzle_or_recapture` | Keep CUDA graph handles (`keep_graph=True`), swizzle Tier-A nodes, or run selective `R1` recapture | `tier_a_swap` / `RecaptureCoordinator` |
-| `state_guard_and_reset` | Verify `ProcessStateGuard` / `WeightIntegrityGuard` and flush KV, RNG, and caches | `rsibox_reset` / `POST /rsibox/v1/reset` |
-| `quiesce_resume_hooks` | Drain in-flight batches for CRIU + `cuda-checkpoint` or Shadow failover | `warmup` / `quiesce` / `resume` (`QuiesceHooks`) |
-
-When `sglang.srt.plugins.live_runtime` or `vllm.plugins.live_runtime` is present, RSIBox registers all six seams natively. On stock upstream `main`, SGLang falls back to `sglang.srt.plugins.hook_registry` and vLLM falls back to `vllm.general_plugins` + `vllm.endpoint_plugins`. Callers porting single-file reloads can use `hot_reload_forward(engine, path, sha256=...)` and `restore_forward(engine)` for SHA-256 verification, execution proofs (`witness`), and `ProcessStateGuard` checks.
+| `config_hot_swap` | `apply_live_config` / `set_internal_state` (when available) | Allowlisted scalar updates via `rsibox_config` or `POST /rsibox/v1/config` |
+| `weight_transport` | `register_weight_transport(name, handler)` (`PluginWeightUpdateContext`) | CUDA IPC / Dynamo GMS weight transport descriptors |
+| `code_hot_swap` | `register_rpc` (SGLang) / `register_worker_rpc` (vLLM) | `rsibox_txn` backed by `LocalParticipant` + `witness` + LIFO journal |
+| `graph_swizzle_or_recapture` | `register_step_gap_hook` + `keep_graph=True` (`VLLM_ENABLE_LIVE_RUNTIME=1`) | Tier-A kernel-node swizzle or `RecaptureCoordinator` selective `R1` |
+| `state_guard_and_reset` | `flush_cache` / worker reset + step-gap RPC | `ProcessStateGuard` + `WeightIntegrityGuard` + `rsibox_reset` |
+| `quiesce_resume_hooks` | `register_quiesce_hook` & `register_resume_hook` | `QuiesceHooks` drain/resume callbacks for CRIU + `cuda-checkpoint` |
 
 ## Latency Escalation Ladder
 
-Edits run at the lowest tier that safely updates what the hardware executes (see [`docs/mechanisms.md`](mechanisms.md)):
-1. **Runtime config swap (`~4 ms`):** Mutate scheduler/config scalars via `config_hot_swap`.
-2. **Python code swap (`~60–90 ms`):** Swap function `__code__` across all ranks in a step gap with `witness` proof and LIFO journal undo.
-3. **Tier-A graph swizzle (`~100 ms`):** Recompile modified `@triton.jit` kernels and update `cuGraphExecKernelNodeSetParams` in place.
-4. **Selective CUDA graph recapture (`~0.5–1.2 s`):** Re-capture affected batch sizes (`R1`) inside the step gap with automatic rollback.
-5. **Dynamo Shadow failover (`~0.1–1.8 s`):** Promote a parked NVIDIA Dynamo GMS standby worker on rank crash or process-boundary edits.
+Edits execute at the cheapest boundary that safely updates hardware execution (measured on NVIDIA B200 in [`docs/mechanisms.md`](mechanisms.md) and [`docs/kernels-and-graphs.md`](kernels-and-graphs.md)):
 
-## Security Posture & Other Engines
+1. **Runtime config swap (`~4–5 ms`):** Live scheduler scalar updates (`3.70–5.15 ms` across vLLM models in [`docs/mechanisms.md`](mechanisms.md)).
+2. **Python code swap (`~58–92 ms`):** Step-gap bytecode swap across ranks with `witness` proof and LIFO undo (`57.9–92.0 ms` across vLLM, SGLang, and TRT-LLM).
+3. **Tier-A graph swizzle (`~100–135 ms`):** Surgical `cuGraphExecKernelNodeSetParams` node update for `@triton.jit` edits (`0.102–0.135 s` warm on vLLM B200 in [`docs/kernels-and-graphs.md`](kernels-and-graphs.md)).
+4. **Selective CUDA graph recapture (`~0.5–3.7 s`):** In-gap `R1` recapture of affected batch sizes (`0.50–3.69 s` on vLLM; `0.85–1.23 s` on SGLang).
+5. **Dynamo Shadow failover (`~0.1–1.9 s`):** Promote a parked NVIDIA Dynamo GMS standby worker on crash or process-boundary edits (`0.101–0.374 s` SGLang promote / `0.312–1.861 s` vLLM).
 
-- **Opt-in & auth:** Disabled unless `RSIBOX_DEV_MODE=1` (and `VLLM_PLUGINS=rsibox` on vLLM). Every `/rsibox/v1/{status,info,install,check,reset,uninstall,source,receipts,config}` route enforces constant-time bearer auth via `rsibox.server.verify_bearer_token`, `<state_dir>/box.json` is written atomically with `0o600` permissions via `rsibox.server.write_box_file`, and `RsiboxEndpointPlugin.init_state` checks `engine_client is None` safely for render-only servers.
-- **TRT-LLM, Dynamo, Megatron, and veRL:** Follow the exact same six-seam contract over [`core/livelab/rsibox/lab.py`](../core/livelab/rsibox/lab.py) (`BaseLab` + `RecaptureCoordinator`) and [`core/livelab/rsibox/warm/`](../core/livelab/rsibox/warm/) (`WeightStore` + `QuiesceHooks`).
+## Endpoints, RPCs, Discovery & Adapters
+
+- **Discovery (`box.json`):** When `RSIBOX_STATE_DIR` is set, `<state_dir>/box.json` is written atomically with `0o600` permissions via `rsibox.server.write_box_file`; `register_general()` preserves an active `http://` endpoint entry written by `RsiboxEndpointPlugin`.
+- **vLLM HTTP endpoints:** `RsiboxEndpointPlugin` mounts `/rsibox/v1/{status,info,install,check,reset,uninstall,source,receipts,config}` with constant-time bearer auth checked before body parsing; `async def init_state(engine_client, state, args)` handles `engine_client is None` safely for render servers, which return `409` on mutation routes.
+- **SGLang RPCs & fallback:** Registers JSON-returning `rsibox_{txn,config,reset,status}` via `sglang.srt.plugins.live_runtime.register_rpc`, falls back to a dotted `HookRegistry.register("sglang.srt.managers.scheduler.Scheduler.handle_rpc_request", ..., HookType.AROUND)` hook on stock SGLang, and provides `hot_reload_forward` / `restore_forward` with SHA-256 verification and `witness` proofs.
+- **Internal adapters:** TRT-LLM, Dynamo, Megatron-LM, and veRL follow the same six-seam split over [`core/livelab/rsibox/lab.py`](../core/livelab/rsibox/lab.py) and [`core/livelab/rsibox/warm/`](../core/livelab/rsibox/warm/).

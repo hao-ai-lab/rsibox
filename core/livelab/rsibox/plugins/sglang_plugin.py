@@ -1,11 +1,12 @@
 """Native SGLang plugin (``sglang.srt.plugins`` entry point) and forward-reload helpers.
 
-Zero hard imports of ``torch`` or ``sglang`` at module load time; ``register()`` is a 100% no-op unless ``RSIBOX_DEV_MODE=1``.
+Zero hard imports of ``torch`` or ``sglang`` at module load time; ``register()`` stays inert and returns immediately unless ``RSIBOX_DEV_MODE=1``.
 """
 from __future__ import annotations
 
 import hashlib
 import hmac
+import json
 import os
 import sys
 from typing import Any, Mapping
@@ -18,6 +19,7 @@ from . import contract as _contract
 
 _ENGINE_SESSIONS: weakref.WeakKeyDictionary[Any, dict[str, Any]] = weakref.WeakKeyDictionary()
 _FALLBACK_SESSIONS: dict[int, dict[str, Any]] = {}
+_SGLANG_RPC_TARGET = "sglang.srt.managers.scheduler.Scheduler.handle_rpc_request"
 
 
 def _build_rebuild_fn(engine: Any, custom_rebuild: Any = None):
@@ -26,7 +28,6 @@ def _build_rebuild_fn(engine: Any, custom_rebuild: Any = None):
     tier_a, recapture = getattr(engine, "tier_a_swap", None), getattr(engine, "recapture", None)
     if not callable(tier_a) and not callable(recapture):
         return None
-
     def _rebuild(txn: str, spec: dict[str, Any]) -> dict[str, Any]:
         if callable(tier_a) and isinstance(res := tier_a(txn=txn, spec=spec), dict) and (res.get("applied") or res.get("ok")):
             return {"ok": True, "ranks": res.get("ranks") or [{"rank": 0, "ok": True, "mode": "tier_a"}]}
@@ -34,7 +35,6 @@ def _build_rebuild_fn(engine: Any, custom_rebuild: Any = None):
             ok = bool(res.get("ok", True))
             return {"ok": ok, "error": res.get("error"), "ranks": res.get("ranks") or [{"rank": 0, "ok": ok}]}
         return {"ok": False, "error": "no compatible Tier-A or R1 rebuild handler", "ranks": []}
-
     return _rebuild
 
 
@@ -87,64 +87,66 @@ def _resolve_module_for_path(engine: Any, path: str, module: str | None) -> str 
     return None
 
 
-def rpc_txn(target: Any, payload: dict[str, Any] | None = None) -> dict[str, Any]:
-    data, rt = dict(payload or {}), _get_engine_runtime(target)
-    op = data.get("op", "install")
+def rpc_txn(target: Any, **kwargs: Any) -> dict[str, Any]:
+    rt, op = _get_engine_runtime(target), kwargs.get("op", "install")
     if op == "uninstall":
-        return rt["session"].uninstall(data.get("txn"))
+        return rt["session"].uninstall(kwargs.get("txn"))
     if op == "prove":
-        txn_id = data.get("txn") or (rt["session"].stack[-1] if rt["session"].stack else None)
-        return rt["co"].prove(txn_id, golden=data.get("golden")) if txn_id else {"ok": False, "error": "no committed transaction to prove"}
-    return rt["session"].install(data.get("plan") or data, edit_time=data.get("edit_time"))
+        txn_id = kwargs.get("txn") or (rt["session"].stack[-1] if rt["session"].stack else None)
+        return rt["co"].prove(txn_id, golden=kwargs.get("golden")) if txn_id else {"ok": False, "error": "no committed transaction to prove"}
+    return rt["session"].install(kwargs.get("plan") or kwargs, edit_time=kwargs.get("edit_time"))
 
 
-def rpc_config(target: Any, payload: dict[str, Any] | None = None) -> dict[str, Any]:
-    return _contract.apply_live_config(target, payload)
+def rpc_config(target: Any, **kwargs: Any) -> dict[str, Any]:
+    return _contract.apply_live_config(target, kwargs.get("updates") if isinstance(kwargs.get("updates"), Mapping) else kwargs)
 
 
-def rpc_reset(target: Any, payload: dict[str, Any] | None = None) -> dict[str, Any]:
-    kind = (payload or {}).get("kind", "state")
+def rpc_reset(target: Any, **kwargs: Any) -> dict[str, Any]:
+    kind = kwargs.get("kind", "state")
     reply = _get_engine_runtime(target)["participant"].reset(kind)
     return {"ok": bool(reply.get("ok")), "kind": kind, "reply": reply}
 
 
-def rpc_status(target: Any, payload: dict[str, Any] | None = None) -> dict[str, Any]:
+def rpc_status(target: Any, **_kwargs: Any) -> dict[str, Any]:
     rt = _get_engine_runtime(target)
     return {**rt["session"].status(), "seams": list(_contract.SEAM_NAMES), "state_guard_drift": rt["state_guard"].moved()}
 
 
+def _json_rpc(fn):
+    return lambda scheduler, **kwargs: json.dumps(fn(scheduler, **kwargs), default=str)
+
+
 def register(registry: Any = None, *, environ: Mapping[str, str] | None = None, state_dir: str | None = None, url: str | None = None) -> dict[str, Any]:
-    """``sglang.srt.plugins`` entry point. 100% no-op unless ``RSIBOX_DEV_MODE=1``."""
+    """``sglang.srt.plugins`` entry point. Inert and returns immediately unless ``RSIBOX_DEV_MODE=1``."""
     if not _contract.is_dev_mode(environ):
         return _contract.make_registration("sglang", False, "noop", reason=f"{_contract.ENV_DEV_MODE}!=1")
     env = os.environ if environ is None else environ
-    rpcs = {"rsibox_txn": rpc_txn, "rsibox_config": rpc_config, "rsibox_reset": rpc_reset, "rsibox_status": rpc_status}
-    seams = {
-        "config_hot_swap": rpc_config, "weight_transport": lambda t, p=None: {"ok": True, "transport": "cuda_ipc_or_gms", "payload": p or {}},
-        "code_hot_swap": rpc_txn, "state_guard_and_reset": rpc_reset,
-        "graph_swizzle_or_recapture": lambda t, s=None: fn("direct", s or {}) if (fn := _build_rebuild_fn(t)) is not None else {"ok": True, "ranks": [], "note": "eager_only"},
-        "quiesce_resume_hooks": lambda t=None: _contract.default_quiesce_hooks("sglang", t),
-    }
+    rpcs = {"rsibox_txn": _json_rpc(rpc_txn), "rsibox_config": _json_rpc(rpc_config), "rsibox_reset": _json_rpc(rpc_reset), "rsibox_status": _json_rpc(rpc_status)}
     box_file = _contract.maybe_emit_plugin_box(state_dir, engine="sglang", url=url, environ=env)
-    live_runtime = registry if registry is not None and any(hasattr(registry, a) for a in ("register_rpc", "register_rpcs", "register_seams", "register_plugin")) else _contract.import_optional("sglang.srt.plugins.live_runtime")
-    if live_runtime is not None:
-        reg = _contract.register_with_live_runtime(live_runtime, engine="sglang", seams=seams, rpcs=rpcs, quiesce_hooks=_contract.default_quiesce_hooks("sglang"), weight_transport=seams["weight_transport"])
-        return _contract.make_registration("sglang", True, "live_runtime", seams=_contract.SEAM_NAMES, box_file=box_file, registered=reg, rpcs=sorted(rpcs))
-    if (hr := _contract.import_optional("sglang.srt.plugins.hook_registry") or registry) is not None:
-        plugin_hook, reg_target = getattr(hr, "plugin_hook", None), registry or (hr.get_hook_registry() if callable(getattr(hr, "get_hook_registry", None)) else hr)
-        reg_fn, hooks = getattr(reg_target, "register", None) or getattr(reg_target, "register_hook", None), []
-        for name, fn in {**rpcs, "quiesce_resume_hooks": seams["quiesce_resume_hooks"]}.items():
-            if callable(plugin_hook):
-                try:
-                    plugin_hook(name)(fn)
-                    hooks.append(name)
-                    continue
-                except TypeError:
-                    pass
-            if callable(reg_fn):
-                reg_fn(name, fn)
-                hooks.append(name)
-        return _contract.make_registration("sglang", True, "hook_registry", seams=_contract.SEAM_NAMES, box_file=box_file, hooks=hooks)
+    lr = registry if registry is not None and callable(getattr(registry, "register_rpc", None)) else _contract.import_optional("sglang.srt.plugins.live_runtime")
+    if lr is not None and callable(getattr(lr, "register_rpc", None)):
+        registered = []
+        for name, fn in rpcs.items():
+            lr.register_rpc(name, fn)
+            registered.append(f"rpc:{name}")
+        if callable(reg_wt := getattr(lr, "register_weight_transport", None)):
+            reg_wt("rsibox", lambda *, context=None, payload=None: list((payload or {}).get("weights", ())) if isinstance(payload, Mapping) else [])
+            registered.append("weight_transport:rsibox")
+        for attr, label in (("register_quiesce_hook", "quiesce_hook"), ("register_resume_hook", "resume_hook")):
+            if callable(reg := getattr(lr, attr, None)):
+                reg(lambda _tags=frozenset(): None)
+                registered.append(label)
+        return _contract.make_registration("sglang", True, "live_runtime", seams=_contract.SEAM_NAMES, box_file=box_file, registered=registered, rpcs=sorted(rpcs))
+    if (hr := _contract.import_optional("sglang.srt.plugins.hook_registry")) is not None and hasattr(hr, "HookRegistry") and hasattr(hr, "HookType"):
+        def _around_rpc(original_fn, scheduler, recv_req, *args, **kwargs):
+            if (method := getattr(recv_req, "method", None)) in rpcs:
+                msg = rpcs[method](scheduler, **(getattr(recv_req, "parameters", None) or {}))
+                io_mod = _contract.import_optional("sglang.srt.managers.io_struct")
+                return io_mod.RpcReqOutput(success=True, message=msg) if (io_mod is not None and hasattr(io_mod, "RpcReqOutput")) else {"success": True, "message": msg}
+            return original_fn(scheduler, recv_req, *args, **kwargs)
+
+        hr.HookRegistry.register(_SGLANG_RPC_TARGET, _around_rpc, hr.HookType.AROUND)
+        return _contract.make_registration("sglang", True, "hook_registry", seams=_contract.SEAM_NAMES, box_file=box_file, hooks=[_SGLANG_RPC_TARGET])
     return _contract.make_registration("sglang", False, "unavailable", box_file=box_file, reason="neither live_runtime nor hook_registry is available")
 
 
