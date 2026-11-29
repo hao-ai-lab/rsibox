@@ -553,7 +553,7 @@ class CliTests(unittest.TestCase):
         doc = json.loads(buf_json.getvalue())
         self.assertTrue(doc["ok"], doc)
         self.assertTrue(doc["core"]["ok"])
-        self.assertEqual(doc["core"]["conformance"]["case_count"], 11)
+        self.assertEqual(doc["core"]["conformance"]["case_count"], 12)
         repos_dir = os.path.join(doc["repo_root"], "repos")
         expected_engines = sorted(
             d for d in os.listdir(repos_dir)
@@ -574,7 +574,7 @@ class CliTests(unittest.TestCase):
         self.assertEqual(rc_txt, 0, buf_txt.getvalue())
         text = buf_txt.getvalue()
         self.assertIn("core:", text)
-        self.assertIn("conformance 11/11", text)
+        self.assertIn("conformance 12/12", text)
         self.assertIn("cli_launch", text)
         for eng in expected_engines:
             self.assertIn(eng, text)

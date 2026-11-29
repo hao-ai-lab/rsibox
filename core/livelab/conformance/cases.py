@@ -1,4 +1,4 @@
-"""The conformance cases c0-c10. Each drives a lab only through `LabUnderTest` (lab.py).
+"""The conformance cases c0-c11. Each drives a lab only through `LabUnderTest` (lab.py).
 
 A case is a function `case(lab) -> [evidence lines]` that raises `CaseFailed` when the lab
 does not show the property. Each docstring says what passing proves and what it does not.
@@ -327,9 +327,60 @@ def c10_not_proven(lab):
             f"fresh {_short(fresh['output'])}"]
 
 
+def c11_state_and_weight_guard(lab):
+    """Passes only if: a clean install/check/uninstall cycle preserves process flags and
+    sys.path, and (when the lab supports state_drift / weight_drift injection) a transaction
+    that mutates process state or weight layout rolls back, reports process_state_drifted /
+    weight_layout_changed, poisons the session, and recovers cleanly on respawn."""
+    from kernel import state_guard as SG
+
+    out0, fp0 = _base(lab)
+    snap0 = SG.fingerprint_process_state()
+    visible = lab.patches()["visible"]
+    _installed(lab, visible, "visible edit")
+    c = lab.check()
+    expect(c["ok"] and c["output"] != out0, "visible edit runs in c11", c)
+    u = lab.uninstall()
+    expect(u["ok"], "uninstall succeeds in c11", u)
+    _at_base(lab, out0, fp0, "after clean cycle in c11")
+    d = SG.drift(snap0, SG.fingerprint_process_state())
+    expect(not d["flags"] and not d["path"],
+           "clean edit preserves process flags and sys.path", d)
+
+    evidence = ["clean install/uninstall preserved process flags and sys.path"]
+    for fault, expected_code in (
+        ("state_drift", "process_state_drifted"),
+        ("weight_drift", "weight_layout_changed"),
+    ):
+        inj = lab.inject(fault)
+        if not inj.get("ok"):
+            continue
+        r = lab.install(visible)
+        expect(not r["ok"] and r["outcome"] in ("aborted", "rolled_back", "refused"),
+               f"{fault}: install fails or refuses", (r.get("outcome"), r.get("codes")))
+        codes = r.get("codes") or [f.get("check") for f in r.get("findings") or ()]
+        expect(expected_code in codes, f"{fault}: reports {expected_code}", codes)
+        st = lab.status()
+        expect(st["state"] == "poisoned", f"{fault}: status poisoned", st)
+        r2 = lab.install(visible)
+        expect(not r2["ok"] and "session_poisoned" in (r2.get("codes") or ()),
+               f"{fault}: poisoned session refuses next install", r2)
+        rs = lab.reset("respawn")
+        expect(rs["ok"], f"{fault}: respawn succeeds", rs)
+        st2 = lab.status()
+        c2 = lab.check()
+        expect(st2["state"] == "base" and c2["ok"] and c2["output"] == out0,
+               f"{fault}: base after respawn", (st2["state"], _short(c2["output"])))
+        expect(c2["proven"] is None and c2["witness"] == {},
+               f"{fault}: no edit live after respawn", c2["witness"])
+        evidence.append(f"{fault}: caught {expected_code}, poisoned, respawned to base")
+    return evidence
+
+
 CASES = {f.__name__: f for f in (
     c0_repeatable, c1_noop, c2_visible, c3_fresh_equivalence, c4_uninstall,
-    c5_failed_install, c6_refusal, c7_chain, c8_crash_and_hang, c9_soak, c10_not_proven)}
+    c5_failed_install, c6_refusal, c7_chain, c8_crash_and_hang, c9_soak,
+    c10_not_proven, c11_state_and_weight_guard)}
 
 # Cases a lab is known to fail, with the reason: {lab name: {case: reason}}. A listed case
 # that passes is reported as an unexpected pass. Empty: the toy lab passes every case.
