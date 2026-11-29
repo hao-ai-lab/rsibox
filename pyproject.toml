@@ -14,6 +14,15 @@ dependencies = []
 [project.scripts]
 rsibox = "rsibox.cli:main"
 
+[project.entry-points."sglang.srt.plugins"]
+rsibox = "rsibox.plugins.sglang_plugin:register"
+
+[project.entry-points."vllm.general_plugins"]
+rsibox = "rsibox.plugins.vllm_plugin:register_general"
+
+[project.entry-points."vllm.endpoint_plugins"]
+rsibox = "rsibox.plugins.vllm_plugin:RsiboxEndpointPlugin"
+
 # `core/livelab` is the shared import root (`PYTHONPATH=core/livelab`) used by
 # `rsibox.cli`, `rsibox.lab`, `forksafe`, `ray_participants`, and every engine
 # adapter under `repos/*/livelab/`, so exposing these top-level names is
@@ -71,6 +80,9 @@ py-modules = [
   "rsibox.client",
   "rsibox.gvisor",
   "rsibox.launch",
+  "rsibox.plugins.contract",
+  "rsibox.plugins.sglang_plugin",
+  "rsibox.plugins.vllm_plugin",
   "rsibox.server",
   "rsibox.services.auxiliary",
   "rsibox.services.buffers",
