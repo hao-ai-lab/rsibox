@@ -1,6 +1,7 @@
 """Unit tests for SGLang Tier-A CUDA/HIP pointer swapping, GraphReplayGuard, and guards."""
 from __future__ import annotations
 
+import contextlib
 import gc
 import sys
 import tempfile
@@ -9,6 +10,7 @@ import unittest
 from dataclasses import dataclass
 from pathlib import Path
 from types import SimpleNamespace
+from unittest import mock
 
 from adapter import agent, graph_guard as GG, pointer_swap as PS, recapture as R1
 from kernel import jit as KJ, journal as J, witness as W
@@ -257,6 +259,16 @@ def _reset_agent_state():
     })
 
 
+@contextlib.contextmanager
+def _cuda_torch_env():
+    ver = getattr(sys.modules.get("torch"), "version", None)
+    if ver is not None and hasattr(ver, "hip"):
+        with mock.patch.object(ver, "hip", None):
+            yield
+    else:
+        yield
+
+
 class SglangPointerSwapTests(unittest.TestCase):
     def setUp(self):
         _reset_agent_state()
@@ -292,11 +304,12 @@ class SglangPointerSwapTests(unittest.TestCase):
 
         mark = journal.mark("t1")
         # Selective sizes=[8] keeps only bs=8 graph & leaves bs=1,4 eager
-        rep = rec.run(
-            runner, "t1", journal, witness, sizes=[8],
-            jit_snapshot=snap, pointer_swap_driver=driver,
-            pointer_swap_compiler=lambda _r, _nk=new_k: _nk,
-        )
+        with _cuda_torch_env():
+            rep = rec.run(
+                runner, "t1", journal, witness, sizes=[8],
+                jit_snapshot=snap, pointer_swap_driver=driver,
+                pointer_swap_compiler=lambda _r, _nk=new_k: _nk,
+            )
         self.assertTrue(rep["ok"], rep)
         self.assertEqual(rep["tier"], "A")
         self.assertEqual(rep["backend"], "cuda")
