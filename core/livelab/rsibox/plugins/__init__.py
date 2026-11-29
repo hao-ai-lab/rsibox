@@ -6,6 +6,6 @@ from .vllm_plugin import RsiboxEndpointPlugin, register_general as register_vllm
 
 __all__ = [
     "ENV_DEV_MODE", "ENV_STATE_DIR", "ENV_TOKEN", "ENV_URL", "LiveRuntimeContract", "RsiboxEndpointPlugin",
-    "SEAM_NAMES", "contract", "emit_box_file", "hot_reload_forward", "is_dev_mode", "prove_forward",
+    "SEAM_NAMES", "apply_live_config", "apply_live_config_async", "contract", "emit_box_file", "hot_reload_forward", "is_dev_mode", "prove_forward",
     "register_sglang", "register_vllm_general", "resolve_token", "restore_forward", "sglang_plugin", "verify_bearer_auth", "vllm_plugin",
 ]
