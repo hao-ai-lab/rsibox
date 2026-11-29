@@ -17,6 +17,32 @@ from . import box as B
 BOX_FILE = "box.json"
 
 
+def generate_token() -> str:
+    return secrets.token_urlsafe(24)
+
+
+def verify_bearer_token(header_value: str | None, token: str) -> bool:
+    return bool(token) and hmac.compare_digest((header_value or "").encode("utf-8"), f"Bearer {token}".encode("utf-8"))
+
+
+def write_box_file(state_dir, *, url: str, token: str, lab: str, pid=None, host=None, port=None, extra=None):
+    if not state_dir:
+        return None
+    target_dir = os.fspath(state_dir)
+    os.makedirs(target_dir, exist_ok=True)
+    path = os.path.join(target_dir, BOX_FILE)
+    tmp = f"{path}.{os.getpid()}.{threading.get_ident()}.tmp"
+    payload = {"url": url, "token": token, "pid": os.getpid() if pid is None else pid,
+               "host": socket.gethostname() if host is None else host, "port": port, "lab": lab, **(extra or {})}
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    if hasattr(os, "fchmod"):
+        os.fchmod(fd, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as handle:
+        json.dump(payload, handle)
+    os.replace(tmp, path)
+    return path
+
+
 def _handler(box, token, stop):
     class Handler(http.server.BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
@@ -33,8 +59,7 @@ def _handler(box, token, stop):
             self.wfile.write(data)
 
         def _authorized(self):
-            got = self.headers.get("Authorization", "")
-            if hmac.compare_digest(got.encode(), f"Bearer {token}".encode()):
+            if verify_bearer_token(self.headers.get("Authorization"), token):
                 return True
             self._drain()
             self._send(401, {"ok": False, "error": "missing or wrong token"})
@@ -100,7 +125,7 @@ class Daemon:
 
     def __init__(self, box, bind="127.0.0.1", port=0, token=None, state_dir=None):
         self.box, self.state_dir = box, state_dir
-        self.token = token or secrets.token_urlsafe(24)
+        self.token = token or generate_token()
         self.httpd = http.server.ThreadingHTTPServer((bind, port), _handler(box, self.token, self.stop))
         self.httpd.daemon_threads = True
         self.port = self.httpd.server_address[1]
@@ -109,16 +134,13 @@ class Daemon:
         self._thread = None
 
     def write_box_file(self):
-        if not self.state_dir:
-            return None
-        os.makedirs(self.state_dir, exist_ok=True)
-        path = os.path.join(self.state_dir, BOX_FILE)
-        fd = os.open(path + ".tmp", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-        with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            json.dump({"url": self.url, "token": self.token, "pid": os.getpid(),
-                       "host": socket.gethostname(), "port": self.port, "lab": self.box.spec}, handle)
-        os.replace(path + ".tmp", path)
-        return path
+        return write_box_file(
+            self.state_dir,
+            url=self.url,
+            token=self.token,
+            lab=self.box.spec,
+            port=self.port,
+        )
 
     def start(self):
         self._thread = threading.Thread(target=self.httpd.serve_forever, name="rsibox-http", daemon=True)

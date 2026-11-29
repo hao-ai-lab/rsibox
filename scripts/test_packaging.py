@@ -28,7 +28,16 @@ LIVELAB_DIR = REPO_ROOT / "core" / "livelab"
 
 RUNTIME_ROOT_MODULES = ("forksafe", "livestream", "ray_participants")
 RUNTIME_ROOT_PACKAGES = ("conformance", "kernel", "rsibox", "survey")
-EXPECTED_PACKAGES = ("conformance", "kernel", "kernel.toy", "rsibox", "rsibox.services", "rsibox.warm", "survey")
+EXPECTED_PACKAGES = (
+    "conformance",
+    "kernel",
+    "kernel.toy",
+    "rsibox",
+    "rsibox.plugins",
+    "rsibox.services",
+    "rsibox.warm",
+    "survey",
+)
 EXPECTED_TOP_LEVEL = sorted((*RUNTIME_ROOT_MODULES, *RUNTIME_ROOT_PACKAGES))
 
 _HAS_SETUPTOOLS = importlib.util.find_spec("setuptools") is not None
@@ -129,6 +138,15 @@ class PackagingMetadataTests(unittest.TestCase):
 
         scripts = proj["scripts"]
         self.assertEqual(scripts, {"rsibox": "rsibox.cli:main"})
+        entry_points = proj["entry-points"]
+        self.assertEqual(
+            entry_points,
+            {
+                "sglang.srt.plugins": {"rsibox": "rsibox.plugins.sglang_plugin:register"},
+                "vllm.general_plugins": {"rsibox": "rsibox.plugins.vllm_plugin:register_general"},
+                "vllm.endpoint_plugins": {"rsibox": "rsibox.plugins.vllm_plugin:RsiboxEndpointPlugin"},
+            },
+        )
 
         for cli_path in (LIVELAB_DIR / "rsibox" / "cli.py",):
             cli_ast = ast.parse(cli_path.read_text(encoding="utf-8"), filename=str(cli_path))
@@ -285,7 +303,9 @@ class SetuptoolsBuildTests(unittest.TestCase):
                 self.assertEqual(sorted(top_level), EXPECTED_TOP_LEVEL)
                 entry_points = zf.read("rsibox-0.1.0.dist-info/entry_points.txt").decode("utf-8")
                 self.assertIn("rsibox = rsibox.cli:main", entry_points)
-                self.assertIn("rsibox = rsibox.cli:main", entry_points)
+                self.assertIn("rsibox = rsibox.plugins.sglang_plugin:register", entry_points)
+                self.assertIn("rsibox = rsibox.plugins.vllm_plugin:register_general", entry_points)
+                self.assertIn("rsibox = rsibox.plugins.vllm_plugin:RsiboxEndpointPlugin", entry_points)
                 # setuptools >= 77 (PEP 639) writes dist-info/licenses/LICENSE;
                 # setuptools 64..76 writes dist-info/LICENSE directly.
                 self.assertTrue(
@@ -330,9 +350,9 @@ class SetuptoolsBuildTests(unittest.TestCase):
             }
             import_check = (
                 "import pathlib, kernel, kernel.toy, conformance, survey, "
-                "rsibox, rsibox.services, rsibox.services.memory, forksafe, livestream, ray_participants\n"
+                "rsibox, rsibox.plugins, rsibox.services, rsibox.services.memory, forksafe, livestream, ray_participants\n"
                 f"site = pathlib.Path({str(site_dir)!r}).resolve()\n"
-                "for mod in (kernel, kernel.toy, conformance, survey, rsibox, rsibox.services, rsibox.services.memory, forksafe, livestream, ray_participants):\n"
+                "for mod in (kernel, kernel.toy, conformance, survey, rsibox, rsibox.plugins, rsibox.services, rsibox.services.memory, forksafe, livestream, ray_participants):\n"
                 "    assert pathlib.Path(mod.__file__).resolve().is_relative_to(site), mod.__file__\n"
             )
             _run_python(import_check, cwd=tmp_path, env=clean_env)
