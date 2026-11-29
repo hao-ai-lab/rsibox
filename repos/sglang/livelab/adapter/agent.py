@@ -1,18 +1,23 @@
 """Scheduler-side agent: one kernel `LocalParticipant` per TP rank, parked via `rsibox_gap`."""
 import contextlib, functools, importlib, json, linecache, logging, os, queue, random, sys, threading
 from multiprocessing.connection import Client
-from adapter import recapture as R1
+from adapter import graph_guard as GG, pointer_swap as PS, recapture as R1
 from rsibox import harness
-from kernel import coordinator as C, findings as F
+from kernel import coordinator as C, findings as F, state_guard as SG
 
 ENV_SGLANG_GMS_NONPAUSEABLE_CG = "RSIBOX_SGLANG_GMS_NONPAUSEABLE_CG"
 _GMS_CG_SHIM_LOCK = threading.RLock()
 _GMS_CG_SHIM_STATE = {"installed": False, "cls": None, "orig_cuda_graph": None, "orig_pause": None}
 _GMS_META_SHIM_STATE = {"installed": False, "cls": None, "orig_create_meta_model": None}
+_EAGER_LAYERS = (".srt.layers.sampler", ".srt.layers.logits_processor")
 
 GAP_METHODS = frozenset({"park", "validate", "commit", "undo", "recapture",
                          "recapture_extend", "recapture_extend_drop", "reset", "release_gap"})
-_STATE = {"participant": None, "recapture": None, "faults": {}, "hooks": [], "plans": {}, "gap_queue": queue.Queue()}
+_STATE = {"participant": None, "recapture": None, "graph_guard": None, "faults": {}, "hooks": [], "plans": {}, "txn_graph_affect": set(), "txn_pre_epoch": {}, "txn_jit_snapshots": {}, "gap_queue": queue.Queue()}
+
+def _affects_graphs(specs, payload):
+    rb = (payload or {}).get("rebuild") or ()
+    return "recapture" in rb or "R1" in rb or any(not m.endswith(_EAGER_LAYERS) and (".srt.models." in m or ".srt.layers." in m) for m in (specs or {}))
 
 def _origin(name):
     return getattr(sys.modules.get(name), "__file__", None) or harness.module_file(name)
@@ -83,31 +88,37 @@ def _reset_state(scheduler):
 def participant(scheduler):
     if _STATE["participant"] is None:
         runner = scheduler.tp_worker.model_runner
+        graph_runner = getattr(runner, "graph_runner", None) or getattr(runner, "decode_cuda_graph_runner", None)
         scope = {"scheduler": scheduler, "worker": scheduler.tp_worker, "model_runner": runner}
         resets = {"state": lambda: _reset_state(scheduler), "R3": lambda: _reset_state(scheduler)}
-        _STATE["participant"] = C.LocalParticipant(f"rank{_rank(scheduler)}", scope=scope, resets=resets,
-                                                   capturing=lambda: _is_capturing(scheduler))
-        _STATE["recapture"] = R1.Recapture()
+        model = getattr(runner, "model", None)
+        _STATE["participant"] = C.LocalParticipant(f"rank{_rank(scheduler)}", scope=scope, resets=resets, capturing=lambda: _is_capturing(scheduler), state_guard=SG.ProcessStateGuard(), weight_guard=SG.WeightIntegrityGuard(model if callable(getattr(model, "named_parameters", None)) else None))
+        guard = _STATE["graph_guard"] = _STATE.get("graph_guard") or GG.GraphReplayGuard()
+        _STATE["recapture"] = R1.Recapture(guard=guard)
+        if "torch" in sys.modules:
+            with contextlib.suppress(Exception): PS.enable_keep_graph()
+        if graph_runner is not None:
+            if GG.has_cuda_graphs(graph_runner): GG.install_replay_guard(graph_runner, guard, capturing_fn=lambda: _is_capturing(scheduler))
+            else: GG.stamp_runner(graph_runner, guard)
     return _STATE["participant"]
 
 def rpc(scheduler, method, payload=None):
     local_p, info, rank_id = participant(scheduler), payload or {}, _rank(scheduler)
-    runner = scheduler.tp_worker.model_runner
+    guard, runner = _STATE["graph_guard"], scheduler.tp_worker.model_runner
     graph_runner = getattr(runner, "graph_runner", None) or getattr(runner, "decode_cuda_graph_runner", None)
     if method == "ping": return {"ok": True, "rank": rank_id, "pid": os.getpid()}
     if method == "inject":
         from adapter.fixture import faults
         return faults.inject(scheduler, local_p, _STATE, **info)
     if method == "graphs":
-        gmap = getattr(graph_runner, "graphs", None) if hasattr(graph_runner, "graphs") else getattr(getattr(graph_runner, "backend", None), "_graphs", None)
-        return {"ok": True, "rank": rank_id, "graphs": len(gmap or {}), "capture_bs": sorted(getattr(graph_runner, "capture_bs", ()) or ())}
+        return {"ok": True, "rank": rank_id, "graphs": len(GG.runner_graphs(graph_runner) or {}), "capture_bs": sorted(getattr(graph_runner, "capture_bs", ()) or ()), "guard": guard.stats()}
     if method in ("recapture", "recapture_extend"):
         if _STATE["faults"].pop("fail_recapture", False): return F.not_ok(f"rank{rank_id}: injected failure", [F.finding(
                 "rebuild_failed", "injected OOM during graph capture", "every size captured")], rank=rank_id)
-        reply = (R1.recapture(_STATE["recapture"], graph_runner, info["txn"], local_p.journal, local_p.witness, sizes=info.get("sizes"))
-                 if method == "recapture" else
-                 _STATE["recapture"].extend(graph_runner, info["txn"], local_p.journal, local_p.witness,
-                                            sizes=info.get("sizes"), extend_id=info.get("extend_id")))
+        if method == "recapture":
+            reply = R1.recapture(_STATE["recapture"], graph_runner, info["txn"], local_p.journal, local_p.witness, sizes=info.get("sizes"), jit_snapshot=_STATE["txn_jit_snapshots"].pop(info["txn"], None), pointer_swap=bool(info.get("pointer_swap", True)), pointer_swap_driver=info.get("pointer_swap_driver") or _STATE.get("pointer_swap_driver"), pointer_swap_compiler=info.get("pointer_swap_compiler") or _STATE.get("pointer_swap_compiler"))
+        else:
+            reply = _STATE["recapture"].extend(graph_runner, info["txn"], local_p.journal, local_p.witness, sizes=info.get("sizes"), extend_id=info.get("extend_id"))
         return {**reply, "rank": rank_id}
     if method == "recapture_extend_drop": return {**_STATE["recapture"].drop_extend(info["txn"], local_p.journal, info.get("extend_id")), "rank": rank_id}
     if method == "prepare":
@@ -115,13 +126,27 @@ def rpc(scheduler, method, payload=None):
         for name, spec in specs.items():
             path, src = _origin(name), spec.get("source")
             if path and src is not None: linecache.cache[path] = (len(src), None, src.splitlines(True), path)
-        reply = local_p.prepare(payload)
-        _STATE["plans"][reply.get("txn")] = set(specs)
-        if not reply.get("ok"): _sync_lines(local_p, specs)
+        reply = local_p.prepare(payload); txn = reply.get("txn"); _STATE["plans"][txn] = set(specs)
+        if not reply.get("ok"): _sync_lines(local_p, specs); (_STATE["txn_graph_affect"].discard(txn) if isinstance(txn, str) else None)
+        elif isinstance(txn, str) and not reply.get("abstain") and _affects_graphs(specs, info): _STATE["txn_graph_affect"].add(txn)
         return reply
+    txn, _ = C.txn_ref(payload)
+    if isinstance(txn, str) and method == "commit" and (se := local_p._staged.get(txn)) is not None and (txn in _STATE["txn_graph_affect"] or any(getattr(st, "jits", ()) for st in se[0])):
+        _STATE["txn_graph_affect"].add(txn)
+        try: _STATE["txn_jit_snapshots"][txn] = PS.snapshot_triton_commit(se[0], se[1])
+        except Exception as exc: _STATE["txn_jit_snapshots"][txn] = {"eligible": False, "reason": f"snapshot_failed:{type(exc).__name__}"}
+    elif isinstance(txn, str) and method in ("abort", "undo"):
+        _STATE["txn_jit_snapshots"].pop(txn, None); (_STATE["txn_graph_affect"].discard(txn) if method == "abort" else None)
     reply = getattr(local_p, method)(payload)
-    if method in ("commit", "abort", "undo"):
-        _sync_lines(local_p, {m for names in _STATE["plans"].values() for m in names})
+    if isinstance(txn, str):
+        if method == "commit" and (not reply.get("ok") or reply.get("abstain")): _STATE["txn_jit_snapshots"].pop(txn, None); _STATE["txn_graph_affect"].discard(txn)
+        elif reply.get("ok") and not reply.get("abstain"):
+            if method == "commit" and txn in _STATE["txn_graph_affect"]: _STATE["txn_pre_epoch"][txn] = guard.code_epoch; guard.bump_code_epoch(f"commit:{txn}")
+            elif method == "undo":
+                undone = [txn, *(reply.get("also_undone") or ())]
+                for ct in undone: _STATE["txn_jit_snapshots"].pop(ct, None); _STATE["txn_graph_affect"].discard(ct)
+                if pre_vals := [v for k in undone if (v := _STATE["txn_pre_epoch"].pop(k, None)) is not None]: guard.restore_code_epoch(min(pre_vals), f"undo:{txn}")
+    if method in ("commit", "abort", "undo"): _sync_lines(local_p, {m for names in _STATE["plans"].values() for m in names})
     return reply
 
 def rsibox_gap(scheduler, gap_id=""):
@@ -468,3 +493,8 @@ def run_scheduler_entry(sock_path, scheduler_module_name, real_entry, *args, **k
     except BaseException as exc:
         print(f"rsibox scheduler exited on {type(exc).__name__}: {exc}", file=sys.stderr, flush=True)
         os._exit(1)
+
+
+if "torch" in sys.modules:
+    with contextlib.suppress(Exception):
+        PS.enable_keep_graph()
