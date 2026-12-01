@@ -1,10 +1,10 @@
-"""SglangLab: live-lab verbs over `rsibox.lab.BaseLab` + `RecaptureCoordinator` across TP ranks."""
+"""SglangLab: live-lab verbs over `rsipod.lab.BaseLab` + `RecaptureCoordinator` across TP ranks."""
 import asyncio, contextlib, functools, hashlib, importlib, importlib.metadata, itertools, json, os, queue, select, signal, socket, sys, threading
 from multiprocessing.connection import Listener
 from adapter import agent
 from adapter.fixture.harness import ConformanceHarness
-from rsibox import ipc
-from rsibox.lab import BaseLab, RecaptureCoordinator
+from rsipod import ipc
+from rsipod.lab import BaseLab, RecaptureCoordinator
 from kernel import coordinator as C, findings as F, locate as L
 
 EAGER_LAYERS = (".srt.layers.sampler", ".srt.layers.logits_processor")
@@ -50,7 +50,7 @@ def _run_on_persistent_spawner(fn, *, fresh_event_loop=False):
                     finally:
                         done.set()
 
-            t = threading.Thread(target=_loop, name="rsibox-sglang-spawner", daemon=True)
+            t = threading.Thread(target=_loop, name="rsipod-sglang-spawner", daemon=True)
             t.start()
             _SPAWN_QUEUE, _SPAWN_THREAD = q, t
         spawner_q = _SPAWN_QUEUE
@@ -225,16 +225,16 @@ class SglangLab(ConformanceHarness, BaseLab):
         }
         server_args = ServerArgs(**init_keys)
         if overrides:
-            declare_resolution(server_args, "rsibox.gms", **overrides)
+            declare_resolution(server_args, "rsipod.gms", **overrides)
         loader_cls = setup_gms(server_args)
-        declare_resolution(server_args, "rsibox.gms.loader", load_format=loader_cls)
+        declare_resolution(server_args, "rsipod.gms.loader", load_format=loader_cls)
         # Upstream setup_gms() reads raw getattr(server_args, "model_loader_extra_config")
         # which stays '{}' under SGLang >=0.5.21 declare_resolution(); sync from resolved overrides.
         agent.sync_sglang_gms_globals(server_args)
         return server_args
 
     def _prepare_weight_store(self):
-        """Prepare an optional pluggable `rsibox.warm.WeightStore` (e.g. `DynamoGmsStore`)."""
+        """Prepare an optional pluggable `rsipod.warm.WeightStore` (e.g. `DynamoGmsStore`)."""
         store = self.weight_store
         if store is None or getattr(store, "name", "none") == "none":
             return None
@@ -242,7 +242,7 @@ class SglangLab(ConformanceHarness, BaseLab):
         vis = os.environ.get("CUDA_VISIBLE_DEVICES")
         uuid_map_json = None
         if store.name == "dynamo_gms" and vis is not None and vis.strip():
-            from rsibox.warm.dynamo_gms import build_device_uuid_map
+            from rsipod.warm.dynamo_gms import build_device_uuid_map
             resolver = getattr(store, "_resolve_targets", None)
             targets = resolver(visible_devices=vis, tp=tp_size) if callable(resolver) else None
             if targets and any(logical != phys for logical, (phys, _) in enumerate(targets)):
@@ -268,7 +268,7 @@ class SglangLab(ConformanceHarness, BaseLab):
         env_removals = []
         nonpauseable_cg = bool(getattr(self, "allow_nonpauseable_cuda_graphs", False))
         if store.name == "dynamo_gms":
-            from rsibox.warm.dynamo_gms import ENV_GMS_DEVICE_UUID_MAP, uninstall_visible_devices_uuid_shim
+            from rsipod.warm.dynamo_gms import ENV_GMS_DEVICE_UUID_MAP, uninstall_visible_devices_uuid_shim
             if uuid_map_json:
                 env_updates[ENV_GMS_DEVICE_UUID_MAP] = uuid_map_json
             else:
@@ -307,7 +307,7 @@ class SglangLab(ConformanceHarness, BaseLab):
                         sys.path.remove(entry)
                 if is_gms:
                     with contextlib.suppress(Exception):
-                        from rsibox.warm.dynamo_gms import uninstall_visible_devices_uuid_shim
+                        from rsipod.warm.dynamo_gms import uninstall_visible_devices_uuid_shim
                         uninstall_visible_devices_uuid_shim()
                     if os.environ.get(agent.ENV_SGLANG_GMS_NONPAUSEABLE_CG) != "1":
                         with contextlib.suppress(Exception):
@@ -457,7 +457,7 @@ class SglangLab(ConformanceHarness, BaseLab):
             errors[rank] = exc
     def at_gap(self, fn, timeout=None):
         wait_s, gap_id, io_ref = (timeout if timeout is not None else self.rpc_timeout), f"gap-{next(_counters)}", importlib.import_module(self.io_module)
-        req, chan = io_ref.RpcReqInput(method="rsibox_gap", parameters={"gap_id": gap_id}), self.engine.send_to_rpc
+        req, chan = io_ref.RpcReqInput(method="rsipod_gap", parameters={"gap_id": gap_id}), self.engine.send_to_rpc
         (io_ref.sock_send if hasattr(io_ref, "sock_send") else lambda ch, r: (ch.send_pyobj if hasattr(ch, "send_pyobj") else ch.send)(r))(chan, req)
         parked, errors = self._fanout("park", gap_id, timeout=wait_s)
         if errors or not all(r.get("ok") for r in parked.values()):

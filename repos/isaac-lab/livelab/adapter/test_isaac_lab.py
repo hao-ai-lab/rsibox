@@ -11,7 +11,7 @@ from adapter.lab import DEFAULT_MODULES, IsaacLabLiveLab
 from adapter.toy_lab import ToyIsaacLab
 from adapter.worker import require_isaac_lab_deps, validate_positive_int
 from conformance import cases
-from rsibox import harness
+from rsipod import harness
 
 
 def _isaaclab_gpu_available() -> bool:
@@ -116,8 +116,8 @@ class IsaacLabGoldenTests(unittest.TestCase):
         self.assertTrue(self.lab.reset("respawn")["ok"])
 
         env_vars = IsaacLabLiveLab.launch_environment(["--num-envs", "4096", "--horizon-steps", "10", "--physics", "newton_mjwarp"])
-        self.assertEqual(env_vars["RSIBOX_ISAACLAB_NUM_ENVS"], "4096")
-        self.assertEqual(env_vars["RSIBOX_ISAACLAB_PHYSICS"], "newton_mjwarp")
+        self.assertEqual(env_vars["RSIPOD_ISAACLAB_NUM_ENVS"], "4096")
+        self.assertEqual(env_vars["RSIPOD_ISAACLAB_PHYSICS"], "newton_mjwarp")
 
         if not _isaaclab_gpu_available():
             with self.assertRaisesRegex(RuntimeError, "missing required package|CUDA requested"):

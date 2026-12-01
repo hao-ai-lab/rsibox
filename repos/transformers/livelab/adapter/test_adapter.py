@@ -1,4 +1,4 @@
-"""Comprehensive CPU golden unit tests for the HuggingFace Transformers RSIBox adapter."""
+"""Comprehensive CPU golden unit tests for the HuggingFace Transformers RSIPod adapter."""
 from __future__ import annotations
 
 import contextlib
@@ -41,8 +41,8 @@ from conformance.cases import REFUSALS  # noqa: E402
 from kernel import coordinator as kernel_coordinator  # noqa: E402
 from kernel import findings as kernel_findings  # noqa: E402
 from kernel import locate as kernel_locate  # noqa: E402
-from rsibox import harness as rsibox_harness, ipc as rsibox_ipc, proc as rsibox_proc  # noqa: E402
-from rsibox.warm import (  # noqa: E402
+from rsipod import harness as rsipod_harness, ipc as rsipod_ipc, proc as rsipod_proc  # noqa: E402
+from rsipod.warm import (  # noqa: E402
     DefaultRespawnDriver,
     DiskStore,
     DynamoK8sSnapshotDriver,
@@ -87,11 +87,11 @@ class LazyImportAndCliTests(unittest.TestCase):
         self.assertEqual(
             env,
             {
-                "RSIBOX_TRANSFORMERS_MODEL": "Qwen/Qwen3-0.6B",
-                "RSIBOX_TRANSFORMERS_DEVICE": "cuda:0",
-                "RSIBOX_TRANSFORMERS_DTYPE": "bfloat16",
-                "RSIBOX_TRANSFORMERS_MAX_NEW_TOKENS": "32",
-                "RSIBOX_TRANSFORMERS_QUIESCE_TIMEOUT": "240.0",
+                "RSIPOD_TRANSFORMERS_MODEL": "Qwen/Qwen3-0.6B",
+                "RSIPOD_TRANSFORMERS_DEVICE": "cuda:0",
+                "RSIPOD_TRANSFORMERS_DTYPE": "bfloat16",
+                "RSIPOD_TRANSFORMERS_MAX_NEW_TOKENS": "32",
+                "RSIPOD_TRANSFORMERS_QUIESCE_TIMEOUT": "240.0",
             },
         )
         help_buffer = io.StringIO()
@@ -115,8 +115,8 @@ class LazyImportAndCliTests(unittest.TestCase):
                 "--max-memory", '{"0": "40GiB", "1": "40GiB"}',
             ]
         )
-        self.assertEqual(env["RSIBOX_TRANSFORMERS_DEVICE_MAP"], "auto")
-        self.assertEqual(env["RSIBOX_TRANSFORMERS_MAX_MEMORY"], '{"0": "40GiB", "1": "40GiB"}')
+        self.assertEqual(env["RSIPOD_TRANSFORMERS_DEVICE_MAP"], "auto")
+        self.assertEqual(env["RSIPOD_TRANSFORMERS_MAX_MEMORY"], '{"0": "40GiB", "1": "40GiB"}')
         with mock.patch.dict(os.environ, env, clear=False):
             cfg = _env_config()
         self.assertEqual(cfg["device_map"], "auto")
@@ -130,9 +130,9 @@ class LazyImportAndCliTests(unittest.TestCase):
         with mock.patch.dict(
             os.environ,
             {
-                "RSIBOX_TRANSFORMERS_MODEL": "Qwen/Qwen3-8B",
-                "RSIBOX_TRANSFORMERS_DEVICE_MAP": "   ",
-                "RSIBOX_TRANSFORMERS_MAX_MEMORY": "   ",
+                "RSIPOD_TRANSFORMERS_MODEL": "Qwen/Qwen3-8B",
+                "RSIPOD_TRANSFORMERS_DEVICE_MAP": "   ",
+                "RSIPOD_TRANSFORMERS_MAX_MEMORY": "   ",
             },
             clear=False,
         ):
@@ -292,7 +292,7 @@ class ToyTransformersLiveLabTests(unittest.TestCase):
 
         # 3. Inherited socket FD held by a grandchild in the worker session still fast-fails
         #    and `_stop_engine()` reaps the orphaned process group after external SIGKILL.
-        fd_sock = rsibox_ipc.short_sock_path("rsitf-fd")
+        fd_sock = rsipod_ipc.short_sock_path("rsitf-fd")
         self.addCleanup(lambda p=fd_sock: os.path.exists(p) and os.unlink(p))
         srv_code = (
             "import os, socket, subprocess, sys, time\n"
@@ -318,9 +318,9 @@ class ToyTransformersLiveLabTests(unittest.TestCase):
             for pid in gp:
                 with contextlib.suppress(ProcessLookupError, PermissionError):
                     os.kill(pid, signal.SIGKILL)
-            if rsibox_proc.pg_alive(p.pid):
+            if rsipod_proc.pg_alive(p.pid):
                 with contextlib.suppress(Exception):
-                    rsibox_proc.stop_session(p.pid, grace=0.5, reap=p.poll)
+                    rsipod_proc.stop_session(p.pid, grace=0.5, reap=p.poll)
 
         self.addCleanup(_cleanup_fd)
         assert fd_proc.stdout is not None
@@ -348,8 +348,8 @@ class ToyTransformersLiveLabTests(unittest.TestCase):
         self.assertTrue(fd_lab.dirty)
         self.assertEqual(len(grandchild_pid), 1)
         fd_lab.close()
-        self.assertFalse(rsibox_proc.pid_alive(grandchild_pid[0]))
-        self.assertFalse(rsibox_proc.pg_alive(fd_proc.pid))
+        self.assertFalse(rsipod_proc.pid_alive(grandchild_pid[0]))
+        self.assertFalse(rsipod_proc.pg_alive(fd_proc.pid))
 
     def test_multigpu_device_map_quiesce_resume_live_swap_and_tp_probe(self) -> None:
         """Golden case: device_map sharding preserves shard map across quiesce/resume and live swaps."""
@@ -769,7 +769,7 @@ class TorchRuntimeQuiesceTests(unittest.TestCase):
 @unittest.skipUnless(HAS_TRANSFORMERS, "transformers not installed")
 class RealTransformersPatchSuiteTests(unittest.TestCase):
     def test_real_patches_anchors_and_kernel_staging_match_conformance_contracts(self) -> None:
-        suite = real_patches(rsibox_harness.read_module)
+        suite = real_patches(rsipod_harness.read_module)
         self.assertEqual(set(suite["refused"]), set(REFUSALS))
 
         def prepare_files(txn_id: str, files_map: dict[str, str]) -> dict[str, Any]:
@@ -777,7 +777,7 @@ class RealTransformersPatchSuiteTests(unittest.TestCase):
             modules_spec = {
                 module_name: {
                     "source": patched_source,
-                    "base_hash": kernel_locate.text_hash(rsibox_harness.read_module(module_name)),
+                    "base_hash": kernel_locate.text_hash(rsipod_harness.read_module(module_name)),
                 }
                 for module_name, patched_source in files_map.items()
             }

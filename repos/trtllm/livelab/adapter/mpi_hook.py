@@ -1,9 +1,9 @@
 """Zero-eager-import MPI worker hook for TensorRT-LLM `TP >= 2` ranks.
 
-Installed via a generated `sitecustomize.py` when `RSIBOX_TRTLLM_MPI_SOCK_DIR`
+Installed via a generated `sitecustomize.py` when `RSIPOD_TRTLLM_MPI_SOCK_DIR`
 is set. Never imports `tensorrt_llm` or `torch` at interpreter startup so
 `mpi4py.futures.MPIPoolExecutor` completes `MPI_Init` cleanly before the hook
-attaches a per-rank RSIBox `LocalParticipant` Unix JSON server inside
+attaches a per-rank RSIPod `LocalParticipant` Unix JSON server inside
 `PyExecutor.__init__`.
 """
 from __future__ import annotations
@@ -16,15 +16,15 @@ import sys
 import threading
 from typing import Any
 
-ENV_MPI_SOCK_DIR = "RSIBOX_TRTLLM_MPI_SOCK_DIR"
-ENV_MPI_MODULES = "RSIBOX_TRTLLM_MPI_MODULES"
-ENV_MPI_ENABLE_BLOCK_REUSE = "RSIBOX_TRTLLM_MPI_ENABLE_BLOCK_REUSE"
-ENV_MPI_SEED = "RSIBOX_TRTLLM_MPI_SEED"
+ENV_MPI_SOCK_DIR = "RSIPOD_TRTLLM_MPI_SOCK_DIR"
+ENV_MPI_MODULES = "RSIPOD_TRTLLM_MPI_MODULES"
+ENV_MPI_ENABLE_BLOCK_REUSE = "RSIPOD_TRTLLM_MPI_ENABLE_BLOCK_REUSE"
+ENV_MPI_SEED = "RSIPOD_TRTLLM_MPI_SEED"
 _TARGET_MODULE = "tensorrt_llm._torch.pyexecutor.py_executor"
 
 SITECUSTOMIZE_SOURCE = """\
 import os
-if os.environ.get("RSIBOX_TRTLLM_MPI_SOCK_DIR"):
+if os.environ.get("RSIPOD_TRTLLM_MPI_SOCK_DIR"):
     try:
         from adapter import mpi_hook
         mpi_hook.install()
@@ -43,7 +43,7 @@ def _start_rank_server(py_executor: Any) -> None:
 
     from adapter import agent
     from kernel import findings
-    from rsibox import ipc
+    from rsipod import ipc
 
     rank_index = int(mpi_rank())
     sock_path = os.path.join(sock_dir, f"rank-{rank_index}.sock")
@@ -83,16 +83,16 @@ def _start_rank_server(py_executor: Any) -> None:
                     reply = findings.not_ok(f"{request.get('method')}: {type(error).__name__}: {error}")
                 send_reply(reply)
 
-    thread = threading.Thread(target=_serve, name=f"rsibox-trtllm-rank{rank_index}", daemon=True)
+    thread = threading.Thread(target=_serve, name=f"rsipod-trtllm-rank{rank_index}", daemon=True)
     thread.start()
     _SERVERS.append(thread)
 
 
 def _patch_py_executor_module(module: Any) -> None:
     cls = getattr(module, "PyExecutor", None)
-    if cls is None or getattr(cls, "_rsibox_mpi_hooked", False):
+    if cls is None or getattr(cls, "_rsipod_mpi_hooked", False):
         return
-    cls._rsibox_mpi_hooked = True
+    cls._rsipod_mpi_hooked = True
     orig_init = cls.__init__
 
     def _wrapped_init(self: Any, *args: Any, **kwargs: Any) -> None:

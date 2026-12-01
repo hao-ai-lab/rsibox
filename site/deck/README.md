@@ -1,6 +1,6 @@
-# RSIBox website
+# RSIPod website
 
-The interactive RSIBox website: one static page (`index.html`, inline CSS and JS, no build step).
+The interactive RSIPod website: one static page (`index.html`, inline CSS and JS, no build step).
 Each section is a small live demo of one mechanism: hot-reload, tier routing, the edit lifecycle,
 undo, crash recovery, the agent pool, and the results.
 
@@ -13,7 +13,7 @@ Then open http://127.0.0.1:8761/.
 ## Figures
 
 `fig.js` and `fig.css` turn each `<div data-fig="...">` into an interactive version of a figure
-from the RSIBox blog post, drawn in the blog's style (white plate, rust start-up, blue RSIBox):
+from the RSIPod blog post, drawn in the blog's style (white plate, rust start-up, blue RSIPod):
 
 | `data-fig` | Blog figure | Reads |
 |---|---|---|
@@ -27,7 +27,7 @@ copy of every number.
 `data-extra/` holds race rows for the deck only, read on top of `data/` by `raceGrid` (same file
 names and headers; `data/` wins for a workload in both): the FastVideo (T2VA) race, restored from
 `git show cabc09b8^:site/landing/dash/data/` because the blog still reports it, and the SGLang and
-Miles runs the blog's Figure 5 draws (SGLang r2 and r3; Miles r1 and r2 on RSIBox, r3 and r4 on
+Miles runs the blog's Figure 5 draws (SGLang r2 and r3; Miles r1 and r2 on RSIPod, r3 and r4 on
 Baseline), taken from the race records the blog figure was drawn from.
 
 ## Serve it

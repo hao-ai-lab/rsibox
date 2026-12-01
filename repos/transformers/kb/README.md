@@ -1,6 +1,6 @@
 # Knowledge Base
 
-Measured facts for HuggingFace Transformers under RSIBox:
+Measured facts for HuggingFace Transformers under RSIPod:
 
 | File | Contents |
 |---|---|

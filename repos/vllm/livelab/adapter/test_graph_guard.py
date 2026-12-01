@@ -159,8 +159,8 @@ class GraphGuardGoldenTests(unittest.TestCase):
         try:
             with mock.patch.dict(sys.modules, mods):
                 w = _FakeWorker()
-                w.rsibox_kernel_endpoint()
-                guard = w.rsibox_graph_guard()
+                w.rsipod_kernel_endpoint()
+                guard = w.rsipod_graph_guard()
                 # Startup graphs were automatically stamped with their real cg_mode!
                 self.assertIn(GG.graph_key(CUDAGraphMode.FULL, d_full), guard.stamps)
                 self.assertIn(GG.graph_key(CUDAGraphMode.PIECEWISE, d_pw), guard.stamps)
@@ -507,7 +507,7 @@ class GraphGuardGoldenTests(unittest.TestCase):
                     "ops": {"my_op": {"fn": "my_op", "schema": "my_op(Tensor x) -> ()"}}, "arch": "100"}
             spec_job = pool.compile_async(
                 spec, job_id="spec-build",
-                env={"PYTHONPATH": fake_torch_dir, "RSIBOX_NVCC": fake_nvcc, "RSIBOX_GXX": fake_nvcc},
+                env={"PYTHONPATH": fake_torch_dir, "RSIPOD_NVCC": fake_nvcc, "RSIPOD_GXX": fake_nvcc},
             )
             spec_res = spec_job.wait(timeout_s=15.0)
             self.assertTrue(spec_res["ok"], spec_res)

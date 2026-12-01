@@ -1,4 +1,4 @@
-"""Standby Scratch-KV shadow failover for `SglangLab` (`rsibox.warm.StandbyShadowDriver`).
+"""Standby Scratch-KV shadow failover for `SglangLab` (`rsipod.warm.StandbyShadowDriver`).
 
 Parks a standby `SglangLab` sharing read-only weights (e.g. via `DynamoGmsStore`) by
 pausing generation and releasing disposable `kv_cache` GPU memory while keeping weights
@@ -23,10 +23,10 @@ from dataclasses import dataclass
 from typing import Any
 
 from kernel import coordinator as C, session as SS
-from rsibox import proc as _proc
-from rsibox.lab import RecaptureCoordinator
-from rsibox.warm import QuiesceReceipt, StandbyShadowDriver
-from rsibox.warm.recovery import _resolve_async_replenisher
+from rsipod import proc as _proc
+from rsipod.lab import RecaptureCoordinator
+from rsipod.warm import QuiesceReceipt, StandbyShadowDriver
+from rsipod.warm.recovery import _resolve_async_replenisher
 
 from .snapshot_hooks import SglangQuiesceHooks
 
@@ -567,7 +567,7 @@ class _SglangShadowDriver(StandbyShadowDriver):
         self, async_replenisher: Any, lab: Any, store: Any, *, reason: str, started_at: float
     ) -> dict[str, Any] | None:
         """Promoter-close-aware standby guard around `AsyncShadowReplenisher`."""
-        from rsibox.warm import AsyncShadowReplenisher
+        from rsipod.warm import AsyncShadowReplenisher
 
         if self.promoter.is_closed():
             return self._closed_response(lab, store, reason=reason, started_at=started_at)

@@ -95,7 +95,7 @@ def cmd_wait_ci(args: argparse.Namespace, repo: Path) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="RSIBox PR body & CI gate")
+    parser = argparse.ArgumentParser(description="RSIPod PR body & CI gate")
     parser.add_argument("--repo", type=Path, default=None)
     sub = parser.add_subparsers(dest="cmd", required=True)
     vb = sub.add_parser("validate-body")

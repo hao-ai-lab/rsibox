@@ -1,27 +1,27 @@
-# RSIBox Concepts
+# RSIPod Concepts
 
-`rsibox` is a live hot-reload sandbox for ML engines. Instead of paying a multi-minute cold restart on every edit to reload model weights and re-capture CUDA graphs, it swaps changes directly into the running engine, proves the new code ran, and rolls back bit-for-bit on undo.
+`rsipod` is a live hot-reload sandbox for ML engines. Instead of paying a multi-minute cold restart on every edit to reload model weights and re-capture CUDA graphs, it swaps changes directly into the running engine, proves the new code ran, and rolls back bit-for-bit on undo.
 
-## Product vs. Runtime: `rsibox` and `core/livelab`
+## Product vs. Runtime: `rsipod` and `core/livelab`
 
-- **`rsibox` (CLI & HTTP box):** The user-facing package, CLI (`rsibox up`, `install`, `check`, `uninstall`), and local HTTP daemon that coding agents and developers drive.
+- **`rsipod` (CLI & HTTP box):** The user-facing package, CLI (`rsipod up`, `install`, `check`, `uninstall`), and local HTTP daemon that coding agents and developers drive.
 - **`core/livelab/` (internal runtime):** The engine-agnostic standard-library runtime inside this repository. Every engine adapter under `repos/<engine>/livelab/` implements the shared five-verb contract in [`core/livelab/INTERFACE.md`](../core/livelab/INTERFACE.md): `install`, `check`, `reset`, `uninstall`, and `status`.
 
 ## 4-Layer Architecture & Design Rationale
 
 | Layer | What It Owns | Code Path | Key Boundary |
 |---|---|---|---|
-| **1. Control Plane** | CLI/HTTP Box, `SandboxPool` scheduling & circuit breaker, `PoolAutoScaler`, `BaseLab` | `core/livelab/rsibox/` | Routes agent calls to warm slots via `LabUnderTest` |
+| **1. Control Plane** | CLI/HTTP Box, `SandboxPool` scheduling & circuit breaker, `PoolAutoScaler`, `BaseLab` | `core/livelab/rsipod/` | Routes agent calls to warm slots via `LabUnderTest` |
 | **2. Hot-Reload Kernel** | 2PC `Coordinator` & `Session`, `swap`/`jit`, `witness` & `Journal`, `findings`/`identity` | `core/livelab/kernel/` | Pure stdlib; step-gap in-place swap & exact LIFO undo |
-| **3. Warm Recovery & Substrate** | `forksafe`, JSON IPC, Zygote + CUDA IPC holder, Dynamo GMS Shadow & CRIU hooks | `core/livelab/rsibox/warm/`, `core/livelab/forksafe.py` | Process-boundary failover while keeping GPU weights resident |
+| **3. Warm Recovery & Substrate** | `forksafe`, JSON IPC, Zygote + CUDA IPC holder, Dynamo GMS Shadow & CRIU hooks | `core/livelab/rsipod/warm/`, `core/livelab/forksafe.py` | Process-boundary failover while keeping GPU weights resident |
 | **4. Thin Engine Adapters** | Engine-specific graph/worker hooks for 10 serving, training, video, and RL engines | `repos/<engine>/livelab/` | Implements `LabUnderTest` (plus optional `QuiesceHooks`); zero cross-engine imports |
 | **Cross-Cutting Plane** | TLC-checked TLA+ specs, `c0-c10` verification suite, and `rstack` PR/CI gates | `core/livelab/{formal,conformance}/`, `.agents/plugins/rstack/` | Bounds protocol safety, adapter conformance, and merge hygiene |
 
-Rather than asking production engine teams to rewrite schedulers, model loaders, or CUDA-graph pipelines from scratch, RSIBox wraps all 10 engines behind an external stdlib runtime (`LabUnderTest`) paired with per-rank execution proof (`witness`) and a tiered warm-recovery ladder—letting teams adopt live sub-second iteration and multi-agent GPU sharing with a thin, isolated adapter. Explore each component and step-by-step sequence flow interactively in [`docs/architecture.html`](architecture.html).
+Rather than asking production engine teams to rewrite schedulers, model loaders, or CUDA-graph pipelines from scratch, RSIPod wraps all 10 engines behind an external stdlib runtime (`LabUnderTest`) paired with per-rank execution proof (`witness`) and a tiered warm-recovery ladder—letting teams adopt live sub-second iteration and multi-agent GPU sharing with a thin, isolated adapter. Explore each component and step-by-step sequence flow interactively in [`docs/architecture.html`](architecture.html).
 
 ## Hot-Reload Layers (Cheapest First)
 
-RSIBox applies each edit at the lowest layer that can safely update what the hardware actually runs:
+RSIPod applies each edit at the lowest layer that can safely update what the hardware actually runs:
 
 1. **Live config & Python bytecode (`~4–90 ms`):** Update runtime scheduler flags in process or atomically swap Python function code objects across all GPU ranks between steps.
 2. **Triton kernels (`@triton.jit`):** Rebuild modified Triton kernels and any callers that inline them, while keeping the prior binaries cached for instant undo.
@@ -36,19 +36,19 @@ Every live edit runs as an atomic two-phase transaction across all worker ranks:
 
 1. **Stage (while the engine runs):** Parse the edited module, verify the live base matches, and check for unsupported changes without interrupting active inference or training steps.
 2. **Commit (in a step gap):** Pause briefly between steps so every rank swaps together—or aborts together if any rank hits a conflict.
-3. **Verify & undo:** Run `rsibox check` to confirm output and execution proof, then keep the change or call `rsibox uninstall` to revert cleanly.
+3. **Verify & undo:** Run `rsipod check` to confirm output and execution proof, then keep the change or call `rsipod uninstall` to revert cleanly.
 
 ## Execution Proof (`witness`)
 
-Swapping a function in memory does not prove the workload ever executed it. Every live swap inserts a lightweight call counter (`witness`) on every rank so `rsibox check` distinguishes real execution (`proven: True`) from unreachable or startup-only code (`proven: False` with `zero_witness`).
+Swapping a function in memory does not prove the workload ever executed it. Every live swap inserts a lightweight call counter (`witness`) on every rank so `rsipod check` distinguishes real execution (`proven: True`) from unreachable or startup-only code (`proven: False` with `zero_witness`).
 
 ## Journaled Rollback
 
-Before touching live state, each rank records the exact inverse of every mutation in an ordered journal. Calling `rsibox uninstall` replays the journal in reverse order—restoring original Python code objects, cached Triton binaries, and CUDA graphs without recompiling or restarting.
+Before touching live state, each rank records the exact inverse of every mutation in an ordered journal. Calling `rsipod uninstall` replays the journal in reverse order—restoring original Python code objects, cached Triton binaries, and CUDA graphs without recompiling or restarting.
 
 ## Restart Boundaries
 
-Long-lived state (constructors, module-level constants, changed closures, or launch flags) cannot be patched safely in place. RSIBox checks every patch before mutating state, refuses unsupported edits fail-closed, and names the cheapest restart boundary that handles them. See [`docs/mechanisms.md`](mechanisms.md) and [`docs/kernels-and-graphs.md`](kernels-and-graphs.md).
+Long-lived state (constructors, module-level constants, changed closures, or launch flags) cannot be patched safely in place. RSIPod checks every patch before mutating state, refuses unsupported edits fail-closed, and names the cheapest restart boundary that handles them. See [`docs/mechanisms.md`](mechanisms.md) and [`docs/kernels-and-graphs.md`](kernels-and-graphs.md).
 
 ## Sandbox Verification Suite
 

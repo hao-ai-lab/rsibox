@@ -36,8 +36,8 @@ Measured in our 2026-11-24 B200 run over 3 consecutive `checkpoint_and_wait()` c
 
 Measured in our 2026-11-24 B200 run:
 
-- **Real GPU (`TransformersLab`, 1× NVIDIA B200, `Qwen3-0.6B` `bfloat16` via `rsibox conformance transformers --real`)**: **11/11 PASS** (`c0–c10`), `c9_soak` (20 cycles) install median `0.2727 s` / uninstall median `0.0843 s`, `c8_crash_and_hang` respawns `4.26–4.50 s` across `crash`/`hang`/`lost`/`tamper`, `c3_fresh_equivalence` visible & 3-edit chain bit-exact (`22.820 s`), `c10_not_proven` `zero_witness` with fresh divergence via `PreTrainedModel.tie_weights` (`7.954 s`), clean `0 MiB` exit.
-- **CPU (`ToyTransformersLab` via `rsibox conformance transformers`)**: **11/11 PASS** (`c0–c10`), total ~3.7 s on CPU (`c9_soak` install median `~0.007 s` / uninstall median `~0.002 s`, `c8` respawn `~0.05–0.17 s`).
+- **Real GPU (`TransformersLab`, 1× NVIDIA B200, `Qwen3-0.6B` `bfloat16` via `rsipod conformance transformers --real`)**: **11/11 PASS** (`c0–c10`), `c9_soak` (20 cycles) install median `0.2727 s` / uninstall median `0.0843 s`, `c8_crash_and_hang` respawns `4.26–4.50 s` across `crash`/`hang`/`lost`/`tamper`, `c3_fresh_equivalence` visible & 3-edit chain bit-exact (`22.820 s`), `c10_not_proven` `zero_witness` with fresh divergence via `PreTrainedModel.tie_weights` (`7.954 s`), clean `0 MiB` exit.
+- **CPU (`ToyTransformersLab` via `rsipod conformance transformers`)**: **11/11 PASS** (`c0–c10`), total ~3.7 s on CPU (`c9_soak` install median `~0.007 s` / uninstall median `~0.002 s`, `c8` respawn `~0.05–0.17 s`).
 
 ## Multi-GPU `device_map="auto"` Sharded Quiesce, Live Edit & `SIGKILL` Fast-Fail (`2× NVIDIA B200`, `#280`)
 

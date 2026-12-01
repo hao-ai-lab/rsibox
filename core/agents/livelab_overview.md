@@ -1,11 +1,11 @@
 ---
 name: livelab
-description: Use when changing, testing or profiling code in an ML engine (vLLM, SGLang, FastVideo, Megatron, verl, ...) that has a rsibox live lab under repos/<engine>/livelab. Hot-reload changes into the running engine instead of restarting it.
+description: Use when changing, testing or profiling code in an ML engine (vLLM, SGLang, FastVideo, Megatron, verl, ...) that has a rsipod live lab under repos/<engine>/livelab. Hot-reload changes into the running engine instead of restarting it.
 ---
 
 # Live lab
 
-> For the complete codebase directory map, live-sandbox probing commands, and fail-closed refusal vs. bug triage guide, see [`.claude/skills/rsibox/SKILL.md`](../../.claude/skills/rsibox/SKILL.md).
+> For the complete codebase directory map, live-sandbox probing commands, and fail-closed refusal vs. bug triage guide, see [`.claude/skills/rsipod/SKILL.md`](../../.claude/skills/rsipod/SKILL.md).
 
 A live lab is a warm, running engine you can change without restarting it. Restarting spends
 most of a check on setup (77–90% in our vLLM, Megatron and FastVideo measurements); a live
@@ -14,22 +14,22 @@ lab keeps that state resident.
 ## Calls & CLI
 
 Every lab exposes `install(patch)`, `check(workload)`, `reset()`, `uninstall()`, and `status()`
-(`core/livelab/INTERFACE.md`). Drive any lab over HTTP via `rsibox` (`core/livelab/rsibox/README.md`):
+(`core/livelab/INTERFACE.md`). Drive any lab over HTTP via `rsipod` (`core/livelab/rsipod/README.md`):
 
 ```sh
-rsibox up --launcher local --lab <engine> [--real] --state /tmp/box1
-export RSIBOX=/tmp/box1/box.json
-rsibox wait                                 # wait until warm; prints boot_s
-rsibox source <module> > mod.py             # fetch live source text
+rsipod up --launcher local --lab <engine> [--real] --state /tmp/box1
+export RSIPOD=/tmp/box1/box.json
+rsipod wait                                 # wait until warm; prints boot_s
+rsipod source <module> > mod.py             # fetch live source text
 # ... edit mod.py ...
-rsibox install --file <module>=mod.py       # atomic swap across ranks (exit 2 if refused)
-rsibox check                                # output, proven, witness counts, seconds, cost_s
-rsibox fresh-check --file <module>=mod.py   # fresh subprocess parity check (optional --workload)
-rsibox uninstall                            # journaled revert to base
-rsibox down --state /tmp/box1
+rsipod install --file <module>=mod.py       # atomic swap across ranks (exit 2 if refused)
+rsipod check                                # output, proven, witness counts, seconds, cost_s
+rsipod fresh-check --file <module>=mod.py   # fresh subprocess parity check (optional --workload)
+rsipod uninstall                            # journaled revert to base
+rsipod down --state /tmp/box1
 ```
 
-Engine specifics: `repos/<engine>/docs/architecture.md` and/or `repos/<engine>/livelab/README.md` (not every engine has both — e.g. `transformers` uses [`repos/transformers/docs/architecture.md`](../../repos/transformers/docs/architecture.md)), plus `rsibox conformance <engine> --real -- --help` for GPU flags.
+Engine specifics: `repos/<engine>/docs/architecture.md` and/or `repos/<engine>/livelab/README.md` (not every engine has both — e.g. `transformers` uses [`repos/transformers/docs/architecture.md`](../../repos/transformers/docs/architecture.md)), plus `rsipod conformance <engine> --real -- --help` for GPU flags.
 
 ## Before every experiment
 
@@ -57,4 +57,4 @@ Startup logic, launch flags and environment variables need a restart.
 - When `check()` returns both `seconds` and `cost_s`, use `seconds` (workload-only) for performance comparisons and `cost_s` (total verb wall time) for overhead tracking.
 - Across `reset("respawn")`, compare `status()["identity"]["modules"]` (or `box["modules_digest"]`), which is process-invariant, rather than `status()["fingerprint"]` (which embeds process-local `id(code_obj)`).
 - A result counts only with the lab's receipt. Never write or edit one.
-- Slow check, failed install or an uncovered module: call `toolsmith_online` (or report the blocker in standalone `rsibox` sandbox runs with no toolsmith peer).
+- Slow check, failed install or an uncovered module: call `toolsmith_online` (or report the blocker in standalone `rsipod` sandbox runs with no toolsmith peer).

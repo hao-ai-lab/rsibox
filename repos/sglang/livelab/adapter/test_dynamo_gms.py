@@ -29,8 +29,8 @@ for p in (str(LIVELAB_DIR), str(CORE_LIVELAB)):
 
 from adapter import agent  # noqa: E402
 from adapter.lab import SglangLab  # noqa: E402
-from rsibox.warm import DiskStore, DynamoGmsStore, GMS_TAGS, LaunchDelta  # noqa: E402
-from rsibox.warm.dynamo_gms import socket_name  # noqa: E402
+from rsipod.warm import DiskStore, DynamoGmsStore, GMS_TAGS, LaunchDelta  # noqa: E402
+from rsipod.warm.dynamo_gms import socket_name  # noqa: E402
 
 
 def _pack_runtime_state(committed: bool) -> bytes:
@@ -397,12 +397,12 @@ class SglangDynamoGmsTests(unittest.TestCase):
                 lab._weight_cache_env_restore = None
                 with mock.patch.dict(
                     os.environ,
-                    {"CUDA_VISIBLE_DEVICES": "0", "RSIBOX_GMS_DEVICE_UUID_MAP": '{"0":"GPU-stale"}'},
+                    {"CUDA_VISIBLE_DEVICES": "0", "RSIPOD_GMS_DEVICE_UUID_MAP": '{"0":"GPU-stale"}'},
                 ), mock.patch.dict(sys.modules, mods):
                     lab._prepare_weight_store()
-                    self.assertNotIn("RSIBOX_GMS_DEVICE_UUID_MAP", os.environ)
+                    self.assertNotIn("RSIPOD_GMS_DEVICE_UUID_MAP", os.environ)
                     lab._restore_weight_cache_env()
-                    self.assertEqual(os.environ.get("RSIBOX_GMS_DEVICE_UUID_MAP"), '{"0":"GPU-stale"}')
+                    self.assertEqual(os.environ.get("RSIPOD_GMS_DEVICE_UUID_MAP"), '{"0":"GPU-stale"}')
             finally:
                 for g in guards:
                     g.close()

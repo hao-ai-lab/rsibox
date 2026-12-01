@@ -14,8 +14,8 @@ from adapter.frontend_driver import FrontendDriver
 from adapter.lab import DEFAULT_MODULES, DynamoLab
 from adapter.toy_lab import ToyDynamoLab
 from conformance import cases
-from rsibox import harness
-from rsibox.warm.types import StoreProbe
+from rsipod import harness
+from rsipod.warm.types import StoreProbe
 
 
 class DynamoConformanceTests(unittest.TestCase):
@@ -93,8 +93,8 @@ class DynamoGoldenTests(unittest.TestCase):
         self.assertNotIn("torch", sys.modules)
         self.assertNotIn("gpu_memory_service", sys.modules)
         env = DynamoLab.launch_environment(["--model", "test-model", "--num-workers", "2", "--gms-read-only"])
-        self.assertEqual(env["RSIBOX_DYNAMO_NUM_WORKERS"], "2")
-        self.assertEqual(env["RSIBOX_DYNAMO_GMS_READ_ONLY"], "1")
+        self.assertEqual(env["RSIPOD_DYNAMO_NUM_WORKERS"], "2")
+        self.assertEqual(env["RSIPOD_DYNAMO_GMS_READ_ONLY"], "1")
         self.assertTrue(os.path.isdir(os.path.dirname(__file__)))
 
     def test_stop_engine_and_run_fresh_reap_on_shutdown_errors(self) -> None:
@@ -142,13 +142,13 @@ class DynamoGoldenTests(unittest.TestCase):
         lab = DynamoLab({"mode": "real", "model_path": "dummy", "num_workers": 2}, auto_spawn=False)
         with (
             mock.patch.dict(os.environ, {"CUDA_VISIBLE_DEVICES": "2,3"}),
-            mock.patch("rsibox.warm.dynamo_gms.resolve_target_gpus", return_value=[(2, "GPU-aaa"), (3, "GPU-bbb")]),
+            mock.patch("rsipod.warm.dynamo_gms.resolve_target_gpus", return_value=[(2, "GPU-aaa"), (3, "GPU-bbb")]),
         ):
             env = lab._worker_env()
-            self.assertEqual(env["RSIBOX_GMS_DEVICE_UUID_MAP"], '{"0": "GPU-aaa", "1": "GPU-bbb"}')
+            self.assertEqual(env["RSIPOD_GMS_DEVICE_UUID_MAP"], '{"0": "GPU-aaa", "1": "GPU-bbb"}')
             with mock.patch("adapter.lab.harness.run_fresh_subprocess", return_value={"ok": True, "output": {}}) as m_fresh:
                 lab.fresh_check(None)
-                self.assertEqual(m_fresh.call_args.kwargs["env"]["RSIBOX_GMS_DEVICE_UUID_MAP"], '{"0": "GPU-aaa", "1": "GPU-bbb"}')
+                self.assertEqual(m_fresh.call_args.kwargs["env"]["RSIPOD_GMS_DEVICE_UUID_MAP"], '{"0": "GPU-aaa", "1": "GPU-bbb"}')
 
         seen_kwargs: dict[str, object] = {}
         class _FailStore:
@@ -160,8 +160,8 @@ class DynamoGoldenTests(unittest.TestCase):
 
         with (
             mock.patch.dict(os.environ, {"CUDA_VISIBLE_DEVICES": "2,3"}),
-            mock.patch("rsibox.warm.dynamo_gms.resolve_target_gpus", return_value=None),
-            mock.patch("rsibox.warm.dynamo_gms.DynamoGmsStore", _FailStore),
+            mock.patch("rsipod.warm.dynamo_gms.resolve_target_gpus", return_value=None),
+            mock.patch("rsipod.warm.dynamo_gms.DynamoGmsStore", _FailStore),
         ):
             with self.assertRaisesRegex(RuntimeError, "remapped GPU refused"):
                 lab._ensure_gms_store()

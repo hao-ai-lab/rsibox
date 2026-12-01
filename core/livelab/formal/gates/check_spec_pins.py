@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify or refresh SHA-256 pins for all RSIBox TLA+ specification files."""
+"""Verify or refresh SHA-256 pins for all RSIPod TLA+ specification files."""
 from __future__ import annotations
 
 import argparse

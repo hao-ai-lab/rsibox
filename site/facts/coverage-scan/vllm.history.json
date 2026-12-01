@@ -1,5 +1,5 @@
 {
- "schema": "rsibox-survey/1/history",
+ "schema": "rsipod-survey/1/history",
  "engine": "vllm",
  "scan_date": "2026-11-16",
  "ruleset_version": "1.1",

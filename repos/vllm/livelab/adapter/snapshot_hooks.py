@@ -1,9 +1,9 @@
 """vLLM snapshot quiesce hooks and Standby Shadow promotion (stdlib only).
 
-Implements `VllmQuiesceHooks` (`rsibox.warm.QuiesceHooks` for `ai-dynamo/snapshot` via
+Implements `VllmQuiesceHooks` (`rsipod.warm.QuiesceHooks` for `ai-dynamo/snapshot` via
 vLLM dev routes `/pause`, `/sleep`, `/release_kv_cache_memory`, `/is_sleeping`, `/wake_up`,
 `/resume`) and `park_shadow_server` / `VllmShadowPromoter` / `make_shadow_recovery_driver`
-(`rsibox.warm.StandbyShadowDriver` failover for Dynamo GMS Scratch-KV shadow servers).
+(`rsipod.warm.StandbyShadowDriver` failover for Dynamo GMS Scratch-KV shadow servers).
 """
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ import urllib.parse
 import urllib.request
 from typing import Any, Callable, Sequence
 
-from rsibox.warm import Mutability, QuiesceReceipt, StandbyShadowDriver
+from rsipod.warm import Mutability, QuiesceReceipt, StandbyShadowDriver
 
 from . import client
 
@@ -168,7 +168,7 @@ def _wake_resume_and_verify(
 
 
 class VllmQuiesceHooks:
-    """`rsibox.warm.QuiesceHooks` implementation for a live vLLM server with dev endpoints."""
+    """`rsipod.warm.QuiesceHooks` implementation for a live vLLM server with dev endpoints."""
 
     mutability: Mutability = "readonly_weights"
 

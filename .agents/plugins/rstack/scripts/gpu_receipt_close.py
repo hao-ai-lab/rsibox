@@ -86,7 +86,7 @@ def cmd_backlog(args: argparse.Namespace, repo: Path) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="RSIBox GPU receipt validator & backlog linker")
+    parser = argparse.ArgumentParser(description="RSIPod GPU receipt validator & backlog linker")
     parser.add_argument("--repo", type=Path, default=None)
     sub = parser.add_subparsers(dest="cmd", required=True)
     va = sub.add_parser("validate")

@@ -25,7 +25,7 @@ Measured over 3 repeats (mean ± std) at `batch_size=8`, `steps=3`:
 ## Real GPU Conformance (`c0–c10`, 1× NVIDIA B200, FSDP2 `world_size=1`)
 
 Measured in our 2026-11-24 B200 run via
-`rsibox conformance torchtitan --real -- --mode fsdp2 --world-size 1 --hidden 256 --ffn 512 --layers 4 --steps 3 --check-timeout 15.0`
+`rsipod conformance torchtitan --real -- --mode fsdp2 --world-size 1 --hidden 256 --ffn 512 --layers 4 --steps 3 --check-timeout 15.0`
 (default `--batch-size 8`, identical to the 3× benchmark above):
 
 | Case | Result | Time (s) | Key Measurement |
@@ -73,7 +73,7 @@ batch_size=16, steps=3)`, `check_timeout=60.0`):
 
 ## CPU 2-Rank Conformance (`ToyTorchTitanLab`, Pure Python Stdlib)
 
-Measured in our 2026-11-24 CPU run via `rsibox conformance torchtitan` (2 worker processes, no
+Measured in our 2026-11-24 CPU run via `rsipod conformance torchtitan` (2 worker processes, no
 `torch` or GPU required):
 
 - **Result**: **11/11 PASS** (`c0–c10`), total `4.46 s`
@@ -90,4 +90,4 @@ Measured on `2× NVIDIA B200` (`mode="fsdp2"`, `backend="nccl"`, `world_size=2`,
 | `bs8_h64_f128_l2_steps2` | `18.065 s` (`4.643 + 13.421 s`) | `1.291 s` | `5.83 ms` / `0.223 s` | `0.110 s` + `0.017 s` (vs. `7.205 s` fresh) | `0.142 s` / `[2, 2]` / **`0.0`** |
 | `bs16_h128_f256_l4_steps2` | `6.140 s` (`4.855 + 1.285 s`) | `1.182 s` | `6.47 ms` / `0.128 s` | `0.184 s` + `0.043 s` (vs. `6.203 s` fresh) | `0.155 s` / `[2, 2]` / **`0.0`** |
 
-- **`2×` B200 FSDP2 `world_size=2` CLI conformance (`rsibox conformance torchtitan --real --json -- --mode fsdp2 --world-size 2 --hidden 64 --ffn 128 --layers 2 --batch-size 8 --steps 2 --check-timeout 15`)**: **`11/11` PASS** (`c0` `2.64 s`, `c1` `2.80 s`, `c2` `2.59 s`, `c3` `23.53 s`, `c4` `2.58 s`, `c5` `2.59 s`, `c6` `2.65 s`, `c7` `3.25 s`, `c8` `46.33 s`, `c9` `7.71 s`, `c10` `9.34 s`).
+- **`2×` B200 FSDP2 `world_size=2` CLI conformance (`rsipod conformance torchtitan --real --json -- --mode fsdp2 --world-size 2 --hidden 64 --ffn 128 --layers 2 --batch-size 8 --steps 2 --check-timeout 15`)**: **`11/11` PASS** (`c0` `2.64 s`, `c1` `2.80 s`, `c2` `2.59 s`, `c3` `23.53 s`, `c4` `2.58 s`, `c5` `2.59 s`, `c6` `2.65 s`, `c7` `3.25 s`, `c8` `46.33 s`, `c9` `7.71 s`, `c10` `9.34 s`).

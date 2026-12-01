@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RSIBox Interactive Architecture Map</title>
+<title>RSIPod Interactive Architecture Map</title>
 <style>
   :root {
     --bg: #f6f8fa; --surface: #ffffff; --surface-2: #f0f3f7; --border: #d0d7de;
@@ -94,7 +94,7 @@
 <body>
 <header>
   <div class="title-wrap">
-    <h1>RSIBox Architecture Explorer</h1>
+    <h1>RSIPod Architecture Explorer</h1>
     <p>4-Layer Runtime + Cross-Cutting Verification Plane &amp; Interactive Sequence Walkthroughs (Offline Single-File)</p>
   </div>
   <div class="controls">
@@ -137,22 +137,22 @@
   ];
 
   const NODES = {
-    cli: { layer: "control", name: "rsibox CLI & HTTP Daemon", badge: "User & Agent Entrypoint",
+    cli: { layer: "control", name: "rsipod CLI & HTTP Daemon", badge: "User & Agent Entrypoint",
       owns: "CLI verbs (`up`, `down`, `install`, `check`, `reset`, `uninstall`, `verify-trace`), local/docker/gvisor/slurm launchers, bearer-authenticated HTTP Box server and `box.json` lifecycle.",
       notOwns: "AST/bytecode patching, CUDA graph capture, or GPU memory ownership.",
-      codePath: "`core/livelab/rsibox/{cli.py, server.py, box.py, launch.py}`",
+      codePath: "`core/livelab/rsipod/{cli.py, server.py, box.py, launch.py}`",
       boundary: "Process/HTTP boundary; routes requests to a single `LabUnderTest` instance.",
-      verifiedBy: "`core/livelab/rsibox/test_rsibox.py`, `test_launch.py`, `test_lab_cli.py`" },
+      verifiedBy: "`core/livelab/rsipod/test_rsipod.py`, `test_launch.py`, `test_lab_cli.py`" },
     pool: { layer: "control", name: "SandboxPool & PoolAutoScaler", badge: "Multi-Agent Multiplexer",
       owns: "Priority + aging scheduling, elastic role borrowing, fenced `SlotLease`, per-agent circuit breaker, hash-chained JSONL trace audit, and self-healing slot replacement.",
       notOwns: "Two-phase transaction internals inside a worker rank or Triton kernel compilation.",
-      codePath: "`core/livelab/rsibox/{pool.py, autoscaler.py}`",
+      codePath: "`core/livelab/rsipod/{pool.py, autoscaler.py}`",
       boundary: "Slot-lease boundary across warm Lab/Box workers; drains and heals slots online.",
       verifiedBy: "`test_pool.py`, `test_autoscaler.py`, `SandboxPool.tla`, `PoolAutoScaler.tla`" },
     baselab: { layer: "control", name: "BaseLab / LabUnderTest", badge: "5-Verb Engine Contract",
       owns: "Shared `LabUnderTest` protocol (`install`, `check`, `reset`, `uninstall`, `status`), `BaseLab` live_text stack, `RecaptureCoordinator`, `RoleEndpoint` dispatch, and poison-on-fault latching.",
       notOwns: "Engine model loaders, CUDA graph dispatchers, or low-level kernel journal entries.",
-      codePath: "`core/livelab/rsibox/lab.py`, `core/livelab/conformance/lab.py`",
+      codePath: "`core/livelab/rsipod/lab.py`, `core/livelab/conformance/lab.py`",
       boundary: "Engine-agnostic boundary separating control plane from engine adapters.",
       verifiedBy: "`core/livelab/conformance/cases.py` (c0-c10), `test_cases.py`" },
     coord: { layer: "kernel", name: "Coordinator & Session (2PC)", badge: "Atomic Step-Gap 2PC",
@@ -168,13 +168,13 @@
       boundary: "In-place R0 Python & Triton; refuses constructors, module state, and captured targets.",
       verifiedBy: "`test_swap.py`, `test_jit.py`, `test_locate.py`, `SwapLifecycle.tla`" },
     witness: { layer: "kernel", name: "witness & Journal (Proof & Undo)", badge: "Execution Proof & LIFO Undo",
-      owns: "Per-rank two-ledger hit counters (`counts` vs. `capture_counts`) via `__rsibox_hit__`, dynamo-safe `trace_safe` hooks, and ordered inverse `Journal` log for bit-exact rollback.",
+      owns: "Per-rank two-ledger hit counters (`counts` vs. `capture_counts`) via `__rsipod_hit__`, dynamo-safe `trace_safe` hooks, and ordered inverse `Journal` log for bit-exact rollback.",
       notOwns: "Distributed 2PC consensus across ranks or process-level CRIU checkpoints.",
       codePath: "`core/livelab/kernel/{witness.py, journal.py}`",
       boundary: "In-process undo log; partial undo poisons the participant and triggers `recovery_required`.",
       verifiedBy: "`test_witness.py`, `test_journal.py`, `SwapLifecycle.tla`" },
     findings: { layer: "kernel", name: "findings & identity (Fail-Closed)", badge: "Structured Refusal & Digest",
-      owns: "Structured findings schema (`overridable` vs. physical blocks), accept-list decision logic, and deterministic SHA-256 live-state fingerprinting (`rsibox-identity/v1`).",
+      owns: "Structured findings schema (`overridable` vs. physical blocks), accept-list decision logic, and deterministic SHA-256 live-state fingerprinting (`rsipod-identity/v1`).",
       notOwns: "Applying patches or managing worker processes.",
       codePath: "`core/livelab/kernel/{findings.py, identity.py}`",
       boundary: "Pre-commit safety gate; refuses unaccepted or non-overridable checks before state mutation.",
@@ -182,21 +182,21 @@
     forksafe: { layer: "warm", name: "forksafe & IPC", badge: "Pre-CUDA Fork & JSON IPC",
       owns: "Pre-CUDA import guards (device capability, properties, Triton target) and stdlib transports (`AF_UNIX` JSON sockets, atomic file channels, NFS-safe mailboxes).",
       notOwns: "GPU memory allocation, CUDA VMM handles, or engine-specific weight loaders.",
-      codePath: "`core/livelab/forksafe.py`, `core/livelab/rsibox/ipc.py`",
+      codePath: "`core/livelab/forksafe.py`, `core/livelab/rsipod/ipc.py`",
       boundary: "Pre-fork CPU process boundary and cross-process control channel.",
       verifiedBy: "`core/livelab/test_forksafe.py`, `test_primitives.py`" },
     zygote: { layer: "warm", name: "Zygote + CUDA IPC Holder", badge: "Warm Respawn Substrate",
       owns: "Pre-imported fork servers, CUDA IPC weight/KV-plan holders, path-stable JIT cache staging, and in-memory TP/EP weight resharding.",
       notOwns: "In-place bytecode patching or Dynamo VMM out-of-process socket management.",
-      codePath: "`repos/{vllm,sglang}/livelab/services/{zygote,weights}.py`, `repos/fastvideo/livelab/services/{zygote,holder}.py`, `repos/megatron/livelab/rsibox_megatron/zygote.py`",
+      codePath: "`repos/{vllm,sglang}/livelab/services/{zygote,weights}.py`, `repos/fastvideo/livelab/services/{zygote,holder}.py`, `repos/megatron/livelab/rsipod_megatron/zygote.py`",
       boundary: "Warm process respawn (5-20 s) preserving GPU-resident weights across fork.",
       verifiedBy: "`test_zygote.py`, `test_weights.py`, `test_holder.py`" },
     gms: { layer: "warm", name: "Dynamo GMS Standby Shadow / CRIU Snapshot", badge: "VMM Shadow & CRIU Restore",
       owns: "`DynamoGmsStore` (`AF_UNIX` GMS sockets, `RLIMIT_NOFILE` & stamp guards), `StandbyShadowDriver` + `AsyncShadowReplenisher`, `QuiesceHooks`, and CRIU + `cuda-checkpoint` contracts.",
       notOwns: "Engine internal CUDA graph wrappers or Python bytecode swap transactions.",
-      codePath: "`core/livelab/rsibox/warm/{dynamo_gms.py, recovery.py, snapshot_contract.py}`",
+      codePath: "`core/livelab/rsipod/warm/{dynamo_gms.py, recovery.py, snapshot_contract.py}`",
       boundary: "Process crash / `SIGKILL` / sticky CUDA fault boundary (0.1-1.9 s Shadow, 3.4-7.0 s GMS+CRIU / 2.7 s plain CRIU).",
-      verifiedBy: "`core/livelab/rsibox/warm/test_warm.py`, `StandbyShadow.tla`, B200 GMS+CRIU receipts" },
+      verifiedBy: "`core/livelab/rsipod/warm/test_warm.py`, `StandbyShadow.tla`, B200 GMS+CRIU receipts" },
     vllm: { layer: "adapters", name: "vLLM", badge: "Serving Adapter (V1/V2)",
       owns: "vLLM worker hooks, Tier-A `cuGraphExecKernelNodeSetParams` pointer swap, `GraphReplayGuard` (`code_epoch`), Tier-C selective recapture, and C++/CUDA `.cu` side-library reload.",
       notOwns: "Generic 2PC protocol, `Journal` implementation, or `SandboxPool` queueing.",
@@ -224,7 +224,7 @@
     megatron: { layer: "adapters", name: "Megatron-LM", badge: "Distributed Training Adapter",
       owns: "TP/DP/PP/VPP2 rank participant wiring, step-gap synchronization, S0 state reset, and pre-warmed zygote hooks for large MoE/dense training.",
       notOwns: "2PC kernel protocol or generic `SandboxPool` leases.",
-      codePath: "`repos/megatron/livelab/rsibox_megatron/`",
+      codePath: "`repos/megatron/livelab/rsipod_megatron/`",
       boundary: "Supports R0 live swap + S0 state reset (0.5-17 s) and zygote respawn.",
       verifiedBy: "CPU tests + GB200 TP/DP/PP/EP4 verification" },
     fastvideo: { layer: "adapters", name: "FastVideo", badge: "Diffusion / DiT Adapter",
@@ -261,12 +261,12 @@
 
   const FLOWS = [
     { name: "1. R0 Python Swap + Witness", summary: "Sub-100 ms live bytecode swap with execution proof", steps: [
-      { title: "HTTP/CLI install request", actors: "Agent -> rsibox CLI/HTTP -> BaseLab", nodes: ["cli", "baselab"],
-        detail: "Developer or agent runs `rsibox install`; HTTP Box authenticates bearer token and forwards patch files to `BaseLab.install()`." },
+      { title: "HTTP/CLI install request", actors: "Agent -> rsipod CLI/HTTP -> BaseLab", nodes: ["cli", "baselab"],
+        detail: "Developer or agent runs `rsipod install`; HTTP Box authenticates bearer token and forwards patch files to `BaseLab.install()`." },
       { title: "Phase 1: Locate, compile & stage", actors: "Coordinator -> swap/jit -> findings", nodes: ["coord", "swapjit", "findings"],
         detail: "While engine steps continue, each rank's `locate` resolves live function holders, checks for unsupported mutations (constructors/closures/captured graphs), and stages bytecode." },
       { title: "Phase 2: Step-gap validate & commit", actors: "StepGapCoordinator -> Journal -> Witness", nodes: ["coord", "witness", "swapjit"],
-        detail: "Inside one step gap, all ranks validate simultaneously, record inverse `code` entries in `Journal`, swap `__code__`, and bind `__rsibox_hit__` witness hook." },
+        detail: "Inside one step gap, all ranks validate simultaneously, record inverse `code` entries in `Journal`, swap `__code__`, and bind `__rsipod_hit__` witness hook." },
       { title: "Workload check & execution proof", actors: "BaseLab.check -> Engine Adapter -> Witness", nodes: ["baselab", "vllm", "witness"],
         detail: "Workload runs on live ranks; two-ledger `Witness` increments per-rank `counts` (`self.counts`, distinct from `capture_counts` / `GraphReplayGuard`). Zero live hits reports `zero_witness` fail-closed." },
       { title: "Formal invariant guard", actors: "Transaction.tla / SequentialTx.tla", nodes: ["tla", "conformance"],
@@ -296,7 +296,7 @@
       { title: "Inverse-first mutation logging", actors: "swap/jit -> Journal -> Coordinator", nodes: ["swapjit", "witness", "coord"],
         detail: "Every `set_code`, `set_attr`, `record_call`, or `record_closures` pushes its exact inverse onto the participant `Journal` before mutating live memory." },
       { title: "Clean LIFO uninstall", actors: "Session -> Coordinator -> Journal.undo_to", nodes: ["coord", "witness"],
-        detail: "On `rsibox uninstall` or Phase-2 abort, `Journal.undo_to(mark)` replays inverses newest-first, binds `__rsibox_hit__` to no-op `stub`, and restores exact SHA-256 `identity()`." },
+        detail: "On `rsipod uninstall` or Phase-2 abort, `Journal.undo_to(mark)` replays inverses newest-first, binds `__rsipod_hit__` to no-op `stub`, and restores exact SHA-256 `identity()`." },
       { title: "Partial / in-doubt undo fault", actors: "Participant.undo -> Coordinator", nodes: ["coord", "findings"],
         detail: "If any rank throws, times out, or leaves a partial undo during rollback, `Coordinator` cannot guarantee clean state and rejects further edits." },
       { title: "Latch recovery_required until respawn", actors: "Coordinator -> BaseLab.reset('respawn')", nodes: ["coord", "baselab", "gms", "tla"],

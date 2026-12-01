@@ -1,4 +1,4 @@
-/* Interactive versions of the RSIBox blog figures (haoailab.com/blogs/rsibox).
+/* Interactive versions of the RSIPod blog figures (haoailab.com/blogs/rsipod).
    Each <div data-fig="ladder|bottleneck|engines|races"> becomes one plate. Numbers come from
    data/*.csv (a link to site/landing/dash/data), except the engines figure, which carries the
    values of blog Figure 4 below. */
@@ -227,7 +227,7 @@ function engines(el){
   const ticks=[[.5,'0.5 s'],[1,'1 s'],[10,'10 s'],[100,'100 s'],[1000,'1,000 s']];
   el.dataset.mode='probe';
   el.innerHTML=`<div class="pl-head"><div><h4>Across six AI systems, testing one edit drops from minutes to seconds</h4><p class="pl-sub">Measured on NVIDIA GB200, 1 to 4 GPUs per workload.</p></div></div>
-    <div class="pl-legend" style="margin-bottom:12px"><span><i class="dot" style="background:var(--pl-gray-2)"></i>Baseline: restart, then test</span><span><i class="dot" style="background:var(--pl-blue)"></i>RSIBox: live full check</span><span><i class="ring" style="--c:var(--pl-blue)"></i>RSIBox: targeted probe</span><span><i class="ring" style="--c:var(--pl-gray-2)"></i>Cold cache / NFS baseline</span></div>
+    <div class="pl-legend" style="margin-bottom:12px"><span><i class="dot" style="background:var(--pl-gray-2)"></i>Baseline: restart, then test</span><span><i class="dot" style="background:var(--pl-blue)"></i>RSIPod: live full check</span><span><i class="ring" style="--c:var(--pl-blue)"></i>RSIPod: targeted probe</span><span><i class="ring" style="--c:var(--pl-gray-2)"></i>Cold cache / NFS baseline</span></div>
     <div class="ef-head"><span></span><span></span><span>Speedup</span></div>
     ${SYS.map((s,i)=>{const fastest=s.probe??lo(s.full);return `<div class="ef-row" data-i="${i}"><div class="ef-who"><b>${s.n}</b><small>${esc(s.d)}</small></div>
       <div class="ef-track">${ticks.map(([v])=>`<i class="gl" style="left:${X(v)}%"></i>`).join('')}
@@ -267,16 +267,16 @@ function engines(el){
 }
 
 /* ---------- Figure 5: end-to-end races, all at once ----------
-   The same six races, runs and rule as Figure 5 of the RSIBox blog post. Each tile draws every
+   The same six races, runs and rule as Figure 5 of the RSIPod blog post. Each tile draws every
    run of one race (race_runs). Solid lines: the Baseline run with the best final result, and the
-   first RSIBox run to reach that result. Dotted lines: the other runs. The headline is the wall
-   time RSIBox saved reaching it: 1 - t_rsibox / t_baseline. data-extra/ holds the races that are
+   first RSIPod run to reach that result. Dotted lines: the other runs. The headline is the wall
+   time RSIPod saved reaching it: 1 - t_rsipod / t_baseline. data-extra/ holds the races that are
    not in the shared data (T2VA, and SGLang and Miles from the blog's race picker). */
 const extraCache={};
 const csvExtra=n=>extraCache[n]||(extraCache[n]=fetch(`data-extra/${n}.csv`).then(r=>r.ok?r.text().then(parseCSV):[]).catch(()=>[]));
-const armOf=a=>a==='fastrsi'?'rsibox':a;            /* restored rows still name the live arm "fastrsi" */
+const armOf=a=>a==='fastrsi'?'rsipod':a;            /* restored rows still name the live arm "fastrsi" */
 /* Tiles in the blog's order. edits: edits checked by the run that checked the most on each side
-   [RSIBox, Baseline], from the blog's Figure 5. base: the blog's own pick for the solid Baseline
+   [RSIPod, Baseline], from the blog's Figure 5. base: the blog's own pick for the solid Baseline
    line where it is not the run with the best final result (Miles). */
 const RACE_TILES=[
   {w:'vllm-d8x32k',n:'vLLM',about:'DeepSeek-V4.1 Flash decode, 4× GB200',edits:[173,101]},
@@ -291,11 +291,11 @@ async function raceGrid(el){
   const rows=[...a,...b.filter(r=>!have.has(r.workload))].map(r=>({...r,arm:armOf(r.arm)}));
   const fh=t=>`${(+t).toFixed(1)} h`,fx=v=>`${(+v).toFixed(2)}×`;
   const races=RACE_TILES.map(T=>{
-    const runs={codex:{},rsibox:{}};
+    const runs={codex:{},rsipod:{}};
     rows.filter(r=>r.workload===T.w&&runs[r.arm]).forEach(r=>(runs[r.arm][r.run]||(runs[r.arm][r.run]=[])).push({t:+r.t_h,v:+r.value}));
     const ser=a=>Object.entries(runs[a]).map(([name,p])=>{p.sort((x,y)=>x.t-y.t);if(!p.length||p[0].t>0)p.unshift({t:0,v:1});
       return {name,p,fin:Math.max(...p.map(q=>q.v))};});
-    const C=ser('codex'),R=ser('rsibox');if(!C.length||!R.length)return null;
+    const C=ser('codex'),R=ser('rsipod');if(!C.length||!R.length)return null;
     const B=T.w==='t2va'||T.w==='ref2va'?8:6;
     const reach=(s,v)=>{const q=s.p.find(q=>q.v>=v-1e-6);return q?q.t:null;};
     const base=C.find(s=>s.name===T.base)||C.reduce((x,y)=>y.fin>x.fin?y:x),top=base.fin,tc=reach(base,top);
@@ -306,14 +306,14 @@ async function raceGrid(el){
   if(!races.length)throw new Error('no race data');
   const saves=races.map(r=>r.save).filter(v=>v!=null),pc=v=>`${Math.round(v*100)}%`;
   el.innerHTML=`<div class="pl-head"><div><h4>End to end, the agent reaches the baseline’s best result with ${pc(Math.min(...saves))}–${pc(Math.max(...saves))} less wall time</h4>
-      <p class="pl-sub">Each race runs the same coding agent with the same prompt and GPUs: restarting the engine for every check (Baseline) or on RSIBox. Lines are the best speedup found so far.</p></div>
-    <div class="pl-legend"><span><i class="ln" style="background:var(--pl-gray)"></i>Baseline, best run</span><span><i class="ln" style="background:var(--pl-blue)"></i>RSIBox, first run to reach it</span><span><i class="dotl"></i>Other runs</span><span><i class="dash"></i>Baseline’s best final</span><span><i style="background:var(--pl-blue-bg);box-shadow:inset 0 0 0 1px var(--pl-blue-2)"></i>Wall time saved</span></div></div>
+      <p class="pl-sub">Each race runs the same coding agent with the same prompt and GPUs: restarting the engine for every check (Baseline) or on RSIPod. Lines are the best speedup found so far.</p></div>
+    <div class="pl-legend"><span><i class="ln" style="background:var(--pl-gray)"></i>Baseline, best run</span><span><i class="ln" style="background:var(--pl-blue)"></i>RSIPod, first run to reach it</span><span><i class="dotl"></i>Other runs</span><span><i class="dash"></i>Baseline’s best final</span><span><i style="background:var(--pl-blue-bg);box-shadow:inset 0 0 0 1px var(--pl-blue-2)"></i>Wall time saved</span></div></div>
     <div class="rg">${races.map((r,i)=>`<div class="rg-t" data-i="${i}">
         <div class="rg-h"><b>${esc(r.n)}</b><small title="${esc(r.about)}, ${r.B} h">${esc(r.about)}, ${r.B} h</small></div>
         <div class="rg-big">${r.save==null?'not reached':`${pc(r.save)} <span>less time</span>`}</div>
         <div class="rg-sub">${r.tr==null?'':`<b>${fh(r.tr)}</b> vs <b>${fh(r.tc)}</b> to reach ${fx(r.top)}, ${(r.tc/r.tr).toFixed(1)}× sooner`}</div>
         <div class="rg-c" data-c></div>
-        <div class="rg-f">Best final ${fx(r.fr)} on RSIBox, ${fx(r.fc)} on Baseline<br>Edits checked: <b>${r.edits[0]}</b> on RSIBox, <b>${r.edits[1]}</b> on Baseline</div></div>`).join('')}</div>`;
+        <div class="rg-f">Best final ${fx(r.fr)} on RSIPod, ${fx(r.fc)} on Baseline<br>Edits checked: <b>${r.edits[0]}</b> on RSIPod, <b>${r.edits[1]}</b> on Baseline</div></div>`).join('')}</div>`;
 
   function draw(tile,r){
     const box=$('[data-c]',tile),Wd=Math.max(220,Math.round(box.clientWidth)),Ht=136,ml=38,mr=8,mt=8,mb=20;
@@ -324,22 +324,22 @@ async function raceGrid(el){
     const step=niceStep(y1-y0,5),ticks=[];for(let v=Math.ceil(y0/step)*step;v<=y1+1e-9;v+=step)ticks.push(v);
     const hs=[];for(let h=0;h<=r.B;h+=r.B>6?2:1)hs.push(h);
     const dp=step<.05?2:step<.5?2:1;
-    let s=`<svg class="rg-svg" viewBox="0 0 ${Wd} ${Ht}" width="${Wd}" height="${Ht}" role="img" aria-label="${esc(r.n)}: best speedup over ${r.B} hours, every Baseline and RSIBox run">`;
+    let s=`<svg class="rg-svg" viewBox="0 0 ${Wd} ${Ht}" width="${Wd}" height="${Ht}" role="img" aria-label="${esc(r.n)}: best speedup over ${r.B} hours, every Baseline and RSIPod run">`;
     ticks.forEach(v=>{s+=`<line class="gl" x1="${ml}" x2="${Wd-mr}" y1="${Y(v)}" y2="${Y(v)}"/><text class="ax" x="${ml-5}" y="${Y(v)+3.5}" text-anchor="end">${v.toFixed(dp)}×</text>`;});
     hs.forEach(h=>{s+=`<text class="ax" x="${X(h)}" y="${Ht-5}" text-anchor="${h===0?'start':h===r.B?'end':'middle'}">${h} h</text>`;});
     if(r.tr!=null)s+=`<rect class="saved" x="${X(r.tr)}" y="${mt}" width="${X(r.tc)-X(r.tr)}" height="${Ht-mt-mb}"/>`;
     s+=`<line class="tgt" x1="${ml}" x2="${Wd-mr}" y1="${Y(r.top)}" y2="${Y(r.top)}"/>`;
     r.C.filter(x=>x!==r.base).forEach(x=>{s+=`<path class="ln codex alt" d="${path(x)}"/>`;});
-    r.R.filter(x=>x!==r.lead).forEach(x=>{s+=`<path class="ln rsibox alt" d="${path(x)}"/>`;});
-    s+=`<path class="ln codex" d="${path(r.base)}"/><path class="ln rsibox" d="${path(r.lead)}"/>`;
-    if(r.tr!=null)s+=`<circle class="hit rsibox" cx="${X(r.tr)}" cy="${Y(r.top)}" r="4"/><circle class="hit codex" cx="${X(r.tc)}" cy="${Y(r.top)}" r="4"/>`;
+    r.R.filter(x=>x!==r.lead).forEach(x=>{s+=`<path class="ln rsipod alt" d="${path(x)}"/>`;});
+    s+=`<path class="ln codex" d="${path(r.base)}"/><path class="ln rsipod" d="${path(r.lead)}"/>`;
+    if(r.tr!=null)s+=`<circle class="hit rsipod" cx="${X(r.tr)}" cy="${Y(r.top)}" r="4"/><circle class="hit codex" cx="${X(r.tc)}" cy="${Y(r.top)}" r="4"/>`;
     s+=`<line class="rule" x1="0" x2="0" y1="${mt}" y2="${Ht-mb}" hidden/></svg>`;
     box.innerHTML=s;
     const svg=$('svg',box),rule=$('.rule',svg);
     const at=(x,t)=>{let v=null;x.p.forEach(q=>{if(q.t<=t+1e-9)v=v==null?q.v:Math.max(v,q.v);});return v;};
     svg.addEventListener('pointermove',e=>{const b=svg.getBoundingClientRect(),x=(e.clientX-b.left)*Wd/b.width;
       const t=Math.max(0,Math.min(r.B,(x-ml)/(Wd-ml-mr)*r.B));rule.removeAttribute('hidden');rule.setAttribute('x1',X(t));rule.setAttribute('x2',X(t));
-      showTip(`<b>${fh(t)}</b> into the race: Baseline ${fx(at(r.base,t))}, RSIBox ${fx(at(r.lead,t))}`,e.clientX,e.clientY);});
+      showTip(`<b>${fh(t)}</b> into the race: Baseline ${fx(at(r.base,t))}, RSIPod ${fx(at(r.lead,t))}`,e.clientX,e.clientY);});
     svg.addEventListener('pointerleave',()=>{rule.setAttribute('hidden','');hideTip();});
     return svg;
   }

@@ -2,7 +2,7 @@
 
 ## 1. CPU 3-Participant Conformance (`ToyNemoRlLab`, Pure Python Stdlib)
 
-Measured locally on CPU via `PYTHONPATH=core/livelab python3 -m rsibox conformance nemo-rl`
+Measured locally on CPU via `PYTHONPATH=core/livelab python3 -m rsipod conformance nemo-rl`
 (3 spawned worker subprocesses over `AF_UNIX` JSON channels: `coordinator0` + `trainer0` +
 `rollout0`, Python 3.14.6, zero `torch`/`ray`/`nemo_rl`/`sglang` dependencies):
 
@@ -30,5 +30,5 @@ Measured inside `rsib/slime_grpo:b200-bw` on `NVIDIA B200` (`gemma-3-1b-it`, `bf
 | `g2_s2_mnt8_gpu1` (`bs=4, steps=2, mnt=8`) | `1× B200` | `161.934 s` (`121.165 + 40.768`) | `20.170 s` | `4.331 / 4.825 / 228.752 s` | Post-final-edit; `trainer0` witness `4`, `fresh_parity=true`, `66411 MiB` |
 | `g2_s2_mnt8_gpu2` (`bs=4, steps=2, mnt=8`) | `2× B200` | `186.756 s` (`155.594 + 31.161`) | `18.985 s` | `4.856 / 4.627 / 252.776 s` | Post-final-edit; `trainer0/1` witness `[2, 2]`, `fresh_parity=true`, `68589 MiB/GPU` |
 | `g4_s3_mnt16_gpu2` (`bs=8, steps=3, mnt=16`) | `2× B200` | `151.530 s` (`104.373 + 47.157`) | `34.664 s` | `3.641 / 4.721 / 251.258 s` | Post-final-edit; `trainer0/1` witness `[6, 6]`, `fresh_parity=true`, `68589 MiB/GPU` |
-| `c8_crash_and_hang` (`rsibox conformance --real`) | `2× B200` | — | — | Respawns `91.960–124.851 s` | Post-final-edit `1/1 pass` (`731.472 s`: `crash`, `hang`, `lost`, `tamper`) |
-| `c0–c7, c9–c10` (`rsibox conformance --real`) | `2× B200` | — | — | `c9` install `3.840 s`, undo `3.784 s` | `10/11 pass` immediately prior to Gate 2 P1 `fresh_check`/`inject(hang)` fix |
+| `c8_crash_and_hang` (`rsipod conformance --real`) | `2× B200` | — | — | Respawns `91.960–124.851 s` | Post-final-edit `1/1 pass` (`731.472 s`: `crash`, `hang`, `lost`, `tamper`) |
+| `c0–c7, c9–c10` (`rsipod conformance --real`) | `2× B200` | — | — | `c9` install `3.840 s`, undo `3.784 s` | `10/11 pass` immediately prior to Gate 2 P1 `fresh_check`/`inject(hang)` fix |

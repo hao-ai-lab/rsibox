@@ -3,7 +3,7 @@ import hashlib
 import json
 import sys
 
-SCHEMA = "rsibox-identity/v1"
+SCHEMA = "rsipod-identity/v1"
 
 
 def sha256_text(text):

@@ -1,21 +1,21 @@
-# Contributing to rsibox
+# Contributing to rsipod
 
-Thank you for your interest in contributing to **rsibox**!
+Thank you for your interest in contributing to **rsipod**!
 
 ## Getting Started
 
-`rsibox` requires Python 3.11+ and runs its core conformance and unit test suites on CPU with standard-library dependencies only.
+`rsipod` requires Python 3.11+ and runs its core conformance and unit test suites on CPU with standard-library dependencies only.
 
 ```sh
-git clone https://github.com/hao-ai-lab/rsibox.git
-cd rsibox
+git clone https://github.com/hao-ai-lab/rsipod.git
+cd rsipod
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e .
 
 # Verify your local environment and run the toy sandbox verification suite
 # (checks repeatability, live execution proof, fresh-process parity, safe rollback, and fault recovery)
-python3 -m rsibox doctor
-python3 -m rsibox conformance toy
+python3 -m rsipod doctor
+python3 -m rsipod conformance toy
 ```
 
 ## Running Tests
@@ -24,7 +24,7 @@ Before opening a pull request, run the CPU test suites relevant to your change (
 
 ```sh
 python3 -m unittest discover -s core/livelab/kernel -t core/livelab
-python3 -m unittest discover -s core/livelab/rsibox -t core/livelab
+python3 -m unittest discover -s core/livelab/rsipod -t core/livelab
 (cd core/livelab && python3 -m unittest discover -s conformance -t .)
 python3 scripts/verify_facts.py --strict
 ```

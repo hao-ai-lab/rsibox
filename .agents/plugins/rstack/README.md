@@ -1,6 +1,6 @@
-# rstack — In-Repo RSIBox Engineering Stack
+# rstack — In-Repo RSIPod Engineering Stack
 
-`rstack` turns RSIBox workflow rules into deterministic Python stdlib gate scripts (`scripts/`), always-on guardrails (`rules/AGENTS.md`), specialized review roles (`agents/`), and composable workflow skills (`skills/`).
+`rstack` turns RSIPod workflow rules into deterministic Python stdlib gate scripts (`scripts/`), always-on guardrails (`rules/AGENTS.md`), specialized review roles (`agents/`), and composable workflow skills (`skills/`).
 
 ## Deterministic Gate CLIs (`scripts/`)
 - `claim_board.py acquire|release|status|gc` — atomic `.lab/claims/issue-<N>.lock` leases + optional GitHub label sync.
@@ -14,7 +14,7 @@
 - `trajectory_audit.py` — cross-checks agent claims against real `transcript.jsonl` commands, skips, and SHAs.
 
 ## Skills & SOP Entry Points
-- `/rsibox`: front-door router with the 12 RSIBox principles and SOP 1–4 dispatch.
+- `/rsipod`: front-door router with the 12 RSIPod principles and SOP 1–4 dispatch.
 - `/polish`: plain-English public doc polish paired with `docs_lint.py` and `facts_sync.py`.
 - `/plain`: restate technical docs, reviews, or metrics in plain human language with zero jargon.
 - `/distill`: mine active session transcripts for durable lessons routed to `rstack` skills or gates.

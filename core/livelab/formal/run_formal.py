@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run bounded TLC checks across all 11 RSIBox TLA+ specs, mutants, and witnesses."""
+"""Run bounded TLC checks across all 11 RSIPod TLA+ specs, mutants, and witnesses."""
 from __future__ import annotations
 
 import argparse
@@ -83,7 +83,7 @@ def ensure_jar(path: Path, bootstrap: bool) -> Path:
         if not bootstrap:
             raise RuntimeError("TLC jar missing; run with --bootstrap or provide --jar")
         path.parent.mkdir(parents=True, exist_ok=True)
-        with urllib.request.urlopen(urllib.request.Request(URL, headers={"User-Agent": "rsibox-ci/1"}), timeout=60) as resp:
+        with urllib.request.urlopen(urllib.request.Request(URL, headers={"User-Agent": "rsipod-ci/1"}), timeout=60) as resp:
             data = resp.read()
         if hashlib.sha256(data).hexdigest() != JAR_SHA256:
             raise RuntimeError("downloaded TLC jar checksum mismatch")

@@ -79,7 +79,7 @@ def run_preflight(
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="RSIBox single-boundary preflight check")
+    parser = argparse.ArgumentParser(description="RSIPod single-boundary preflight check")
     parser.add_argument("--repo", type=Path, default=None)
     parser.add_argument("--base", default="origin/main")
     parser.add_argument("--max-loc", type=int, default=600)

@@ -2,7 +2,7 @@
 
 ## Reporting a Vulnerability
 
-If you discover a security vulnerability in `rsibox` (for example, sandbox escape, unsafe code execution in workflows/launchers, or credential leakage), please report it privately via **GitHub Security Advisories** ("Report a vulnerability" under the repository's **Security** tab) rather than opening a public issue.
+If you discover a security vulnerability in `rsipod` (for example, sandbox escape, unsafe code execution in workflows/launchers, or credential leakage), please report it privately via **GitHub Security Advisories** ("Report a vulnerability" under the repository's **Security** tab) rather than opening a public issue.
 
 Please include:
 

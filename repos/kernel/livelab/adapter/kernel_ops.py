@@ -44,11 +44,11 @@ def cuda_kernel_source() -> str:
 def find_nvcc() -> str:
     """Locate `nvcc` without requiring it on default PATH."""
     ch = os.environ.get("CUDA_HOME") or os.environ.get("CUDA_PATH")
-    cands = [os.environ.get("RSIBOX_NVCC"), shutil.which("nvcc"), os.path.join(ch, "bin", "nvcc") if ch else None, "/usr/local/cuda/bin/nvcc", *sorted(glob.glob("/usr/local/cuda-*/bin/nvcc"), reverse=True)]
+    cands = [os.environ.get("RSIPOD_NVCC"), shutil.which("nvcc"), os.path.join(ch, "bin", "nvcc") if ch else None, "/usr/local/cuda/bin/nvcc", *sorted(glob.glob("/usr/local/cuda-*/bin/nvcc"), reverse=True)]
     for path in cands:
         if path and os.path.isfile(path) and os.access(path, os.X_OK):
             return path
-    raise FileNotFoundError("nvcc not found (set RSIBOX_NVCC or CUDA_HOME)")
+    raise FileNotFoundError("nvcc not found (set RSIPOD_NVCC or CUDA_HOME)")
 
 
 def compile_and_load_cuda(source: str, *, build_root: str | None = None, arch: str | None = None, device: str | int | None = None, use_cache: bool = True) -> dict[str, Any]:
@@ -59,7 +59,7 @@ def compile_and_load_cuda(source: str, *, build_root: str | None = None, arch: s
         arch = "".join(str(v) for v in torch.cuda.get_device_capability(dev))
     sm = arch.removeprefix("sm_").removeprefix("compute_")
     key = hashlib.sha256(f"sm_{sm}:{source}".encode("utf-8")).hexdigest()[:12]
-    bdir = os.path.join(build_root or os.environ.get("RSIBOX_KERNEL_BUILD_ROOT") or os.path.join(tempfile.gettempdir(), f"rsibox-kernel-{os.getuid()}"), key)
+    bdir = os.path.join(build_root or os.environ.get("RSIPOD_KERNEL_BUILD_ROOT") or os.path.join(tempfile.gettempdir(), f"rsipod-kernel-{os.getuid()}"), key)
     os.makedirs(bdir, exist_ok=True)
     so_path, lock_path, cached, t0 = os.path.join(bdir, f"libkernel_{key}.so"), os.path.join(bdir, "build.lock"), False, time.perf_counter()
     with open(lock_path, "w", encoding="utf-8") as lfh:

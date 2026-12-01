@@ -1,4 +1,4 @@
-"""NemoRlLab & ToyNemoRlLab: RSIBox live labs for NVIDIA NeMo-RL (AutoModel FSDP2 + SGLang GRPO)."""
+"""NemoRlLab & ToyNemoRlLab: RSIPod live labs for NVIDIA NeMo-RL (AutoModel FSDP2 + SGLang GRPO)."""
 from __future__ import annotations
 
 import argparse
@@ -19,8 +19,8 @@ from adapter.worker import (
     validate_positive_int,
 )
 from kernel import coordinator
-from rsibox import harness, ipc, proc
-from rsibox.lab import BaseLab, RecaptureCoordinator
+from rsipod import harness, ipc, proc
+from rsipod.lab import BaseLab, RecaptureCoordinator
 
 DEFAULT_MODULES = ("adapter.grpo_ops", "adapter.rollout_ops", "adapter.shared_ops")
 _ROLE_SPECS = (
@@ -40,24 +40,24 @@ class _WorkerParticipant(coordinator.CallParticipant):
 def _env_config() -> dict[str, Any]:
     g = os.environ.get
     return {
-        "mode": g("RSIBOX_NEMORL_MODE", "ray"),
-        "model": g("RSIBOX_NEMORL_MODEL", ""),
-        "data": g("RSIBOX_NEMORL_DATA", ""),
-        "num_trainers": int(g("RSIBOX_NEMORL_NUM_TRAINERS", "1")),
-        "num_rollouts": int(g("RSIBOX_NEMORL_NUM_ROLLOUTS", "1")),
-        "hidden": int(g("RSIBOX_NEMORL_HIDDEN", "8")),
-        "group_size": int(g("RSIBOX_NEMORL_GROUP_SIZE", "4")),
-        "steps": int(g("RSIBOX_NEMORL_STEPS", "2")),
-        "seed": int(g("RSIBOX_NEMORL_SEED", "0")),
-        "max_new_tokens": int(g("RSIBOX_NEMORL_MAX_NEW_TOKENS", "8")),
-        "context_length": int(g("RSIBOX_NEMORL_CONTEXT_LENGTH", "128")),
-        "mem_fraction": float(g("RSIBOX_NEMORL_MEM_FRACTION", "0.35")),
-        "boot_timeout": float(g("RSIBOX_NEMORL_BOOT_TIMEOUT", "300.0")),
+        "mode": g("RSIPOD_NEMORL_MODE", "ray"),
+        "model": g("RSIPOD_NEMORL_MODEL", ""),
+        "data": g("RSIPOD_NEMORL_DATA", ""),
+        "num_trainers": int(g("RSIPOD_NEMORL_NUM_TRAINERS", "1")),
+        "num_rollouts": int(g("RSIPOD_NEMORL_NUM_ROLLOUTS", "1")),
+        "hidden": int(g("RSIPOD_NEMORL_HIDDEN", "8")),
+        "group_size": int(g("RSIPOD_NEMORL_GROUP_SIZE", "4")),
+        "steps": int(g("RSIPOD_NEMORL_STEPS", "2")),
+        "seed": int(g("RSIPOD_NEMORL_SEED", "0")),
+        "max_new_tokens": int(g("RSIPOD_NEMORL_MAX_NEW_TOKENS", "8")),
+        "context_length": int(g("RSIPOD_NEMORL_CONTEXT_LENGTH", "128")),
+        "mem_fraction": float(g("RSIPOD_NEMORL_MEM_FRACTION", "0.35")),
+        "boot_timeout": float(g("RSIPOD_NEMORL_BOOT_TIMEOUT", "300.0")),
     }
 
 
 class NemoRlLab(BaseLab):
-    """RSIBox live lab over NVIDIA NeMo-RL colocated Ray actors or 3-participant CPU toy workers."""
+    """RSIPod live lab over NVIDIA NeMo-RL colocated Ray actors or 3-participant CPU toy workers."""
 
     name = "nemo-rl"
     package = "adapter"
@@ -95,7 +95,7 @@ class NemoRlLab(BaseLab):
         self._gen = 0
         default_ct = "30.0" if str(merged.get("mode", "ray")) == "cpu" else "120.0"
         ct = float(
-            check_timeout if check_timeout is not None else os.environ.get("RSIBOX_NEMORL_CHECK_TIMEOUT", default_ct)
+            check_timeout if check_timeout is not None else os.environ.get("RSIPOD_NEMORL_CHECK_TIMEOUT", default_ct)
         )
         super().__init__(
             receipts=receipts,
@@ -112,8 +112,8 @@ class NemoRlLab(BaseLab):
 
     @classmethod
     def launch_environment(cls, args: list[str]) -> dict[str, str]:
-        """Parse `--real` CLI flags into `RSIBOX_NEMORL_*` env vars without importing GPU deps."""
-        p = argparse.ArgumentParser(prog="rsibox conformance nemo-rl --real", allow_abbrev=False)
+        """Parse `--real` CLI flags into `RSIPOD_NEMORL_*` env vars without importing GPU deps."""
+        p = argparse.ArgumentParser(prog="rsipod conformance nemo-rl --real", allow_abbrev=False)
         for flag, default, typ in (
             ("--mode", "ray", str),
             ("--model", "", str),
@@ -133,7 +133,7 @@ class NemoRlLab(BaseLab):
             p.add_argument(flag, default=default, type=typ)
         ns = p.parse_args(list(args[1:] if args[:1] == ["--"] else args))
         return {
-            f"RSIBOX_NEMORL_{k.upper()}": str(getattr(ns, k))
+            f"RSIPOD_NEMORL_{k.upper()}": str(getattr(ns, k))
             for k in (
                 "mode",
                 "model",
@@ -158,7 +158,7 @@ class NemoRlLab(BaseLab):
     def _livelab_paths(self) -> tuple[str, str]:
         ll = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         return ll, os.path.abspath(
-            os.environ.get("RSIBOX_LIVELAB") or os.path.join(ll, "..", "..", "..", "core", "livelab")
+            os.environ.get("RSIPOD_LIVELAB") or os.path.join(ll, "..", "..", "..", "core", "livelab")
         )
 
     def _start_engine(self) -> tuple[Any, list[str]]:
@@ -179,7 +179,7 @@ class NemoRlLab(BaseLab):
                     gap=rt.get("gap", lambda fn: fn()),
                     writer=self.writer,
                     interface_version="1-draft",
-                    engine={"name": self.name, "version": "nemo-rl", "commit": os.environ.get("RSIBOX_ENGINE_COMMIT")},
+                    engine={"name": self.name, "version": "nemo-rl", "commit": os.environ.get("RSIPOD_ENGINE_COMMIT")},
                     phase2_deadline_s=self.rpc_timeout,
                     post_commit_reset="state",
                 )
@@ -200,7 +200,7 @@ class NemoRlLab(BaseLab):
                     gap=rt.get("gap", lambda fn: fn()),
                     writer=self.writer,
                     interface_version="1-draft",
-                    engine={"name": self.name, "version": "nemo-rl", "commit": os.environ.get("RSIBOX_ENGINE_COMMIT")},
+                    engine={"name": self.name, "version": "nemo-rl", "commit": os.environ.get("RSIPOD_ENGINE_COMMIT")},
                     phase2_deadline_s=self.rpc_timeout,
                     post_commit_reset="state",
                 )

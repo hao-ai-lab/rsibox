@@ -1,8 +1,8 @@
-# Codex Native RSIBox Hill-Climb on `TransformersLab` (`gemma-3-1b-it`)
+# Codex Native RSIPod Hill-Climb on `TransformersLab` (`gemma-3-1b-it`)
 
-We ran an end-to-end 5-iteration hill-climb experiment (`#289`) where OpenAI Codex (`codex-cli 0.171.0`, `gpt-6.2-astra`, `reasoning effort: high`) operated strictly inside an isolated temporary sandbox using only the native `rsibox` CLI/HTTP client (`rsibox`, `rsibox.client.Client`) and the repository agent/KB docs (`core/agents/*.md`, `core/livelab/INTERFACE.md`, `core/livelab/rsibox/README.md`, `repos/transformers/kb/*`, `repos/transformers/docs/architecture.md`), with zero hand-holding hints.
+We ran an end-to-end 5-iteration hill-climb experiment (`#289`) where OpenAI Codex (`codex-cli 0.171.0`, `gpt-6.2-astra`, `reasoning effort: high`) operated strictly inside an isolated temporary sandbox using only the native `rsipod` CLI/HTTP client (`rsipod`, `rsipod.client.Client`) and the repository agent/KB docs (`core/agents/*.md`, `core/livelab/INTERFACE.md`, `core/livelab/rsipod/README.md`, `repos/transformers/kb/*`, `repos/transformers/docs/architecture.md`), with zero hand-holding hints.
 
-The target sandbox was a live `TransformersLab` daemon serving `gemma-3-1b-it` (`bfloat16`, PyTorch `2.14.0+cu130`, Transformers `5.20.2`) on `1x NVIDIA B200` (`CUDA_VISIBLE_DEVICES=3`), bridged to the local client via an SSH localhost port forward (`RSIBOX=./box.json`).
+The target sandbox was a live `TransformersLab` daemon serving `gemma-3-1b-it` (`bfloat16`, PyTorch `2.14.0+cu130`, Transformers `5.20.2`) on `1x NVIDIA B200` (`CUDA_VISIBLE_DEVICES=3`), bridged to the local client via an SSH localhost port forward (`RSIPOD=./box.json`).
 
 ## Result Summary
 
@@ -31,18 +31,18 @@ Notes:
 - Iterations 1 and 4 both failed parity on generated token 17 of the first prompt (`12763` vs `167612`, digest `2f1ccaf88224f03f`) and were reverted immediately.
 - Iteration 3's first post-install check took `2.579783 s` (included in its 5-check median `0.499922 s`; steady checks 2–5 were `0.497716–0.503687 s`).
 
-## Native `rsibox` Usage & Toolsmith Friction Findings
+## Native `rsipod` Usage & Toolsmith Friction Findings
 
 ### What Worked on the First Try
 
-- Codex read `core/agents/` (`livelab_overview.md`, `developer.md`, `toolsmith_online.md`), `core/livelab/INTERFACE.md`, `core/livelab/rsibox/README.md`, `client.py`, and `repos/transformers/kb/` before touching the box.
-- **Zero install refusals, zero HTTP failures, zero poisoned states, and zero failed rollbacks.** Codex successfully used `rsibox status`, `rsibox source`, and `rsibox.client.Client.from_env()` with `base` module hashes (`"base": {module: hash}`) on its first attempt.
+- Codex read `core/agents/` (`livelab_overview.md`, `developer.md`, `toolsmith_online.md`), `core/livelab/INTERFACE.md`, `core/livelab/rsipod/README.md`, `client.py`, and `repos/transformers/kb/` before touching the box.
+- **Zero install refusals, zero HTTP failures, zero poisoned states, and zero failed rollbacks.** Codex successfully used `rsipod status`, `rsipod source`, and `rsipod.client.Client.from_env()` with `base` module hashes (`"base": {module: hash}`) on its first attempt.
 
 ### Exact Mistakes & Toolsmith / API Friction Points
 
-1. **`cost_s` vs. `seconds` timing ambiguity:** `core/livelab/INTERFACE.md` documents `cost_s` on every verb, whereas `BaseLab.check()` also returns `seconds` (workload execution time without probe/proof overhead). Codex initially logged `cost_s` (`13.708 ms` spread) before inspecting `core/livelab/rsibox/lab.py` and switching to `seconds` (`14.031 ms` spread).
+1. **`cost_s` vs. `seconds` timing ambiguity:** `core/livelab/INTERFACE.md` documents `cost_s` on every verb, whereas `BaseLab.check()` also returns `seconds` (workload execution time without probe/proof overhead). Codex initially logged `cost_s` (`13.708 ms` spread) before inspecting `core/livelab/rsipod/lab.py` and switching to `seconds` (`14.031 ms` spread).
 2. **`status()["fingerprint"]` changes across `reset("respawn")`:** In its confirmation script, Codex asserted `status()["fingerprint"] == "5ebfed89e412fd06"` after `box.reset("respawn")`, hit an `AssertionError` (`0bccd99b5831ec5c`), and had to inspect `core/livelab/kernel/coordinator.py` and `identity.py` to discover that `LocalParticipant.fingerprint()` pairs code hashes with process-local `id(code_obj)`. Switching the assertion to `status()["identity"]["modules"]` + `state == "base"` + `txns == []` resolved it. Also `identity.metadata.engine.commit` reported `null`.
-3. **`fresh_check` is missing from the HTTP box API and CLI:** `TransformersLab` implements `fresh_check(patch, workload)`, but `Box`, `Client`, and `rsibox` CLI expose only the five core verbs (`install`, `check`, `reset`, `uninstall`, `status`), and `rsibox promote` expects external shell commands. Codex therefore could not run an on-disk `PackageOverlay` fresh check via `RSIBOX` and used `reset("respawn")` + live `install` instead (we verified `TransformersLab.fresh_check` separately after the run).
+3. **`fresh_check` is missing from the HTTP box API and CLI:** `TransformersLab` implements `fresh_check(patch, workload)`, but `Box`, `Client`, and `rsipod` CLI expose only the five core verbs (`install`, `check`, `reset`, `uninstall`, `status`), and `rsipod promote` expects external shell commands. Codex therefore could not run an on-disk `PackageOverlay` fresh check via `RSIPOD` and used `reset("respawn")` + live `install` instead (we verified `TransformersLab.fresh_check` separately after the run).
 4. **Cumulative witness counters & entry-only `proven` semantics:** Witness counts accumulated monotonically across `check()` calls (`5,024 -> 10,048 -> ...`) and persisted across `reset("state")`, forcing client-side differencing. Entry-only witnesses cannot prove a guarded fast path inside a function executed (iteration 5), and `proven=True` also appeared on token-diverging runs (iterations 1 and 4) because proof receipts record `golden.output_hash` without comparing against a registered base golden server-side.
 5. **No phase breakdown, profiler, or recompile telemetry:** `check()` returned scalar `seconds` without prefill/decode split or `torch._dynamo` recompile counts, and the `2.580 s` spike on iteration 3's first post-install check emitted no cost-hook alarm or phase explanation.
-6. **Unreachable `toolsmith_online` and missing/stale KB links:** `core/agents/developer.md` instructs calling `toolsmith_online` on slow checks or uncovered paths, but no callable Toolsmith endpoint exists inside the `rsibox` sandbox. `repos/transformers/kb/` lacked a slow-check threshold and a 32-token Gemma baseline entry, and `repos/transformers/livelab/README.md` (referenced in `core/agents/livelab_overview.md`) does not exist.
+6. **Unreachable `toolsmith_online` and missing/stale KB links:** `core/agents/developer.md` instructs calling `toolsmith_online` on slow checks or uncovered paths, but no callable Toolsmith endpoint exists inside the `rsipod` sandbox. `repos/transformers/kb/` lacked a slow-check threshold and a 32-token Gemma baseline entry, and `repos/transformers/livelab/README.md` (referenced in `core/agents/livelab_overview.md`) does not exist.

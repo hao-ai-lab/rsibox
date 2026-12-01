@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only HTTP server for the RSIBox Delivery Dashboard."""
+"""Read-only HTTP server for the RSIPod Delivery Dashboard."""
 
 from __future__ import annotations
 
@@ -276,7 +276,7 @@ def _safe_resolve(base: Path, rel: str) -> Path | None:
 
 
 class DashboardHandler(BaseHTTPRequestHandler):
-    server_version = "RSIBoxDashboard/1.0"
+    server_version = "RSIPodDashboard/1.0"
 
     def log_message(self, format: str, *args: Any) -> None:
         # Keep stdout clean; errors still surface cleanly
@@ -360,13 +360,13 @@ class DashboardHandler(BaseHTTPRequestHandler):
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Serve the RSIBox Delivery Dashboard.")
+    parser = argparse.ArgumentParser(description="Serve the RSIPod Delivery Dashboard.")
     parser.add_argument("--host", default="127.0.0.1", help="Bind host (default: 127.0.0.1)")
     parser.add_argument("--port", type=int, default=8765, help="Bind port (default: 8765)")
     args = parser.parse_args()
 
     httpd = ThreadingHTTPServer((args.host, args.port), DashboardHandler)
-    print(f"RSIBox Delivery Dashboard listening on http://{args.host}:{args.port}/dashboard")
+    print(f"RSIPod Delivery Dashboard listening on http://{args.host}:{args.port}/dashboard")
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:

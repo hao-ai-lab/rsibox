@@ -14,7 +14,7 @@ from unittest import mock
 
 from adapter import ParkedTrtllmShadow, TrtllmShadowPromoter, park_shadow_lab
 from adapter.toy_lab import ToyTrtllmLab
-from rsibox.warm import AsyncShadowReplenisher, DefaultRespawnDriver, QuiesceReceipt
+from rsipod.warm import AsyncShadowReplenisher, DefaultRespawnDriver, QuiesceReceipt
 
 
 class TrtllmShadowPromoterTests(unittest.TestCase):

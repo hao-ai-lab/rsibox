@@ -1,6 +1,6 @@
 {
  "generated_at": "2026-11-26",
- "repo": "hao-ai-lab/rsibox",
+ "repo": "hao-ai-lab/rsipod",
  "kpis": {
   "engines_done": 14,
   "engines_target": 15,
@@ -135,7 +135,7 @@
    "id": "I1",
    "title": "Pure-Stdlib Core Kernel",
    "status": "done",
-   "detail": "core/livelab/ runs strictly on Python standard library with zero third-party, torch, or engine dependencies, enforced by AST checks across all engine labs via rsibox doctor."
+   "detail": "core/livelab/ runs strictly on Python standard library with zero third-party, torch, or engine dependencies, enforced by AST checks across all engine labs via rsipod doctor."
   },
   {
    "id": "I2",
@@ -165,7 +165,7 @@
    "id": "I6",
    "title": "SHA-256 Hash-Chained Pool Traces & Offline CLI Verifier",
    "status": "done",
-   "detail": "Every SandboxPool lease writes an append-only JSONL record chaining prev_sha256 -> record_sha256; verify_trace(..., expected_head=...) passed 114/114 traces across 3,272 real B200 leases; the offline rsibox verify-trace CLI (#266/#278) verified 6/6 EXP-H1-H4 B200 traces (411 records), 2/2 EXP-H5/H6 traces (46 records), and 125/125 CPU tests."
+   "detail": "Every SandboxPool lease writes an append-only JSONL record chaining prev_sha256 -> record_sha256; verify_trace(..., expected_head=...) passed 114/114 traces across 3,272 real B200 leases; the offline rsipod verify-trace CLI (#266/#278) verified 6/6 EXP-H1-H4 B200 traces (411 records), 2/2 EXP-H5/H6 traces (46 records), and 125/125 CPU tests."
   },
   {
    "id": "I7",
@@ -366,7 +366,7 @@
    "evidence": "docs/agent-teams-and-contention.md"
   },
   {"id": "EXP-S7-JOINT", "title": "KernelService (S7) x KernelLab Multi-Slot B200 Benchmark (K=1,2,4, #329/#331)", "status": "done", "result": "1x B200 GPU 3 (5.4208 s cold 2-worker boot / 0.0550 s warm lease+check, witness_nonzero=true, replay_verified=true, SandboxPool + fresh_check parity, sigstop_pg + NUMA [12..15]): 3.041x Triton 16384x256 at K=4 (+5.62% vs +40.0% p95), 1.228x Triton 1048576x512 (K=2 +2.99% vs +6.32% p95), and 2.292x CUDA .cu 16384x256 (K=2 +0.0% vs +27.45% p95).", "traces": "off-repo GPU receipt (wavec_joint_s7_kernel_receipt.json)", "evidence": "docs/services.md; repos/kernel/kb/costs.md"},
-  {"id": "EXP-CODEX-289", "title": "Autonomous Codex Native RSIBox Hill-Climb on TransformersLab (#289, PR #328)", "status": "done", "result": "5-iteration codex-cli 0.171.0 (gpt-6.2-astra) campaign on 1x B200 gemma-3-1b-it kept rmsnorm-addcmul.patch (txn-6a399520, torch.addcmul in Gemma3RMSNorm.forward, 5,024 witness calls/check): 1.090x (0.562045 -> 0.515439 s, 2x32) and 1.118x (0.256656 -> 0.229571 s, 1x16) across 2 alternating fresh-worker pairs with fresh_check exact_match=True parity and 0 restarts.", "traces": "PR #328 (5 iterations, 1 kept txn-6a399520)", "evidence": "repos/transformers/examples/codex-hillclimb/README.md"}
+  {"id": "EXP-CODEX-289", "title": "Autonomous Codex Native RSIPod Hill-Climb on TransformersLab (#289, PR #328)", "status": "done", "result": "5-iteration codex-cli 0.171.0 (gpt-6.2-astra) campaign on 1x B200 gemma-3-1b-it kept rmsnorm-addcmul.patch (txn-6a399520, torch.addcmul in Gemma3RMSNorm.forward, 5,024 witness calls/check): 1.090x (0.562045 -> 0.515439 s, 2x32) and 1.118x (0.256656 -> 0.229571 s, 1x16) across 2 alternating fresh-worker pairs with fresh_check exact_match=True parity and 0 restarts.", "traces": "PR #328 (5 iterations, 1 kept txn-6a399520)", "evidence": "repos/transformers/examples/codex-hillclimb/README.md"}
  ],
  "targets": [
   {
@@ -404,7 +404,7 @@
    "status": "in_progress",
    "progress_pct": 55,
    "owner_track": "Autonomous Agent Loops",
-   "summary": "Verified Codex native RSIBox 5-iter hill-climb on TransformersLab gemma-3-1b-it (#289, PR #328: 1.090x / 1.118x via torch.addcmul), live 2x B200 EXP-H5/H6 PoolAutoScaler & max_waiters (#278), and S7 KernelService x KernelLab K=1,2,4 multi-slot B200 throughput; remaining: autonomous LLM coding agent hill-climbs on vLLM Tier-A, SGLang, and RL.",
+   "summary": "Verified Codex native RSIPod 5-iter hill-climb on TransformersLab gemma-3-1b-it (#289, PR #328: 1.090x / 1.118x via torch.addcmul), live 2x B200 EXP-H5/H6 PoolAutoScaler & max_waiters (#278), and S7 KernelService x KernelLab K=1,2,4 multi-slot B200 throughput; remaining: autonomous LLM coding agent hill-climbs on vLLM Tier-A, SGLang, and RL.",
    "items": [
     "Run live autonomous LLM agent hill-climb on vLLM Tier-A Triton kernel optimizations and *-Omni pipelines",
     "Run live multi-agent LLM campaigns on SGLang, NeMo-RL, and veRL/miles GRPO",
@@ -424,7 +424,7 @@
     "Merged PRs #274-#276: fixed core SandboxPool, Coordinator, and Swap concurrency/fencing/rollback bugs found via /interrogate + /statechart",
     "Merged PR #277: added SandboxPool/Coordinator/SwapLifecycle TLA+ TLC specs, trace conformance, and Ruff bug scan CI",
     "Merged PRs #268-#270 compatibility fixes: PoolAutoScaler undrained/Box/close hardening and Transformers alive_fn PG reaping",
-    "Next: add StandbyShadow & PoolAutoScaler TLA+ specs and enable -W error::ResourceWarning in rsibox CI"
+    "Next: add StandbyShadow & PoolAutoScaler TLA+ specs and enable -W error::ResourceWarning in rsipod CI"
    ],
    "evidence": "core/livelab/formal/test_tla_conformance.py"
   },
@@ -434,9 +434,9 @@
    "status": "in_progress",
    "progress_pct": 65,
    "owner_track": "Platform & CI",
-   "summary": "Live rsibox.fastrsi.ai/dashboard deployed on B200 with real-time 8x B200 telemetry and review.py comma fix in PR #264; next: Claim Board + DAG Merge Train, Mac -> B200 Native Web App Handoff, and nightly 4-engine GPU regression.",
+   "summary": "Live rsipod.fastrsi.ai/dashboard deployed on B200 with real-time 8x B200 telemetry and review.py comma fix in PR #264; next: Claim Board + DAG Merge Train, Mac -> B200 Native Web App Handoff, and nightly 4-engine GPU regression.",
    "items": [
-    "Deployed live rsibox.fastrsi.ai/dashboard (#261) backed by site/facts/delivery-matrix.json and real-time /api/state",
+    "Deployed live rsipod.fastrsi.ai/dashboard (#261) backed by site/facts/delivery-matrix.json and real-time /api/state",
     "Fixed .github/review/review.py trailing-comma NUMBER_RE bug (PR #264)",
     "Land Claim Board + DAG Merge Train skill/script to eliminate duplicate multi-agent PR races",
     "Enable Mac -> B200 Native Web App Orchestration and nightly 4-engine GPU conformance regression"
@@ -447,13 +447,13 @@
  "charts": [
   {
    "id": "dynamo-3engine-4case-benchmark",
-   "title": "RSIBox + NVIDIA Dynamo (GMS & Snapshot) on NVIDIA B200",
+   "title": "RSIPod + NVIDIA Dynamo (GMS & Snapshot) on NVIDIA B200",
    "path": "assets/dynamo-3engine-4case-benchmark.svg",
    "caption": "Matched 3-engine scaling across 1.5 GB, 29.5 GB, and 65.5 GB TP1 models on NVIDIA B200 (vLLM, SGLang, TensorRT-LLM): cold/warm boot, plain CRIU, Dynamo GMS+CRIU/Shadow, R1 recapture, live swap, and live config."
   },
   {
    "id": "agent-teams-contention-and-elastic-triad",
-   "title": "RSIBox Multi-Agent GPU Contention, Crash Failover & Elastic Role Borrowing",
+   "title": "RSIPod Multi-Agent GPU Contention, Crash Failover & Elastic Role Borrowing",
    "path": "assets/agent-teams-contention-and-elastic-triad.svg",
    "caption": "EXP-A multi-agent throughput (43.7x-54.4x clean, 19.2x 1-GPU vs 3-GPU), EXP-C/F1/F2/F5 Standby Shadow failover & sub-ms alive_fn SIGKILL cleanup, and EXP-F4 elastic role borrowing."
   },

@@ -18,9 +18,9 @@ from adapter.worker import (
 )
 from conformance import cases
 from kernel import test_ray_participants as TRP
-from rsibox import harness
-from rsibox.warm.recovery import DefaultRespawnDriver
-from rsibox.warm.types import StoreProbe
+from rsipod import harness
+from rsipod.warm.recovery import DefaultRespawnDriver
+from rsipod.warm.types import StoreProbe
 
 
 class NemoRlConformanceTests(unittest.TestCase):
@@ -271,9 +271,9 @@ class NemoRlGoldenTests(unittest.TestCase):
             check=True,
         )
         data = json.loads(proc.stdout.strip())
-        self.assertEqual(data["env"]["RSIBOX_NEMORL_MODE"], "ray")
-        self.assertEqual(data["env"]["RSIBOX_NEMORL_NUM_TRAINERS"], "2")
-        self.assertEqual(data["env"]["RSIBOX_NEMORL_STEPS"], "4")
+        self.assertEqual(data["env"]["RSIPOD_NEMORL_MODE"], "ray")
+        self.assertEqual(data["env"]["RSIPOD_NEMORL_NUM_TRAINERS"], "2")
+        self.assertEqual(data["env"]["RSIPOD_NEMORL_STEPS"], "4")
         self.assertEqual(data["bad"], [])
 
     def test_real_ray_participant_adapter_supports_actor_view_via_runtime_factory(self):
@@ -353,7 +353,7 @@ class NemoRlGoldenTests(unittest.TestCase):
         chained edits across `adapter.grpo_ops` and `adapter.rollout_ops`.
         Expected: `_build_plan` populates `base_hash` on both the unprimed first edit and the
         second-module chained edit."""
-        from rsibox import harness as H
+        from rsipod import harness as H
 
         g_mod, r_mod, _ = DEFAULT_MODULES
         fresh_lab = ToyNemoRlLab()
@@ -493,7 +493,7 @@ class NemoRlGoldenTests(unittest.TestCase):
             self.assertTrue(snap_rep["ok"])
             self.assertEqual(opt_m.cpu_calls, 1)
             self.assertEqual(opt_v.cpu_calls, 1)
-            self.assertEqual(actor._rsibox_s0_snapshot["optimizer"]["state"][0]["exp_avg"].device, "cpu")
+            self.assertEqual(actor._rsipod_s0_snapshot["optimizer"]["state"][0]["exp_avg"].device, "cpu")
             p_cuda.data = [99.0, 99.0]
             actor.step_counter = 10
             rst_rep = restore_automodel_s0(actor)
@@ -503,7 +503,7 @@ class NemoRlGoldenTests(unittest.TestCase):
             self.assertIsNone(p_cuda.grad)
             self.assertEqual(len(loaded_states), 1)
             # strict zip rejects mismatched parameter count
-            actor._rsibox_s0_snapshot["params"].append(_FakeTensor([3.0], device="cpu"))
+            actor._rsipod_s0_snapshot["params"].append(_FakeTensor([3.0], device="cpu"))
             with self.assertRaises(ValueError):
                 restore_automodel_s0(actor)
 
@@ -533,17 +533,17 @@ class NemoRlGoldenTests(unittest.TestCase):
         )
         data = json.loads(proc.stdout.strip())
         self.assertEqual(data["bad"], [])
-        self.assertEqual(data["env"]["RSIBOX_NEMORL_MODEL"], "/m")
-        self.assertEqual(data["env"]["RSIBOX_NEMORL_MAX_NEW_TOKENS"], "12")
-        self.assertEqual(data["env"]["RSIBOX_NEMORL_BOOT_TIMEOUT"], "420.0")
+        self.assertEqual(data["env"]["RSIPOD_NEMORL_MODEL"], "/m")
+        self.assertEqual(data["env"]["RSIPOD_NEMORL_MAX_NEW_TOKENS"], "12")
+        self.assertEqual(data["env"]["RSIPOD_NEMORL_BOOT_TIMEOUT"], "420.0")
 
         lab_stub = types.SimpleNamespace(config={"mode": "ray", "model": ""})
-        with self.assertRaisesRegex(ValueError, "RSIBOX_NEMORL_MODEL"):
+        with self.assertRaisesRegex(ValueError, "RSIPOD_NEMORL_MODEL"):
             launch_nemo_rl_runtime(lab_stub)
 
         fake_specs = {pkg: object() for pkg in ("ray", "torch", "nemo_rl", "sglang")}
         with mock.patch.object(importlib.util, "find_spec", side_effect=lambda name: fake_specs.get(name)):
-            with self.assertRaisesRegex(ValueError, "RSIBOX_NEMORL_MODEL"):
+            with self.assertRaisesRegex(ValueError, "RSIPOD_NEMORL_MODEL"):
                 NemoRlLab({"mode": "ray", "model": ""})
 
         fake_sources = {

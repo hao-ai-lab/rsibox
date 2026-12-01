@@ -6,8 +6,8 @@ from typing import Any
 
 from adapter import env_ops
 from kernel import coordinator, findings
-from rsibox import harness, ipc
-from rsibox.lab import ENDPOINT_METHODS
+from rsipod import harness, ipc
+from rsipod.lab import ENDPOINT_METHODS
 
 PARTICIPANT_METHODS = frozenset(ENDPOINT_METHODS)
 

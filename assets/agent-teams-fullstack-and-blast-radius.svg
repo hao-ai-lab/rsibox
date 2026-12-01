@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="840" viewBox="0 0 1440 840" role="img" aria-label="RSIBox Wave 10-12 Full-Stack Integration, Blast-Radius Containment, and 5-Engine SandboxPool Portability on NVIDIA B200">
-<title>RSIBox Wave 10-12: Full-Stack 6-Layer Integration, Blast-Radius Containment, and 5-Engine Portability on NVIDIA B200</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="840" viewBox="0 0 1440 840" role="img" aria-label="RSIPod Wave 10-12 Full-Stack Integration, Blast-Radius Containment, and 5-Engine SandboxPool Portability on NVIDIA B200">
+<title>RSIPod Wave 10-12: Full-Stack 6-Layer Integration, Blast-Radius Containment, and 5-Engine Portability on NVIDIA B200</title>
 <rect x="0" y="0" width="1440" height="840" rx="12" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5"/>
-<text x="28.0" y="38.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="19.5" font-weight="700" fill="#0F172A">RSIBox Wave 10-12: Full-Stack Resilience, Blast-Radius Cap &amp; 5-Engine Portability (NVIDIA B200)</text>
+<text x="28.0" y="38.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="19.5" font-weight="700" fill="#0F172A">RSIPod Wave 10-12: Full-Stack Resilience, Blast-Radius Cap &amp; 5-Engine Portability (NVIDIA B200)</text>
 <text x="28.0" y="60.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12.0" fill="#475569">Measured on 1x-3x NVIDIA B200 (110/110 SHA-256 SandboxPool traces, 2,919 leases; max_abs_logprob_diff = 0.0 / max_abs_loss_diff = 0.0)</text>
 <rect x="24" y="78" width="686" height="352" rx="10" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
 <rect x="730" y="78" width="686" height="352" rx="10" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
@@ -11,7 +11,7 @@
 <rect x="440" y="135" width="12" height="10" rx="2" fill="#94A3B8"/>
 <text x="456.0" y="144.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10.2" fill="#334155">Static Unprotected</text>
 <rect x="572" y="135" width="12" height="10" rx="2" fill="#059669"/>
-<text x="588.0" y="144.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10.2" font-weight="600" fill="#065F46">Full-Stack RSIBox</text>
+<text x="588.0" y="144.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10.2" font-weight="600" fill="#065F46">Full-Stack RSIPod</text>
 <text x="216.0" y="404.0" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.2" fill="#64748B">0</text>
 <line x1="302.0" y1="156" x2="302.0" y2="388" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="3,3"/>
 <text x="302.0" y="404.0" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.2" fill="#64748B">40</text>

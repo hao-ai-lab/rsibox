@@ -1,4 +1,4 @@
-"""TransformersLab: live-lab host over `rsibox.lab.BaseLab` and a warm worker subprocess."""
+"""TransformersLab: live-lab host over `rsipod.lab.BaseLab` and a warm worker subprocess."""
 from __future__ import annotations
 
 import argparse
@@ -14,23 +14,23 @@ from typing import Any
 
 from adapter.fixture.patches import ARGMAX_ANCHOR, DEFAULT_REAL_MODULES, LOGITS_RETURN_ANCHOR, real_patches
 from kernel import coordinator
-from rsibox import harness, ipc, proc
-from rsibox.lab import BaseLab, RecaptureCoordinator
+from rsipod import harness, ipc, proc
+from rsipod.lab import BaseLab, RecaptureCoordinator
 
 __all__ = ["ARGMAX_ANCHOR", "DEFAULT_REAL_MODULES", "LOGITS_RETURN_ANCHOR", "TransformersLab"]
 
 
 def _env_config() -> dict[str, Any]:
-    model_path = os.environ.get("RSIBOX_TRANSFORMERS_MODEL")
+    model_path = os.environ.get("RSIPOD_TRANSFORMERS_MODEL")
     if not model_path:
-        raise RuntimeError("set RSIBOX_TRANSFORMERS_MODEL to a model path or repo id")
-    max_tokens_env = (os.environ.get("RSIBOX_TRANSFORMERS_MAX_NEW_TOKENS") or "").strip()
-    device_map_env = (os.environ.get("RSIBOX_TRANSFORMERS_DEVICE_MAP") or "").strip()
-    max_memory_env = (os.environ.get("RSIBOX_TRANSFORMERS_MAX_MEMORY") or "").strip()
+        raise RuntimeError("set RSIPOD_TRANSFORMERS_MODEL to a model path or repo id")
+    max_tokens_env = (os.environ.get("RSIPOD_TRANSFORMERS_MAX_NEW_TOKENS") or "").strip()
+    device_map_env = (os.environ.get("RSIPOD_TRANSFORMERS_DEVICE_MAP") or "").strip()
+    max_memory_env = (os.environ.get("RSIPOD_TRANSFORMERS_MAX_MEMORY") or "").strip()
     config: dict[str, Any] = {
-        "mode": "real", "model_path": model_path, "device": os.environ.get("RSIBOX_TRANSFORMERS_DEVICE", ""),
-        "dtype": os.environ.get("RSIBOX_TRANSFORMERS_DTYPE", "bfloat16"),
-        "seed": int(os.environ.get("RSIBOX_TRANSFORMERS_SEED", "0")),
+        "mode": "real", "model_path": model_path, "device": os.environ.get("RSIPOD_TRANSFORMERS_DEVICE", ""),
+        "dtype": os.environ.get("RSIPOD_TRANSFORMERS_DTYPE", "bfloat16"),
+        "seed": int(os.environ.get("RSIPOD_TRANSFORMERS_SEED", "0")),
         **({"max_new_tokens": int(max_tokens_env)} if max_tokens_env else {}),
     }
     if device_map_env:
@@ -60,7 +60,7 @@ def _extract_gpu_indices(device_map: dict[str, Any]) -> list[int]:
 
 
 class TransformersLab(BaseLab):
-    """RSIBox live lab managing a persistent warm HuggingFace Transformers worker."""
+    """RSIPod live lab managing a persistent warm HuggingFace Transformers worker."""
 
     name, package, fresh_module, threaded_check = "transformers", "transformers", "adapter.fixture.fresh", True
     dirty = property(lambda self: self._dirty, lambda self, value: setattr(self, "_dirty", bool(value)))
@@ -75,7 +75,7 @@ class TransformersLab(BaseLab):
         self.config.setdefault("mode", "real")
         self._init_modules = list(modules if modules is not None else DEFAULT_REAL_MODULES)
         self.startup_timeout = float(startup_timeout)
-        env_quiesce = os.environ.get("RSIBOX_TRANSFORMERS_QUIESCE_TIMEOUT")
+        env_quiesce = os.environ.get("RSIPOD_TRANSFORMERS_QUIESCE_TIMEOUT")
         self.quiesce_timeout = float(quiesce_timeout if quiesce_timeout is not None else (env_quiesce or 120.0))
         self.sock_path, self._spec_path, self._stderr_path = None, None, None
         self._worker_proc, self._worker_generation, self.model_module = None, 0, None
@@ -89,7 +89,7 @@ class TransformersLab(BaseLab):
     @classmethod
     def launch_environment(cls, args: list[str]) -> dict[str, str]:
         arguments = list(args[1:] if args[:1] == ["--"] else args)
-        parser = argparse.ArgumentParser(prog="rsibox conformance transformers --real", allow_abbrev=False)
+        parser = argparse.ArgumentParser(prog="rsipod conformance transformers --real", allow_abbrev=False)
         parser.add_argument("--model", required=True, help="HuggingFace model path or repo id")
         parser.add_argument("--device", default="", help="Target device (e.g. cuda:0, cpu)")
         parser.add_argument("--device-map", default="", help="Accelerate device_map (e.g. auto, balanced, or JSON dict)")
@@ -99,17 +99,17 @@ class TransformersLab(BaseLab):
         parser.add_argument("--quiesce-timeout", type=float, default=None, help="Quiesce/resume RPC timeout (s)")
         parsed = parser.parse_args(arguments)
         env = {
-            "RSIBOX_TRANSFORMERS_MODEL": parsed.model, "RSIBOX_TRANSFORMERS_DTYPE": parsed.dtype,
-            "RSIBOX_TRANSFORMERS_MAX_NEW_TOKENS": str(parsed.max_new_tokens),
+            "RSIPOD_TRANSFORMERS_MODEL": parsed.model, "RSIPOD_TRANSFORMERS_DTYPE": parsed.dtype,
+            "RSIPOD_TRANSFORMERS_MAX_NEW_TOKENS": str(parsed.max_new_tokens),
         }
         if parsed.device.strip():
-            env["RSIBOX_TRANSFORMERS_DEVICE"] = parsed.device.strip()
+            env["RSIPOD_TRANSFORMERS_DEVICE"] = parsed.device.strip()
         if parsed.device_map.strip():
-            env["RSIBOX_TRANSFORMERS_DEVICE_MAP"] = parsed.device_map.strip()
+            env["RSIPOD_TRANSFORMERS_DEVICE_MAP"] = parsed.device_map.strip()
         if parsed.max_memory.strip():
-            env["RSIBOX_TRANSFORMERS_MAX_MEMORY"] = parsed.max_memory.strip()
+            env["RSIPOD_TRANSFORMERS_MAX_MEMORY"] = parsed.max_memory.strip()
         if parsed.quiesce_timeout is not None:
-            env["RSIBOX_TRANSFORMERS_QUIESCE_TIMEOUT"] = str(parsed.quiesce_timeout)
+            env["RSIPOD_TRANSFORMERS_QUIESCE_TIMEOUT"] = str(parsed.quiesce_timeout)
         return env
 
     def _worker_alive(self) -> bool:
@@ -136,7 +136,7 @@ class TransformersLab(BaseLab):
     def _livelab_paths(self) -> tuple[str, str]:
         livelab_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         core_dir = os.path.abspath(
-            os.environ.get("RSIBOX_LIVELAB") or os.path.join(livelab_dir, "..", "..", "..", "core", "livelab")
+            os.environ.get("RSIPOD_LIVELAB") or os.path.join(livelab_dir, "..", "..", "..", "core", "livelab")
         )
         return livelab_dir, core_dir
 

@@ -25,7 +25,7 @@ Models verified on 1× NVIDIA B200 (PyTorch 2.14.0+cu130, Transformers 5.20.2):
 
 Pure-Python `toy_hf` fixture (`vocab_size=64`, `seed=0`, 3 prompts, `max_new_tokens=6`,
 `temperature=0.0`), exercising `logits_process`, `generation`, and `modeling` modules across all
-11 RSIBox conformance cases (`c0–c10`).
+11 RSIPod conformance cases (`c0–c10`).
 
 ## Correctness Gate
 
@@ -40,5 +40,5 @@ Pure-Python `toy_hf` fixture (`vocab_size=64`, `seed=0`, 3 prompts, `max_new_tok
 4. **Exact rollback (`c4`):** `uninstall()` restores the exact base code fingerprint and bit-exact
    base token IDs.
 5. **Snapshot continuity:** After `DynamoK8sSnapshotDriver.checkpoint_and_wait(lab.quiesce_hooks())`,
-   generation remains bit-exact against base and subsequent RSIBox live edits commit, prove, and
+   generation remains bit-exact against base and subsequent RSIPod live edits commit, prove, and
    roll back cleanly.

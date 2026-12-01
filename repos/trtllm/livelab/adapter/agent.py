@@ -1,4 +1,4 @@
-"""Worker-side RSIBox agent for TensorRT-LLM (PyTorch backend) and the CPU toy fixture."""
+"""Worker-side RSIPod agent for TensorRT-LLM (PyTorch backend) and the CPU toy fixture."""
 from __future__ import annotations
 
 import gc
@@ -13,7 +13,7 @@ import time
 from typing import Any
 
 from kernel import coordinator, findings
-from rsibox import harness, ipc
+from rsipod import harness, ipc
 
 PARTICIPANT_METHODS = frozenset({
     "prepare",

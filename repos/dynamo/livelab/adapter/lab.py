@@ -1,4 +1,4 @@
-"""DynamoLab: RSIBox live lab over NVIDIA Dynamo Frontend + Python Planner + GMS GPU Workers."""
+"""DynamoLab: RSIPod live lab over NVIDIA Dynamo Frontend + Python Planner + GMS GPU Workers."""
 from __future__ import annotations
 import argparse, contextlib, json, os, subprocess, sys, tempfile, time
 from typing import Any
@@ -6,8 +6,8 @@ from adapter import planner_ops
 from adapter import worker as _worker_mod  # noqa: F401
 from adapter.frontend_driver import FrontendDriver
 from kernel import coordinator
-from rsibox import harness, ipc
-from rsibox.lab import BaseLab, RecaptureCoordinator
+from rsipod import harness, ipc
+from rsipod.lab import BaseLab, RecaptureCoordinator
 
 DEFAULT_MODULES = ("adapter.planner_ops", "adapter.worker")
 class DynamoLab(BaseLab):
@@ -15,22 +15,22 @@ class DynamoLab(BaseLab):
     name, package, threaded_check = "dynamo", "adapter", True
     def __init__(self, config: dict[str, Any] | None = None, modules: tuple[str, ...] | list[str] | None = None, *, receipts: str | None = None, rpc_timeout: float = 30.0, check_timeout: float | None = None, startup_timeout: float = 120.0, weight_store: Any = None, recovery_driver: Any = None, auto_spawn: bool = True) -> None:
         g = os.environ.get
-        env_cfg = {"mode": g("RSIBOX_DYNAMO_MODE", "real"), "model_path": g("RSIBOX_DYNAMO_MODEL", ""), "num_workers": int(g("RSIBOX_DYNAMO_NUM_WORKERS", "1")), "max_new_tokens": int(g("RSIBOX_DYNAMO_MAX_NEW_TOKENS", "8")), "policy": g("RSIBOX_DYNAMO_POLICY", "kv_aware"), "frontend_mode": g("RSIBOX_DYNAMO_FRONTEND_MODE", "auto"), "gms_socket_dir": g("RSIBOX_DYNAMO_GMS_SOCKET_DIR", ""), "gms_read_only": g("RSIBOX_DYNAMO_GMS_READ_ONLY", "") in ("1", "true", "yes")}
+        env_cfg = {"mode": g("RSIPOD_DYNAMO_MODE", "real"), "model_path": g("RSIPOD_DYNAMO_MODEL", ""), "num_workers": int(g("RSIPOD_DYNAMO_NUM_WORKERS", "1")), "max_new_tokens": int(g("RSIPOD_DYNAMO_MAX_NEW_TOKENS", "8")), "policy": g("RSIPOD_DYNAMO_POLICY", "kv_aware"), "frontend_mode": g("RSIPOD_DYNAMO_FRONTEND_MODE", "auto"), "gms_socket_dir": g("RSIPOD_DYNAMO_GMS_SOCKET_DIR", ""), "gms_read_only": g("RSIPOD_DYNAMO_GMS_READ_ONLY", "") in ("1", "true", "yes")}
         self.config = {**env_cfg, **(json.loads(json.dumps(config)) if config is not None else {})}; self.config.setdefault("mode", "real")
         self._init_modules, self.startup_timeout, self._workers, self._gen = list(modules if modules is not None else DEFAULT_MODULES), float(startup_timeout), {}, 0
         self._planner_ep: _worker_mod._DynamoRoleEndpoint | None = None
         self._planner_cfg: planner_ops.PlannerConfig | None = None
         self._frontend: FrontendDriver | None = None
         self._owned_gms_store: Any = None
-        super().__init__(receipts=receipts, check_timeout=float(check_timeout if check_timeout is not None else g("RSIBOX_DYNAMO_CHECK_TIMEOUT", "60.0")), rpc_timeout=rpc_timeout, weight_store=weight_store, recovery_driver=recovery_driver, auto_spawn=auto_spawn)
+        super().__init__(receipts=receipts, check_timeout=float(check_timeout if check_timeout is not None else g("RSIPOD_DYNAMO_CHECK_TIMEOUT", "60.0")), rpc_timeout=rpc_timeout, weight_store=weight_store, recovery_driver=recovery_driver, auto_spawn=auto_spawn)
     @classmethod
     def launch_environment(cls, args: list[str]) -> dict[str, str]:
-        p = argparse.ArgumentParser(prog="rsibox conformance dynamo --real", allow_abbrev=False)
+        p = argparse.ArgumentParser(prog="rsipod conformance dynamo --real", allow_abbrev=False)
         for flag, default, typ in (("--model", "", str), ("--num-workers", 1, int), ("--max-new-tokens", 8, int), ("--frontend-mode", "auto", str), ("--gms-socket-dir", "", str)): p.add_argument(flag, default=default, type=typ)
         p.add_argument("--gms-read-only", action="store_true")
         ns = p.parse_args(list(args[1:] if args[:1] == ["--"] else args))
         if not ns.model: raise ValueError("--model is required")
-        return {"RSIBOX_DYNAMO_MODE": "real", "RSIBOX_DYNAMO_MODEL": ns.model, "RSIBOX_DYNAMO_NUM_WORKERS": str(ns.num_workers), "RSIBOX_DYNAMO_MAX_NEW_TOKENS": str(ns.max_new_tokens), "RSIBOX_DYNAMO_FRONTEND_MODE": ns.frontend_mode, **({"RSIBOX_DYNAMO_GMS_SOCKET_DIR": ns.gms_socket_dir} if ns.gms_socket_dir else {}), **({"RSIBOX_DYNAMO_GMS_READ_ONLY": "1"} if ns.gms_read_only else {})}
+        return {"RSIPOD_DYNAMO_MODE": "real", "RSIPOD_DYNAMO_MODEL": ns.model, "RSIPOD_DYNAMO_NUM_WORKERS": str(ns.num_workers), "RSIPOD_DYNAMO_MAX_NEW_TOKENS": str(ns.max_new_tokens), "RSIPOD_DYNAMO_FRONTEND_MODE": ns.frontend_mode, **({"RSIPOD_DYNAMO_GMS_SOCKET_DIR": ns.gms_socket_dir} if ns.gms_socket_dir else {}), **({"RSIPOD_DYNAMO_GMS_READ_ONLY": "1"} if ns.gms_read_only else {})}
     def default_workload(self) -> dict[str, Any]:
         n, policy = max(1, int(self.config.get("num_workers", 1))), str(self.config.get("policy", "kv_aware"))
         prompts, workers, seen, extra = ["The capital of France is", "Water boils at"], [f"worker{i}" for i in range(n)], set(), 0
@@ -41,9 +41,9 @@ class DynamoLab(BaseLab):
         return {"prompts": prompts, "max_new_tokens": int(self.config.get("max_new_tokens", 8)), "policy": policy}
     def _livelab_paths(self) -> tuple[str, str]:
         ll = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        return ll, os.path.abspath(os.environ.get("RSIBOX_LIVELAB") or os.path.join(ll, "..", "..", "..", "core", "livelab"))
+        return ll, os.path.abspath(os.environ.get("RSIPOD_LIVELAB") or os.path.join(ll, "..", "..", "..", "core", "livelab"))
     def _gms_uuid_map(self, num_workers: int, visible_devices: str | None) -> dict[str, str]:
-        from rsibox.warm.dynamo_gms import build_device_uuid_map, resolve_target_gpus
+        from rsipod.warm.dynamo_gms import build_device_uuid_map, resolve_target_gpus
         targets = resolve_target_gpus(visible_devices=visible_devices, tp=num_workers)
         return build_device_uuid_map(targets) if targets else {}
     def _worker_env(self) -> dict[str, str]:
@@ -51,7 +51,7 @@ class DynamoLab(BaseLab):
         env = {**os.environ, "PYTHONUNBUFFERED": "1", **({"GMS_SOCKET_DIR": str(self.config["gms_socket_dir"])} if self.config.get("gms_socket_dir") else {})}
         if self.config.get("mode") == "real":
             if umap := (self.config.get("gms_device_uuid_map") or self._gms_uuid_map(max(1, int(self.config.get("num_workers", 1))), os.environ.get("CUDA_VISIBLE_DEVICES"))):
-                env["RSIBOX_GMS_DEVICE_UUID_MAP"] = umap if isinstance(umap, str) else json.dumps(umap)
+                env["RSIPOD_GMS_DEVICE_UUID_MAP"] = umap if isinstance(umap, str) else json.dumps(umap)
         env["PYTHONPATH"] = os.pathsep.join([p for p in (ll, core) if p not in (ex := [x for x in (env.get("PYTHONPATH") or "").split(os.pathsep) if x])] + ex)
         return env
     def _ensure_gms_store(self) -> None:
@@ -60,7 +60,7 @@ class DynamoLab(BaseLab):
         if self.weight_store is not None and getattr(self.weight_store, "name", "none") != "none":
             if not (pr := self.weight_store.probe(tp=num_workers, visible_devices=vis)).ok: raise RuntimeError(f"weight store ({self.weight_store.name}) not ready: {pr.error}")
             return
-        from rsibox.warm.dynamo_gms import DynamoGmsStore
+        from rsipod.warm.dynamo_gms import DynamoGmsStore
         uuid_map = self._gms_uuid_map(num_workers, vis)
         store = DynamoGmsStore(socket_dir=str(self.config.get("gms_socket_dir") or "") or None, tags=("weights",), read_only=bool(self.config.get("gms_read_only")), allow_remapped_visible_devices=bool(uuid_map), extra_pythonpath=tuple(self.config.get("extra_pythonpath") or ()))
         if not (pr := store.ensure_ready(tp=num_workers, visible_devices=vis)).ok and not (pr.finding and pr.finding.get("check") == "dynamo_gms_not_committed"): raise RuntimeError(f"DynamoGmsStore failed: {pr.error}")
@@ -164,7 +164,7 @@ class DynamoLab(BaseLab):
             after = {wn: self._worker_call(wn, "ping") for wn in sorted(self._workers)}
             pids_unchanged, gms_info = all(before[wn]["pid"] == after[wn]["pid"] for wn in self._workers), {}
             if self.config.get("mode") == "real" and self.config.get("gms_socket_dir"):
-                from rsibox.warm.dynamo_gms import DynamoGmsStore, _probe_gms_socket
+                from rsipod.warm.dynamo_gms import DynamoGmsStore, _probe_gms_socket
                 for path in DynamoGmsStore(socket_dir=self.config["gms_socket_dir"], tags=("weights",), read_only=True, allow_remapped_visible_devices=bool(self.config.get("gms_device_uuid_map"))).socket_paths(tp=len(self._workers), visible_devices=os.environ.get("CUDA_VISIBLE_DEVICES")) or ():
                     alive, state = _probe_gms_socket(path)
                     gms_info[os.path.basename(path)] = {"alive": alive, "committed": bool(state and state.get("committed") is True), "alloc_count": (state or {}).get("allocation_count")}

@@ -1,6 +1,6 @@
 # TensorRT-LLM (PyTorch backend) live lab
 
-RSIBox live-lab adapter for NVIDIA TensorRT-LLM's PyTorch backend (`tensorrt_llm.LLM(..., backend="pytorch")`), completing the NVIDIA Dynamo serving triad (`vLLM`, `SGLang`, `TensorRT-LLM`).
+RSIPod live-lab adapter for NVIDIA TensorRT-LLM's PyTorch backend (`tensorrt_llm.LLM(..., backend="pytorch")`), completing the NVIDIA Dynamo serving triad (`vLLM`, `SGLang`, `TensorRT-LLM`).
 
 ## Layout
 
@@ -14,8 +14,8 @@ RSIBox live-lab adapter for NVIDIA TensorRT-LLM's PyTorch backend (`tensorrt_llm
 
 ```bash
 # CPU doctor and 11/11 conformance on ToyTrtllmLab
-PYTHONPATH=core/livelab python3 -m rsibox doctor
-PYTHONPATH=core/livelab python3 -m rsibox conformance trtllm
+PYTHONPATH=core/livelab python3 -m rsipod doctor
+PYTHONPATH=core/livelab python3 -m rsipod conformance trtllm
 
 # Adapter unit tests
 python3 -m unittest discover -s repos/trtllm/livelab/adapter -t repos/trtllm/livelab -v

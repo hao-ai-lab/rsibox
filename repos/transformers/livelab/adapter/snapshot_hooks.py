@@ -4,7 +4,7 @@ from __future__ import annotations
 import time
 from typing import Any
 
-from rsibox.warm import Mutability, QuiesceReceipt
+from rsipod.warm import Mutability, QuiesceReceipt
 
 DEFAULT_WARMUP_WORKLOAD: dict[str, Any] = {"prompts": ["Warmup."], "max_new_tokens": 2, "temperature": 0.0}
 
@@ -17,7 +17,7 @@ def _require_ok(reply: Any, action_name: str) -> dict[str, Any]:
 
 
 class TransformersQuiesceHooks:
-    """`rsibox.warm.QuiesceHooks` adapter for a live `TransformersLab`."""
+    """`rsipod.warm.QuiesceHooks` adapter for a live `TransformersLab`."""
 
     mutability: Mutability = "readonly_weights"
 

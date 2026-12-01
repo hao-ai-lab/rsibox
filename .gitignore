@@ -4,7 +4,7 @@ __pycache__/
 *.orig
 *.rej
 .venv/
-.rsibox/
+.rsipod/
 .pytest_cache/
 .ruff_cache/
 build/

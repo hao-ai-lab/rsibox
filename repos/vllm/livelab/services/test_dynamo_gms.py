@@ -27,8 +27,8 @@ for _p in (str(HERE), str(LIVELAB_ROOT)):
 
 import engine  # noqa: E402
 from adapter.conformance_lab import VllmLab  # noqa: E402
-from rsibox.warm import GMS_TAGS, GMS_VLLM_LOAD_FORMAT, GMS_VLLM_WORKER_CLS  # noqa: E402
-from rsibox.warm.dynamo_gms import socket_name  # noqa: E402
+from rsipod.warm import GMS_TAGS, GMS_VLLM_LOAD_FORMAT, GMS_VLLM_WORKER_CLS  # noqa: E402
+from rsipod.warm.dynamo_gms import socket_name  # noqa: E402
 
 
 def _parsed(explicit=(), **overrides):
@@ -234,7 +234,7 @@ class EngineDynamoGmsTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(dir="/tmp", prefix="proc-") as tmp:
             pid_dir = Path(tmp) / "4242"
             pid_dir.mkdir()
-            # Exercise `--flag=value` syntax AND RSIBOX_GMS_PYTHONPATH recovery.
+            # Exercise `--flag=value` syntax AND RSIPOD_GMS_PYTHONPATH recovery.
             cmdline = [
                 "/usr/bin/vllm", "serve", "m", "--port", "18500",
                 "--host=127.0.0.1",
@@ -244,7 +244,7 @@ class EngineDynamoGmsTests(unittest.TestCase):
             ]
             (pid_dir / "cmdline").write_bytes("\0".join(cmdline).encode())
             (pid_dir / "environ").write_bytes(
-                b"GMS_SOCKET_DIR=/tmp/gms-test\0DYN_GMS_SCRATCH_KV_ENABLED=1\0RSIBOX_GMS_PYTHONPATH=/opt/gms\0"
+                b"GMS_SOCKET_DIR=/tmp/gms-test\0DYN_GMS_SCRATCH_KV_ENABLED=1\0RSIPOD_GMS_PYTHONPATH=/opt/gms\0"
             )
             st = engine.load_engine_state(os.path.join(tmp, "cache"), 4242, proc_root=tmp)
             self.assertIsNotNone(st)
@@ -318,7 +318,7 @@ class EngineDynamoGmsTests(unittest.TestCase):
                 "--weights-backend", "dynamo_gms", "--gms-socket-dir", tmp, "--", "m",
             ])
             v = _parsed(explicit=("model",))
-            with mock.patch("rsibox.warm.dynamo_gms.resolve_target_gpus", return_value=[(0, uuid)]):
+            with mock.patch("rsipod.warm.dynamo_gms.resolve_target_gpus", return_value=[(0, uuid)]):
                 found, rep = engine.preflight(a, v, {"CUDA_VISIBLE_DEVICES": "0"})
                 self.assertEqual(len(found), 1)
                 self.assertEqual(found[0]["check"], "dynamo_gms_daemon")
@@ -355,11 +355,11 @@ class EngineDynamoGmsTests(unittest.TestCase):
             "--gms-read-only",
             "--gms-scratch-kv",
         ])
-        self.assertEqual(env["RSIBOX_VLLM_WEIGHTS_BACKEND"], "dynamo_gms")
-        self.assertEqual(env["RSIBOX_VLLM_GMS_SOCKET_DIR"], os.path.abspath("/tmp/gms"))
-        self.assertEqual(env["RSIBOX_VLLM_GMS_PYTHONPATH"], "/opt/gms")
-        self.assertEqual(env["RSIBOX_VLLM_GMS_READ_ONLY"], "1")
-        self.assertEqual(env["RSIBOX_VLLM_GMS_SCRATCH_KV"], "1")
+        self.assertEqual(env["RSIPOD_VLLM_WEIGHTS_BACKEND"], "dynamo_gms")
+        self.assertEqual(env["RSIPOD_VLLM_GMS_SOCKET_DIR"], os.path.abspath("/tmp/gms"))
+        self.assertEqual(env["RSIPOD_VLLM_GMS_PYTHONPATH"], "/opt/gms")
+        self.assertEqual(env["RSIPOD_VLLM_GMS_READ_ONLY"], "1")
+        self.assertEqual(env["RSIPOD_VLLM_GMS_SCRATCH_KV"], "1")
 
     def test_bare_metal_remapped_cuda_visible_devices_exports_uuid_map_and_passes_preflight(self):
         u4 = "GPU-44444444-4444-4444-4444-444444444444"
@@ -379,11 +379,11 @@ class EngineDynamoGmsTests(unittest.TestCase):
                 v = _parsed(explicit=("model", "tensor_parallel_size"), tensor_parallel_size=2)
                 with (
                     mock.patch("engine.resolve_target_gpus", return_value=[(4, u4), (5, u5)]),
-                    mock.patch("rsibox.warm.dynamo_gms.resolve_target_gpus", return_value=[(4, u4), (5, u5)]),
+                    mock.patch("rsipod.warm.dynamo_gms.resolve_target_gpus", return_value=[(4, u4), (5, u5)]),
                 ):
                     env = engine.engine_env(a, base={"PATH": "/usr/bin", "CUDA_VISIBLE_DEVICES": "4,5"})
                     self.assertEqual(
-                        json.loads(env["RSIBOX_GMS_DEVICE_UUID_MAP"]),
+                        json.loads(env["RSIPOD_GMS_DEVICE_UUID_MAP"]),
                         {"0": u4, "1": u5},
                     )
                     found, rep = engine.preflight(a, v, env)

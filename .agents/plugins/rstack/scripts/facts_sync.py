@@ -47,7 +47,7 @@ def run_facts_sync(repo: Path, skip_tests: bool = False) -> tuple[bool, list[dic
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="RSIBox site/facts verification gate")
+    parser = argparse.ArgumentParser(description="RSIPod site/facts verification gate")
     parser.add_argument("--repo", type=Path, default=None)
     parser.add_argument("--skip-tests", action="store_true")
     args = parser.parse_args(argv)

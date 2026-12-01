@@ -1,11 +1,11 @@
-"""Scheduler-side agent: one kernel `LocalParticipant` per TP rank, parked via `rsibox_gap`."""
+"""Scheduler-side agent: one kernel `LocalParticipant` per TP rank, parked via `rsipod_gap`."""
 import contextlib, functools, importlib, json, linecache, logging, os, queue, random, sys, threading
 from multiprocessing.connection import Client
 from adapter import recapture as R1
-from rsibox import harness
+from rsipod import harness
 from kernel import coordinator as C, findings as F
 
-ENV_SGLANG_GMS_NONPAUSEABLE_CG = "RSIBOX_SGLANG_GMS_NONPAUSEABLE_CG"
+ENV_SGLANG_GMS_NONPAUSEABLE_CG = "RSIPOD_SGLANG_GMS_NONPAUSEABLE_CG"
 _GMS_CG_SHIM_LOCK = threading.RLock()
 _GMS_CG_SHIM_STATE = {"installed": False, "cls": None, "orig_cuda_graph": None, "orig_pause": None}
 _GMS_META_SHIM_STATE = {"installed": False, "cls": None, "orig_create_meta_model": None}
@@ -124,7 +124,7 @@ def rpc(scheduler, method, payload=None):
         _sync_lines(local_p, {m for names in _STATE["plans"].values() for m in names})
     return reply
 
-def rsibox_gap(scheduler, gap_id=""):
+def rsipod_gap(scheduler, gap_id=""):
     _drain_overlap(scheduler)
     while True:
         method, payload, box, done = _STATE["gap_queue"].get()
@@ -271,7 +271,7 @@ def install_sglang_gms_meta_loader_shim():
         orig_create_meta = getattr(loader_cls, "_create_meta_model", None)
         if not callable(orig_create_meta):
             return False
-        if getattr(orig_create_meta, "_rsibox_gms_meta_shim", False):
+        if getattr(orig_create_meta, "_rsipod_gms_meta_shim", False):
             orig_create_meta = getattr(orig_create_meta, "__wrapped__", orig_create_meta)
 
         @functools.wraps(orig_create_meta)
@@ -333,7 +333,7 @@ def install_sglang_gms_meta_loader_shim():
                 )
                 return orig_create_meta(self, model_config, device_config)
 
-        _zero_copy_create_meta_model._rsibox_gms_meta_shim = True
+        _zero_copy_create_meta_model._rsipod_gms_meta_shim = True
         loader_cls._create_meta_model = _zero_copy_create_meta_model
         _GMS_META_SHIM_STATE.update(
             installed=True,
@@ -385,7 +385,7 @@ def _server_args_uses_gms(server_args):
         if "GMSModelLoader" in name or mod.startswith("gpu_memory_service"):
             return True
     for src, _declared in getattr(server_args, "_resolved_overrides", None) or ():
-        if isinstance(src, str) and (src.startswith("dynamo.gms") or src.startswith("rsibox.gms")):
+        if isinstance(src, str) and (src.startswith("dynamo.gms") or src.startswith("rsipod.gms")):
             return True
     return False
 
@@ -401,15 +401,15 @@ def sync_sglang_gms_globals(server_args):
     and installs the bare-metal `CUDA_VISIBLE_DEVICES` UUID shim and optional
     non-pauseable CUDA-graph delegation shim when configured.
     """
-    if os.environ.get("RSIBOX_GMS_DEVICE_UUID_MAP"):
+    if os.environ.get("RSIPOD_GMS_DEVICE_UUID_MAP"):
         try:
-            from rsibox.warm.dynamo_gms import install_visible_devices_uuid_shim
+            from rsipod.warm.dynamo_gms import install_visible_devices_uuid_shim
             install_visible_devices_uuid_shim()
         except Exception:
             pass
     else:
         try:
-            from rsibox.warm.dynamo_gms import uninstall_visible_devices_uuid_shim
+            from rsipod.warm.dynamo_gms import uninstall_visible_devices_uuid_shim
             uninstall_visible_devices_uuid_shim()
         except Exception:
             pass
@@ -451,7 +451,7 @@ def run_scheduler_entry(sock_path, scheduler_module_name, real_entry, *args, **k
     if server_args is not None:
         sync_sglang_gms_globals(server_args)
     scheduler_cls = __import__(scheduler_module_name, fromlist=["Scheduler"]).Scheduler
-    if not getattr(scheduler_cls, "_rsibox_hooked", False):
+    if not getattr(scheduler_cls, "_rsipod_hooked", False):
         orig_init = scheduler_cls.__init__
         def hooked_init(self, *a, **k):
             orig_init(self, *a, **k)
@@ -460,11 +460,11 @@ def run_scheduler_entry(sock_path, scheduler_module_name, real_entry, *args, **k
             conn.send({"rank": int(_rank(self)), "pid": os.getpid()})
             threading.Thread(target=_control_loop, args=(self, conn), daemon=True).start()
 
-        scheduler_cls.__init__, scheduler_cls.rsibox_gap, scheduler_cls._rsibox_hooked = hooked_init, rsibox_gap, True
+        scheduler_cls.__init__, scheduler_cls.rsipod_gap, scheduler_cls._rsipod_hooked = hooked_init, rsipod_gap, True
     try:
         return real_entry(*args, **kwargs)
     except SystemExit:
         raise
     except BaseException as exc:
-        print(f"rsibox scheduler exited on {type(exc).__name__}: {exc}", file=sys.stderr, flush=True)
+        print(f"rsipod scheduler exited on {type(exc).__name__}: {exc}", file=sys.stderr, flush=True)
         os._exit(1)

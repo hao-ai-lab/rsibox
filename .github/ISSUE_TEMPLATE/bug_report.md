@@ -1,6 +1,6 @@
 ---
 name: Bug report
-about: Report a bug in rsibox or an engine adapter
+about: Report a bug in rsipod or an engine adapter
 title: ""
 labels: bug
 ---

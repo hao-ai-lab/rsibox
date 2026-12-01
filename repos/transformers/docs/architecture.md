@@ -5,11 +5,11 @@
 Unlike multi-process serving engines (vLLM, SGLang) or distributed RL/training frameworks,
 HuggingFace `transformers` runs model loading, tokenization, and autoregressive generation inside a
 single Python process. `TransformersLab` isolates that stateful runtime in one persistent warm
-worker subprocess managed over an `AF_UNIX` newline-delimited JSON channel (`rsibox.ipc.UnixJsonServer`):
+worker subprocess managed over an `AF_UNIX` newline-delimited JSON channel (`rsipod.ipc.UnixJsonServer`):
 
 ```text
 Host process (TransformersLab, BaseLab + RecaptureCoordinator)
-  └── AF_UNIX JSON socket (rsibox.ipc.short_sock_path("rsitf"))
+  └── AF_UNIX JSON socket (rsipod.ipc.short_sock_path("rsitf"))
         └── Worker subprocess (python -m adapter.agent <spec.json>, own session)
               ├── AutoTokenizer + AutoModelForCausalLM (resident on target CUDA/CPU device)
               ├── kernel.coordinator.LocalParticipant("worker0")
@@ -18,7 +18,7 @@ Host process (TransformersLab, BaseLab + RecaptureCoordinator)
 
 ## Why a Queue-Mode Main-Thread Step-Gap Loop
 
-The worker runs `rsibox.ipc.UnixJsonServer(sock_path, handler=None)` and drains requests serially on
+The worker runs `rsipod.ipc.UnixJsonServer(sock_path, handler=None)` and drains requests serially on
 its main thread via `server.next(timeout=1.0)`:
 
 1. **Guaranteed step-gap atomicity.** `prepare`, `validate`, `commit`, `abort`, `undo`, `reset`,
@@ -36,7 +36,7 @@ its main thread via `server.next(timeout=1.0)`:
    `transformers.generation.utils`, and `transformers.modeling_utils`.
 5. **Orphan & pipe-deadlock safety.** Worker stderr is routed to a managed temp log file (never an
    unread pipe), the worker runs in its own session (`start_new_session=True`, stopped via
-   `rsibox.proc.stop_session` / `stop_tree`), and the worker exits cleanly if its parent PID changes.
+   `rsipod.proc.stop_session` / `stop_tree`), and the worker exits cleanly if its parent PID changes.
 
 ## Restart Boundaries and Edit Routing
 
@@ -51,8 +51,8 @@ Timings below are from our 2026-11-24 B200 run on `Qwen3-8B` (`bfloat16`); see
 
 ## Snapshot Quiesce/Resume Lifecycle (`TransformersQuiesceHooks`)
 
-`TransformersQuiesceHooks` implements `rsibox.warm.QuiesceHooks` (`mutability = "readonly_weights"`)
-so `TransformersLab` plugs directly into `rsibox.warm.DynamoK8sSnapshotDriver`:
+`TransformersQuiesceHooks` implements `rsipod.warm.QuiesceHooks` (`mutability = "readonly_weights"`)
+so `TransformersLab` plugs directly into `rsipod.warm.DynamoK8sSnapshotDriver`:
 
 1. **`warmup_for_snapshot()`**: Holds `lab.lock`, verifies worker liveness and non-poisoned status
    (including live fingerprint verification against external tamper), runs one deterministic warmup
@@ -71,12 +71,12 @@ so `TransformersLab` plugs directly into `rsibox.warm.DynamoK8sSnapshotDriver`:
 
 ## Fault Containment and Conformance Verification
 
-- **CPU conformance (`ToyTransformersLab`)**: Passes all 11/11 RSIBox conformance cases (`c0–c10`),
+- **CPU conformance (`ToyTransformersLab`)**: Passes all 11/11 RSIPod conformance cases (`c0–c10`),
   including `fail_apply`/`fail_commit` atomic rollback (`c5`), all 4 refusal classes (`c6`),
   `crash`/`hang`/`lost`/`tamper` poison + respawn recovery (`c8`), 20-cycle soak (`c9`), and
   unreached startup-only edit detection (`c10`).
 - **Real GPU verification (`TransformersLab`)**: Passed **11/11** real-GPU conformance (`c0–c10`)
-  via `rsibox conformance transformers --real` on 1× NVIDIA B200 (`Qwen3-0.6B`, `c9` install median
+  via `rsipod conformance transformers --real` on 1× NVIDIA B200 (`Qwen3-0.6B`, `c9` install median
   `0.2727 s` / uninstall `0.0843 s`, `c8` respawns `4.26–4.50 s`, our 2026-11-24 B200 run), plus
   multi-module live edits (`generation.utils`, `generation.logits_process`,
   `models.qwen3.modeling_qwen3`), fresh `PackageOverlay` parity, and `DynamoK8sSnapshotDriver`

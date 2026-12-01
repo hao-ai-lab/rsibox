@@ -1,4 +1,4 @@
-"""TorchTitanLab & ToyTorchTitanLab: RSIBox live labs for PyTorch Native FSDP2 / TorchTitan."""
+"""TorchTitanLab & ToyTorchTitanLab: RSIPod live labs for PyTorch Native FSDP2 / TorchTitan."""
 from __future__ import annotations
 
 import argparse, contextlib, json, math, os, shutil, subprocess, sys, tempfile, threading, time
@@ -7,23 +7,23 @@ from typing import Any
 
 from adapter.worker import aggregate_ranks, validate_world_size
 from kernel import coordinator
-from rsibox import harness, ipc, proc
-from rsibox.lab import BaseLab, RecaptureCoordinator
+from rsipod import harness, ipc, proc
+from rsipod.lab import BaseLab, RecaptureCoordinator
 
 DEFAULT_MODULES = ("adapter.model_ops", "adapter.optim_ops")
 
 
 def _env_config() -> dict[str, Any]:
     g = os.environ.get
-    cfg: dict[str, Any] = {"mode": g("RSIBOX_TORCHTITAN_MODE", "fsdp2"), "world_size": int(g("RSIBOX_TORCHTITAN_WORLD_SIZE", "1")), "hidden": int(g("RSIBOX_TORCHTITAN_HIDDEN", "64")), "ffn": int(g("RSIBOX_TORCHTITAN_FFN", "128")), "layers": int(g("RSIBOX_TORCHTITAN_LAYERS", "2")), "batch_size": int(g("RSIBOX_TORCHTITAN_BATCH_SIZE", "8")), "steps": int(g("RSIBOX_TORCHTITAN_STEPS", "2")), "seed": int(g("RSIBOX_TORCHTITAN_SEED", "0"))}
-    ckpt = (g("RSIBOX_TORCHTITAN_CHECKPOINT_DIR") or "").strip()
+    cfg: dict[str, Any] = {"mode": g("RSIPOD_TORCHTITAN_MODE", "fsdp2"), "world_size": int(g("RSIPOD_TORCHTITAN_WORLD_SIZE", "1")), "hidden": int(g("RSIPOD_TORCHTITAN_HIDDEN", "64")), "ffn": int(g("RSIPOD_TORCHTITAN_FFN", "128")), "layers": int(g("RSIPOD_TORCHTITAN_LAYERS", "2")), "batch_size": int(g("RSIPOD_TORCHTITAN_BATCH_SIZE", "8")), "steps": int(g("RSIPOD_TORCHTITAN_STEPS", "2")), "seed": int(g("RSIPOD_TORCHTITAN_SEED", "0"))}
+    ckpt = (g("RSIPOD_TORCHTITAN_CHECKPOINT_DIR") or "").strip()
     if ckpt:
         cfg["checkpoint_dir"] = os.path.abspath(ckpt)
     return cfg
 
 
 class TorchTitanLab(BaseLab):
-    """RSIBox live lab over multi-rank CPU toy or single/multi-rank PyTorch FSDP2 training workers."""
+    """RSIPod live lab over multi-rank CPU toy or single/multi-rank PyTorch FSDP2 training workers."""
 
     name, package, threaded_check = "torchtitan", "adapter", True
 
@@ -34,7 +34,7 @@ class TorchTitanLab(BaseLab):
         if isinstance(ckpt, str) and ckpt.strip():
             self.config["checkpoint_dir"] = os.path.abspath(ckpt.strip())
         self._init_modules, self.startup_timeout, self._workers, self._gen = list(modules if modules is not None else DEFAULT_MODULES), float(startup_timeout), [], 0
-        ct = float(check_timeout if check_timeout is not None else os.environ.get("RSIBOX_TORCHTITAN_CHECK_TIMEOUT", "30.0"))
+        ct = float(check_timeout if check_timeout is not None else os.environ.get("RSIPOD_TORCHTITAN_CHECK_TIMEOUT", "30.0"))
         super().__init__(receipts=receipts, check_timeout=ct, rpc_timeout=rpc_timeout, weight_store=weight_store, recovery_driver=recovery_driver, auto_spawn=auto_spawn)
 
     @property
@@ -43,14 +43,14 @@ class TorchTitanLab(BaseLab):
 
     @classmethod
     def launch_environment(cls, args: list[str]) -> dict[str, str]:
-        p = argparse.ArgumentParser(prog="rsibox conformance torchtitan --real", allow_abbrev=False)
+        p = argparse.ArgumentParser(prog="rsipod conformance torchtitan --real", allow_abbrev=False)
         for flag, default, typ in (("--mode", "fsdp2", str), ("--world-size", 1, int), ("--hidden", 64, int), ("--ffn", 128, int), ("--layers", 2, int), ("--batch-size", 8, int), ("--steps", 2, int), ("--check-timeout", 30.0, float)):
             p.add_argument(flag, default=default, type=typ)
         p.add_argument("--checkpoint-dir", default="", type=str, help="Checkpoint directory to mount as S0 at startup")
         a = p.parse_args(list(args[1:] if args[:1] == ["--"] else args))
-        env = {f"RSIBOX_TORCHTITAN_{k.upper()}": str(getattr(a, k)) for k in ("mode", "world_size", "hidden", "ffn", "layers", "batch_size", "steps", "check_timeout")}
+        env = {f"RSIPOD_TORCHTITAN_{k.upper()}": str(getattr(a, k)) for k in ("mode", "world_size", "hidden", "ffn", "layers", "batch_size", "steps", "check_timeout")}
         if a.checkpoint_dir.strip():
-            env["RSIBOX_TORCHTITAN_CHECKPOINT_DIR"] = os.path.abspath(a.checkpoint_dir.strip())
+            env["RSIPOD_TORCHTITAN_CHECKPOINT_DIR"] = os.path.abspath(a.checkpoint_dir.strip())
         return env
 
     def default_workload(self) -> dict[str, Any]:
@@ -58,7 +58,7 @@ class TorchTitanLab(BaseLab):
 
     def _livelab_paths(self) -> tuple[str, str]:
         ll = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        return ll, os.path.abspath(os.environ.get("RSIBOX_LIVELAB") or os.path.join(ll, "..", "..", "..", "core", "livelab"))
+        return ll, os.path.abspath(os.environ.get("RSIPOD_LIVELAB") or os.path.join(ll, "..", "..", "..", "core", "livelab"))
 
     def _start_engine(self) -> tuple[Any, list[str]]:
         world_size = int(self.config.get("world_size", 1))
@@ -277,7 +277,7 @@ class TorchTitanLab(BaseLab):
                 step = next(iter(steps))
                 sample_cfg = next(iter(replies.values())).get("cfg") or {}
                 manifest = {
-                    "format": "rsibox-torchtitan-ckpt-v1",
+                    "format": "rsipod-torchtitan-ckpt-v1",
                     "mode": str(self.config.get("mode", "fsdp2")),
                     "world_size": len(self._workers),
                     "step": step,
@@ -328,7 +328,7 @@ class TorchTitanLab(BaseLab):
                 manifest = ipc.read_json(manifest_path)
             except (OSError, ValueError) as exc:
                 return {"ok": False, "error": f"failed to read checkpoint manifest {manifest_path}: {exc}"}
-            if not isinstance(manifest, dict) or manifest.get("format") != "rsibox-torchtitan-ckpt-v1":
+            if not isinstance(manifest, dict) or manifest.get("format") != "rsipod-torchtitan-ckpt-v1":
                 return {"ok": False, "error": f"invalid checkpoint manifest in {manifest_path}"}
             expected_mode = str(self.config.get("mode", "fsdp2"))
             expected_ranks = [w["rank"] for w in self._workers]

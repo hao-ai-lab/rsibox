@@ -16,7 +16,7 @@ from typing import Any
 
 from adapter import kernel_ops
 from adapter.lab import KernelLab
-from rsibox import KernelService, PoolSlot, SandboxPool, harness
+from rsipod import KernelService, PoolSlot, SandboxPool, harness
 
 
 def _percentile(values: list[float], frac: float) -> float:

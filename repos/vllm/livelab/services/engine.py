@@ -116,15 +116,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import corelab  # noqa: F401,E402  (core/livelab on sys.path)
 import kvplan, live_reconfig, vllm_args, weights, zygote  # noqa: E402
 import forksafe  # noqa: E402
-from rsibox import harness, ipc, proc  # noqa: E402  (stdlib only)
-from rsibox.warm import (  # noqa: E402  (stdlib only)
+from rsipod import harness, ipc, proc  # noqa: E402  (stdlib only)
+from rsipod.warm import (  # noqa: E402  (stdlib only)
     ENV_GMS_DEVICE_UUID_MAP,
     DynamoGmsStore,
     GMS_VLLM_LOAD_FORMAT,
     GMS_VLLM_WORKER_CLS,
     build_device_uuid_map,
 )
-from rsibox.warm.dynamo_gms import resolve_target_gpus  # noqa: E402  (stdlib only)
+from rsipod.warm.dynamo_gms import resolve_target_gpus  # noqa: E402  (stdlib only)
 
 _finding = harness.plain_finding
 
@@ -172,7 +172,7 @@ def _apply_gms_env(a, env):
     if store.scratch_kv:
         env["DYN_GMS_SCRATCH_KV_ENABLED"] = "1"
     if store.extra_pythonpath:
-        env["RSIBOX_GMS_PYTHONPATH"] = os.pathsep.join(store.extra_pythonpath)
+        env["RSIPOD_GMS_PYTHONPATH"] = os.pathsep.join(store.extra_pythonpath)
         cur = [p for p in (env.get("PYTHONPATH") or "").split(os.pathsep) if p]
         for entry in store.extra_pythonpath:
             if entry not in cur:
@@ -197,7 +197,7 @@ def engine_env(a, base=None):
     # goes on the path ahead of site-packages, and each launch gets its own control folder.
     if not getattr(a, "live_dir", None):
         a.live_dir = str(Path(a.cache_root).resolve() / "engines" / "live" / uuid.uuid4().hex)
-    env["RSIBOX_LIVE_RECONFIG_DIR"] = a.live_dir
+    env["RSIPOD_LIVE_RECONFIG_DIR"] = a.live_dir
     paths = [p for p in (env.get("PYTHONPATH") or "").split(os.pathsep) if p and p != LIVE_SITE]
     env["PYTHONPATH"] = os.pathsep.join([LIVE_SITE] + paths)
     if a.kvplan is not None:
@@ -205,7 +205,7 @@ def engine_env(a, base=None):
         here = str(Path(__file__).resolve().parent)
         env["PYTHONPATH"] = os.pathsep.join([here] + ([env["PYTHONPATH"]]
                                                       if env.get("PYTHONPATH") else []))
-        env["RSIBOX_KVPLAN_DIR"] = kvplan_dir(a)
+        env["RSIPOD_KVPLAN_DIR"] = kvplan_dir(a)
     env.pop(ENV_GMS_DEVICE_UUID_MAP, None)
     explicit_backend = getattr(a, "weights_backend", "") or ""
     if explicit_backend == "dynamo_gms" or (
@@ -435,7 +435,7 @@ def argv_findings(a, v):
                 f"--kvplan ({KVPLAN_WORKER}) and --weights-backend dynamo_gms ({GMS_VLLM_WORKER_CLS})",
                 "either --kvplan or --weights-backend dynamo_gms (both set --worker-cls)",
                 why="vLLM accepts a single --worker-cls; Dynamo GMS requires GMSWorker while --kvplan uses KVPlanWorker "
-                    "(note: RSIBox live editing uses --worker-extension-cls and composes cleanly with GMSWorker)",
+                    "(note: RSIPod live editing uses --worker-extension-cls and composes cleanly with GMSWorker)",
                 actions=["drop --kvplan when using --weights-backend dynamo_gms", "or use --weights-backend ipc_cache"],
             ))
     if a.kvplan is not None and "worker_cls" in explicit and args["worker_cls"] != KVPLAN_WORKER:
@@ -701,7 +701,7 @@ def load_engine_state(cache_root, pid, proc_root="/proc"):
             "gms_socket_dir": penv.get("GMS_SOCKET_DIR", "") if is_gms else "",
             "gms_read_only": bool(cfg_dict.get("gms_read_only", False)) if is_gms else False,
             "gms_scratch_kv": scratch_raw in ("1", "true", "yes") if is_gms else False,
-            "gms_pythonpath": penv.get("RSIBOX_GMS_PYTHONPATH", "") if is_gms else "",
+            "gms_pythonpath": penv.get("RSIPOD_GMS_PYTHONPATH", "") if is_gms else "",
             "kvplan": "" if wcls == KVPLAN_WORKER else None,
             "fork": False, "zygote": "",
         },

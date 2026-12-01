@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>RSIBox: keep the weights warm</title>
-<meta name="description" content="RSIBox is a live hot-reload sandbox and multi-agent GPU pool for production ML engines. Agents edit vLLM, SGLang, Megatron-LM and more without restarting.">
+<title>RSIPod: keep the weights warm</title>
+<meta name="description" content="RSIPod is a live hot-reload sandbox and multi-agent GPU pool for production ML engines. Agents edit vLLM, SGLang, Megatron-LM and more without restarting.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="RSIBox: keep the weights warm">
+<meta property="og:title" content="RSIPod: keep the weights warm">
 <meta property="og:description" content="Live hot-reload and multi-agent GPU sharing for production ML engines. Edits land in milliseconds, not minutes.">
 <meta name="theme-color" content="#0B1520">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='10 14 200 208'%3E%3Cpolygon points='110,68 206,116 110,164 14,116' fill='%231E293B'/%3E%3Cpolygon points='110,18 164,45 110,72 56,45' fill='%23FB923C'/%3E%3Cpolygon points='56,45 110,72 110,126 56,99' fill='%23EA580C'/%3E%3Cpolygon points='164,45 110,72 110,126 164,99' fill='%23F97316'/%3E%3Cpolygon points='14,116 110,164 110,218 14,170' fill='%23334155'/%3E%3Cpolygon points='206,116 110,164 110,218 206,170' fill='%2364748B'/%3E%3C/svg%3E">
@@ -711,17 +711,17 @@ dialog.rm::backdrop{background:rgba(5,10,16,.72);backdrop-filter:blur(4px)}
 <div class="vignette" aria-hidden="true"></div>
 <a class="skip" href="#overhead">Skip to content</a>
 <header class="site-head">
-  <a class="mark" href="#rsibox" aria-label="RSIBox home"><span id="markLogo"></span><span><span class="rsi">RSI</span><span class="bx">Box</span></span></a>
+  <a class="mark" href="#rsipod" aria-label="RSIPod home"><span id="markLogo"></span><span><span class="rsi">RSI</span><span class="bx">Box</span></span></a>
   <nav class="site-nav" id="siteNav" aria-label="Sections">
     <a href="#overhead" data-g="why">Why</a><a href="#swap-what-changed" data-g="how">How it works</a><a href="#architecture" data-g="arch">Architecture</a><a href="#verified" data-g="ver">Verification</a><a href="#results" data-g="res">Results</a><a href="#quick-start" data-g="start">Get started</a>
   </nav>
-  <a class="btn gh" href="https://github.com/hao-ai-lab/rsibox" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.48 2 2 6.58 2 12.25c0 4.53 2.87 8.37 6.84 9.73.5.09.68-.22.68-.49v-1.7c-2.78.62-3.37-1.37-3.37-1.37-.45-1.18-1.11-1.5-1.11-1.5-.91-.64.07-.62.07-.62 1 .07 1.53 1.06 1.53 1.06.89 1.57 2.34 1.12 2.91.85.09-.66.35-1.12.63-1.37-2.22-.26-4.56-1.14-4.56-5.07 0-1.12.39-2.04 1.03-2.76-.1-.26-.45-1.3.1-2.71 0 0 .84-.28 2.75 1.05A9.4 9.4 0 0 1 12 6.9c.85 0 1.71.12 2.51.34 1.91-1.33 2.75-1.05 2.75-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.64 1.03 2.76 0 3.94-2.34 4.8-4.57 5.06.36.32.68.94.68 1.9v2.81c0 .27.18.59.69.49A10.1 10.1 0 0 0 22 12.25C22 6.58 17.52 2 12 2z"/></svg><span>GitHub</span></a>
+  <a class="btn gh" href="https://github.com/hao-ai-lab/rsipod" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.48 2 2 6.58 2 12.25c0 4.53 2.87 8.37 6.84 9.73.5.09.68-.22.68-.49v-1.7c-2.78.62-3.37-1.37-3.37-1.37-.45-1.18-1.11-1.5-1.11-1.5-.91-.64.07-.62.07-.62 1 .07 1.53 1.06 1.53 1.06.89 1.57 2.34 1.12 2.91.85.09-.66.35-1.12.63-1.37-2.22-.26-4.56-1.14-4.56-5.07 0-1.12.39-2.04 1.03-2.76-.1-.26-.45-1.3.1-2.71 0 0 .84-.28 2.75 1.05A9.4 9.4 0 0 1 12 6.9c.85 0 1.71.12 2.51.34 1.91-1.33 2.75-1.05 2.75-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.64 1.03 2.76 0 3.94-2.34 4.8-4.57 5.06.36.32.68.94.68 1.9v2.81c0 .27.18.59.69.49A10.1 10.1 0 0 0 22 12.25C22 6.58 17.52 2 12 2z"/></svg><span>GitHub</span></a>
 </header>
 
 <main class="deck" id="deck">
 
 <!-- 1 -->
-<section class="slide" id="rsibox" data-temp=".72" data-title="RSIBox" data-g="">
+<section class="slide" id="rsipod" data-temp=".72" data-title="RSIPod" data-g="">
   <div class="wrap title-grid">
     <div class="hero-demo" data-a>
       <div class="logo-stage" id="titleLogo"></div>
@@ -783,7 +783,7 @@ dialog.rm::backdrop{background:rgba(5,10,16,.72);backdrop-filter:blur(4px)}
 <section class="slide" id="swap-what-changed" data-temp=".76" data-title="Swap only what changed" data-g="how">
   <div class="wrap">
     <h2 class="h sm" data-a style="max-width:none">Swap only what changed. Keep everything else running.</h2>
-    <p class="lead" data-a>As an agent proposes one change after another, <span class="k">rsibox install</span> hot-swaps only the touched code inside the running engine. Model weights, compiled kernels, CUDA graphs, and live requests stay warm in GPU memory.</p>
+    <p class="lead" data-a>As an agent proposes one change after another, <span class="k">rsipod install</span> hot-swaps only the touched code inside the running engine. Model weights, compiled kernels, CUDA graphs, and live requests stay warm in GPU memory.</p>
     <div class="swap">
       <div class="ap panel" data-a>
         <div class="code-head"><span>coding agent, improving vLLM</span><span id="apIdx">idea 1 of 4</span></div>
@@ -825,7 +825,7 @@ dialog.rm::backdrop{background:rgba(5,10,16,.72);backdrop-filter:blur(4px)}
     <h2 class="h" data-a>Each edit takes the cheapest safe path</h2>
     <div class="lad-grid">
       <div data-a>
-        <p class="lead">RSIBox inspects the diff and routes it to the fastest reload boundary that can apply it safely—from a 4 ms config toggle to a 1-second warm standby failover. Click an edit below to route it.</p>
+        <p class="lead">RSIPod inspects the diff and routes it to the fastest reload boundary that can apply it safely—from a 4 ms config toggle to a 1-second warm standby failover. Click an edit below to route it.</p>
         <div class="edits" id="edits"></div>
       </div>
       <div data-a>
@@ -841,7 +841,7 @@ dialog.rm::backdrop{background:rgba(5,10,16,.72);backdrop-filter:blur(4px)}
   <div class="wrap lc">
     <div>
       <h2 class="h sm" data-a>Atomic across GPUs, reversible in 50 ms</h2>
-      <p class="lead" data-a>Follow one <span class="k">rsibox install</span> across four GPUs while the engine keeps stepping. Every rank records an undo log before swapping, so <span class="k">rsibox uninstall</span> restores the exact original code in ~0.05 s. If any rank refuses, the edit aborts everywhere; if a worker crashes, a warm standby takes over.</p>
+      <p class="lead" data-a>Follow one <span class="k">rsipod install</span> across four GPUs while the engine keeps stepping. Every rank records an undo log before swapping, so <span class="k">rsipod uninstall</span> restores the exact original code in ~0.05 s. If any rank refuses, the edit aborts everywhere; if a worker crashes, a warm standby takes over.</p>
       <ol class="lc-rail" id="lcRail" data-a>
         <li tabindex="0" role="button"><b>Stage</b><span>Read and check the edit while GPUs keep working</span></li>
         <li tabindex="0" role="button"><b>Prepare</b><span>Ask every rank if it can apply it</span></li>
@@ -856,7 +856,7 @@ dialog.rm::backdrop{background:rgba(5,10,16,.72);backdrop-filter:blur(4px)}
         <svg class="lc-lines" id="lcLines" aria-hidden="true"></svg>
         <div class="lc-row1">
           <div class="lc-node" id="lcAgent"><small>coding agent</small><code id="lcCmd">$ waiting</code><div class="lc-res" id="lcRes"></div></div>
-          <div class="lc-node" id="lcBox"><small>layer 1, control plane</small><b>rsibox HTTP box</b></div>
+          <div class="lc-node" id="lcBox"><small>layer 1, control plane</small><b>rsipod HTTP box</b></div>
         </div>
         <div class="lc-row2"><div class="lc-node" id="lcCoord"><small>layer 2, hot-reload kernel</small><b>Coordinator</b><ul class="lc-log" id="lcLog"></ul></div></div>
         <div class="lc-ranks" id="lcRanks"></div>
@@ -880,10 +880,10 @@ dialog.rm::backdrop{background:rgba(5,10,16,.72);backdrop-filter:blur(4px)}
 <section class="slide" id="architecture" data-temp=".72" data-title="Architecture" data-g="arch">
   <div class="wrap">
     <h2 class="h sm" data-a>Reload the smallest box that holds your change</h2>
-    <p class="lead" data-a>An ML engine is nested state: restarting an outer box throws away everything inside it. RSIBox isolates persistent GPU weights outside the engine and reloads only the innermost boundary your edit touches (blue) while keeping everything outside warm (orange).</p>
+    <p class="lead" data-a>An ML engine is nested state: restarting an outer box throws away everything inside it. RSIPod isolates persistent GPU weights outside the engine and reloads only the innermost boundary your edit touches (blue) while keeping everything outside warm (orange).</p>
     <div class="arch">
       <div class="nest-wrap" data-a>
-        <div class="nest-cp" data-o="1"><span class="own">1</span><b>Control plane</b><em>rsibox CLI and HTTP box: picks the smallest boundary for each edit and rejects unsafe changes</em></div>
+        <div class="nest-cp" data-o="1"><span class="own">1</span><b>Control plane</b><em>rsipod CLI and HTTP box: picks the smallest boundary for each edit and rejects unsafe changes</em></div>
         <div class="nest-node">
           <div class="nb" data-b="engine"><span class="nb-t"><b>Engine</b><i data-t></i></span>
             <div class="nb" data-b="worker"><span class="nb-t"><b>Worker process, one per GPU</b><i data-t></i></span>
@@ -944,7 +944,7 @@ dialog.rm::backdrop{background:rgba(5,10,16,.72);backdrop-filter:blur(4px)}
 <!-- 9 -->
 <section class="slide" id="results" data-temp=".88" data-title="Results" data-g="res">
   <div class="wrap">
-    <h2 class="h sm" data-a>RSIBox cuts edit-and-test time by 87–97%</h2>
+    <h2 class="h sm" data-a>RSIPod cuts edit-and-test time by 87–97%</h2>
     <p class="lead" data-a>Testing one edit with a full check takes 87–97% less time than restarting across serving, training, video generation, and RL post-training—and up to 99% less with a targeted probe. In end-to-end races with the same coding agent, faster feedback reaches the best speedup in 27–68% less wall time.</p>
     <div class="res-figs">
       <div data-fig="engines" data-a></div>
@@ -961,7 +961,7 @@ dialog.rm::backdrop{background:rgba(5,10,16,.72);backdrop-filter:blur(4px)}
       <h2 class="h" data-a>Works on the engine you already run</h2>
       <div class="fit" data-a>
         <div><h3>Launch it where your GPUs are</h3><div class="chips"><span class="chip">local process</span><span class="chip">Docker</span><span class="chip">gVisor (runsc)</span><span class="chip">Slurm</span></div></div>
-        <div><h3>Drive it from any coding agent</h3><div class="chips verbs"><span class="chip">install</span><span class="chip">check</span><span class="chip">reset</span><span class="chip">uninstall</span><span class="chip">status</span></div><p>Five commands over CLI or authenticated HTTP. If an edit fails or crashes a worker, RSIBox automatically rolls back or promotes a warm standby.</p></div>
+        <div><h3>Drive it from any coding agent</h3><div class="chips verbs"><span class="chip">install</span><span class="chip">check</span><span class="chip">reset</span><span class="chip">uninstall</span><span class="chip">status</span></div><p>Five commands over CLI or authenticated HTTP. If an edit fails or crashes a worker, RSIPod automatically rolls back or promotes a warm standby.</p></div>
         <div><h3>Keep your battle-tested fork</h3><p>Production engines carry years of custom logic. Built-in adapter generators wire an existing codebase for live hot-reload without invasive source changes.</p></div>
         <div class="rm-teaser"><h3>What’s next</h3><p>Multi-agent GPU pooling, in-place CUDA graph parameter patching, Kubernetes, and GPU simulation stacks beyond LLMs.</p><button class="btn hot" id="rmOpen" aria-haspopup="dialog">See the roadmap</button></div>
       </div>
@@ -975,21 +975,21 @@ dialog.rm::backdrop{background:rgba(5,10,16,.72);backdrop-filter:blur(4px)}
     <div class="use">
       <div>
         <h2 class="h" data-a>Use it today</h2>
-        <p class="lead" data-a>Paste this prompt into Claude Code, Codex, or Cursor. Your agent installs RSIBox and hot-reloads changes in place instead of restarting the engine.</p>
+        <p class="lead" data-a>Paste this prompt into Claude Code, Codex, or Cursor. Your agent installs RSIPod and hot-reloads changes in place instead of restarting the engine.</p>
         <div class="prompt panel" data-a>
-<pre id="agentPrompt">Install https://github.com/hao-ai-lab/rsibox.git
+<pre id="agentPrompt">Install https://github.com/hao-ai-lab/rsipod.git
 and read core/agents/livelab_overview.md.
 
 Whenever you edit / benchmark / profile an ML engine,
-use rsibox to hot-reload and verify changes in-place instead of restarting.</pre>
+use rsipod to hot-reload and verify changes in-place instead of restarting.</pre>
           <div class="controls"><button class="btn hot" id="copyPrompt">Copy prompt</button><span class="note" id="copyMsg" aria-live="polite"></span></div>
         </div>
         <div data-a>
 <div class="links">
-        <a href="https://github.com/hao-ai-lab/rsibox" target="_blank" rel="noopener"><span><b>Source on GitHub</b><small>hao-ai-lab/rsibox, Apache 2.0</small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M9 7h8v8"/></svg></a>
-        <a href="https://github.com/hao-ai-lab/rsibox/blob/main/docs/quickstart.md" target="_blank" rel="noopener"><span><b>Quick start</b><small>Bring up a warm engine and ship your first edit</small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M9 7h8v8"/></svg></a>
-        <a href="https://github.com/hao-ai-lab/rsibox/blob/main/docs/concepts.md" target="_blank" rel="noopener"><span><b>Concepts</b><small>Reload tiers, multi-GPU coordinator, call verification &amp; rollback</small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M9 7h8v8"/></svg></a>
-        <a href="https://github.com/hao-ai-lab/rsibox/blob/main/docs/engines.md" target="_blank" rel="noopener"><span><b>Supported engines</b><small>What each of the 10 engine adapters can hot-reload</small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M9 7h8v8"/></svg></a>
+        <a href="https://github.com/hao-ai-lab/rsipod" target="_blank" rel="noopener"><span><b>Source on GitHub</b><small>hao-ai-lab/rsipod, Apache 2.0</small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M9 7h8v8"/></svg></a>
+        <a href="https://github.com/hao-ai-lab/rsipod/blob/main/docs/quickstart.md" target="_blank" rel="noopener"><span><b>Quick start</b><small>Bring up a warm engine and ship your first edit</small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M9 7h8v8"/></svg></a>
+        <a href="https://github.com/hao-ai-lab/rsipod/blob/main/docs/concepts.md" target="_blank" rel="noopener"><span><b>Concepts</b><small>Reload tiers, multi-GPU coordinator, call verification &amp; rollback</small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M9 7h8v8"/></svg></a>
+        <a href="https://github.com/hao-ai-lab/rsipod/blob/main/docs/engines.md" target="_blank" rel="noopener"><span><b>Supported engines</b><small>What each of the 10 engine adapters can hot-reload</small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M9 7h8v8"/></svg></a>
       </div>
         </div>
       </div>
@@ -999,19 +999,19 @@ use rsibox to hot-reload and verify changes in-place instead of restarting.</pre
           <pre class="term-body" id="term"></pre>
         </div>
         <div class="cite panel" data-a>
-          <div class="cite-h"><b>Cite RSIBox</b><button class="btn" id="copyCite" style="padding:7px 12px;font-size:12.5px">Copy BibTeX</button><span class="note" id="citeMsg" aria-live="polite"></span></div>
-<pre id="bib">@misc{rsibox2026,
+          <div class="cite-h"><b>Cite RSIPod</b><button class="btn" id="copyCite" style="padding:7px 12px;font-size:12.5px">Copy BibTeX</button><span class="note" id="citeMsg" aria-live="polite"></span></div>
+<pre id="bib">@misc{rsipod2026,
   title        = {Towards Live-Editable {LLM} Infra for {RSI}},
   author       = {Chen, Junda and Sun, Yi and Zhang, Yuxuan and Yang, Yuanbo and Su, Junda and Lin, Will and Zhang, Hao},
   year         = {2026},
   month        = nov,
   howpublished = {Hao AI Lab Blog},
-  url          = {https://haoailab.com/blogs/rsibox/}
+  url          = {https://haoailab.com/blogs/rsipod/}
 }</pre>
         </div>
       </div>
     </div>
-    <div class="foot"><span>RSIBox is built at Hao AI Lab and released under Apache 2.0.</span><span>Part of <a href="https://fastrsi.ai/">FastRSI</a></span></div>
+    <div class="foot"><span>RSIPod is built at Hao AI Lab and released under Apache 2.0.</span><span>Part of <a href="https://fastrsi.ai/">FastRSI</a></span></div>
   </div>
 </section>
 
@@ -1151,7 +1151,7 @@ $('#markLogo').innerHTML=`<svg viewBox="10 14 200 208" aria-hidden="true"><polyg
     read.innerHTML='The agent caches int32 RoPE positions inside <b>flash_mla_mega_attn.py</b>, which runs inside captured CUDA graphs…';
     await chip('<b>flash_mla_mega_attn.py</b><span class="d">− pos_i32 = positions.to(torch.int32)</span><span class="a">+ pos_i32 = ctx.cache_or_cast(positions)</span>',pt(30,0),pt(110,72),{hold:1300,dur:1200});
     const hit=[2,5,8,9,12,15].map(i=>gcs[i]);hit.forEach(c=>c.classList.add('stale'));
-    read.innerHTML='RSIBox traces the call graph: only the decode CUDA graphs that invoke this attention path go stale (dark squares).';
+    read.innerHTML='RSIPod traces the call graph: only the decode CUDA graphs that invoke this attention path go stale (dark squares).';
     await sleep(2000);read.innerHTML='Selectively recapturing just those affected batch-size graphs…';
     for(const c of hit){c.classList.remove('stale');c.classList.add('fresh');await sleep(420);}
     pulse();await sleep(500);hit.forEach(c=>c.classList.remove('fresh'));
@@ -1160,7 +1160,7 @@ $('#markLogo').innerHTML=`<svg viewBox="10 14 200 208" aria-hidden="true"><polyg
   async function check(){
     const what=ver?journal[journal.length-1]:'base code';
     read.innerHTML=`Running a targeted test and counting calls into <b>${what}</b> on every rank…`;
-    const p=mk('hx-check',`<div class="hx-ch">rsibox check</div><div class="hx-cg">${[0,1,2,3].map(i=>`<span>rank ${i}<b>0</b></span>`).join('')}</div><div class="hx-cf">0.0 s</div>`,-4,-12,true);
+    const p=mk('hx-check',`<div class="hx-ch">rsipod check</div><div class="hx-cg">${[0,1,2,3].map(i=>`<span>rank ${i}<b>0</b></span>`).join('')}</div><div class="hx-cf">0.0 s</div>`,-4,-12,true);
     const nb=$$('b',p),f=$('.hx-cf',p),cnt=[0,0,0,0];let next=0;
     await frames(D(2400),q=>{f.textContent=(q*2.4).toFixed(1)+' s';const step=Math.floor(q*14);while(next<step){next++;cnt.forEach((_,i)=>{if(Math.random()<.75||q>=1)cnt[i]++;});}
       if(q>=1)cnt.forEach((c,i)=>{if(!c)cnt[i]=1;});nb.forEach((b,i)=>{b.textContent=cnt[i];b.classList.toggle('hit',cnt[i]>0);});});
@@ -1257,7 +1257,7 @@ const tocEl=(()=>{
   slides.forEach((s,i)=>{const sg=s.dataset.g||'';
     if(sg!==g){if(g!==null)h+='</ol></li>';g=sg;const multi=size[sg]>1;
       h+=`<li class="toc-g${multi?' multi':''}" data-g="${sg}">${multi?`<span class="toc-gl">${esc(groups[sg]||'')}</span>`:''}<ol>`;}
-    const t=i===0?'RSIBox':s.dataset.title;
+    const t=i===0?'RSIPod':s.dataset.title;
     h+=`<li><a href="#${s.id}" data-i="${i}" aria-label="${esc(t)}"><i aria-hidden="true"></i><span>${esc(t)}</span></a></li>`;});
   nav.innerHTML=h+'</ol></li></ol>';document.body.appendChild(nav);return nav;})();
 const tocLinks=$$('a',tocEl);
@@ -1330,7 +1330,7 @@ async function idea(s,k){
   $('.who',AP.think).textContent='agent, proposing a change';
   for(const l of I.diff){AP.code.insertAdjacentHTML('beforeend',`<span class="${lineCls(l)}">${esc(l)}</span>`);await s.wait(reduce?0:260);}
   mods[I.m].classList.add('target');await s.wait(900);
-  await typeInto(s,AP.cmd,`$ rsibox install   # ${I.file}`,10);await s.wait(400);
+  await typeInto(s,AP.cmd,`$ rsipod install   # ${I.file}`,10);await s.wait(400);
   $('.who',AP.think).textContent='agent, shipping it';
   await flyChip(s,$('#apDiff'),mods[I.m],I.file.split('/').pop());
   mods[I.m].classList.remove('target');mods[I.m].classList.add('swapped');
@@ -1349,8 +1349,8 @@ function swapStart(){warmEngine();SW.run=S.child('swap');swapLoop(SW.run);}
 async function coldCompare(s){
   const eng=$('#engine'),blks=$$('.blk',eng);
   eng.classList.remove('keep');eng.classList.add('cold');$('#engState').textContent='cold, restarting';$('#engState').className='pill cold';
-  $('#engTimeL').textContent='Cold restart, for comparison (played 40× faster)';$('#engCount').innerHTML='without rsibox<br>restarts 1';
-  AP.res.innerHTML='<span class="pill cold">without rsibox, every idea waits for this</span>';
+  $('#engTimeL').textContent='Cold restart, for comparison (played 40× faster)';$('#engCount').innerHTML='without rsipod<br>restarts 1';
+  AP.res.innerHTML='<span class="pill cold">without rsipod, every idea waits for this</span>';
   blks.forEach(b=>{b.style.setProperty('--lvl',0);b.classList.remove('filled');});
   await tween(s,228/40*1000,p=>{$('#engTime').textContent=Math.round(228*p)+' s';const k=p*4;blks.forEach((b,i)=>{const lv=Math.max(0,Math.min(1,k-i));b.style.setProperty('--lvl',(lv*100).toFixed(1));b.classList.toggle('filled',lv>=1);});});
   $('#engState').textContent='warm again, 228 s later';$('#engState').className='pill';
@@ -1383,7 +1383,7 @@ const lpos=sec=>(Math.log10(sec)+3)/6*100;
 const codeBlock=(file,diff,note,tag='div')=>`<${tag} class="code-head"><span>${esc(file)}</span><span>${note}</span></${tag}><${tag==='div'?'pre':'span'} class="code">${diff.map(l=>`<span class="${lineCls(l)}">${esc(l)}</span>`).join('')}</${tag==='div'?'pre':'span'}>`;
 (function buildLadder(){
   const L=$('#ladder');
-  let h='<div class="router" id="router"><small>rsibox router</small><b>What changed?</b><span class="rt-why" id="rtWhy">Pick an edit.</span></div><div class="rungs">';
+  let h='<div class="router" id="router"><small>rsipod router</small><b>What changed?</b><span class="rt-why" id="rtWhy">Pick an edit.</span></div><div class="rungs">';
   TIERS.forEach((t,i)=>{
     if(i===4)h+=`<div class="lad-div">Across a process boundary, weights stay on the GPU</div>`;
     else if(i===0)h+=`<div class="lad-div" style="margin-top:0">Inside the running process</div>`;
@@ -1478,8 +1478,8 @@ const LC=(()=>{
   const B={play:$('#lcPlay'),step:$('#lcStep'),undo:$('#lcUndo'),fault:$('#lcFault'),crash:$('#lcCrash'),reset:$('#lcReset')};
   function btns(){const done=ph>=4||aborted;B.play.disabled=busy||done;B.step.disabled=busy||done;B.undo.disabled=busy||!committed||ph<4;B.fault.disabled=busy||ph>0;B.crash.disabled=busy||committed||recovered;}
   const phases=[
-    async s=>{say('Stage. The agent sends its edited file. rsibox reads it and checks it against the live code while all four GPUs keep stepping. Nothing in the engine has changed yet.');
-      cmd.textContent='$ rsibox install --file vllm.v1.worker.gpu.sample.sampler=/tmp/sampler.py';setRes('');
+    async s=>{say('Stage. The agent sends its edited file. rsipod reads it and checks it against the live code while all four GPUs keep stepping. Nothing in the engine has changed yet.');
+      cmd.textContent='$ rsipod install --file vllm.v1.worker.gpu.sample.sampler=/tmp/sampler.py';setRes('');
       await packet(s,'agent-box','install');await packet(s,'box-coord','edit');
       for(const t of ['parse edited module ✓','live code matches base ✓','no unsupported change ✓']){await s.wait(reduce?0:650);logLine(t);}},
     async s=>{say('Prepare. The coordinator asks every GPU rank whether it can apply the edit. Each one answers yes or no.');
@@ -1505,7 +1505,7 @@ const LC=(()=>{
       committed=true;await s.wait(reduce?0:1400);resume();},
     async s=>{say('Prove it ran. As the engine keeps stepping, each rank counts calls to the new code. A count of zero would fail the check, so a swap that never runs can’t pass as a result.');
       await until(s,()=>ranks.every(r=>r.calls>=2));logLine('calls > 0 on every rank ✓');
-      cmd.textContent='$ rsibox check';await s.wait(reduce?0:600);
+      cmd.textContent='$ rsipod check';await s.wait(reduce?0:600);
       await packet(s,'agent-box','check');await packet(s,'box-coord','check');
       await fromRanks(s,ranks.map(r=>'calls '+r.calls));
       logLine('output matches ✓');
@@ -1515,7 +1515,7 @@ const LC=(()=>{
   async function undo(s){
     say('Undo. Each rank replays its journal from newest to oldest and restores the exact original code. About 0.05 s, with no restart.');
     rail.forEach(li=>li.classList.remove('on'));rail[4].classList.add('on');
-    cmd.textContent='$ rsibox uninstall';setRes('');
+    cmd.textContent='$ rsipod uninstall';setRes('');
     await packet(s,'agent-box','uninstall');await packet(s,'box-coord','uninstall');
     await toRanks(s,'undo',{dur:800});
     for(let k=2;k>=0;k--){ranks.forEach(r=>{r.j.textContent=k;bump(r.j);});await s.wait(reduce?0:320);}
@@ -1527,7 +1527,7 @@ const LC=(()=>{
   async function crash(s){
     const r=ranks[2];
     rail.forEach(li=>li.classList.remove('on'));rail[5].classList.add('on');setRes('');
-    say('Crash. The worker on GPU 2 dies in the middle of a step. RSIBox notices at once, marks the sandbox poisoned and refuses every edit, so no result can come from a broken engine.');
+    say('Crash. The worker on GPU 2 dies in the middle of a step. RSIPod notices at once, marks the sandbox poisoned and refuses every edit, so no result can come from a broken engine.');
     r.el.classList.add('dead');r.badge.textContent='worker lost';r.badge.classList.remove('new');
     r.el.classList.remove('flash-bad');void r.el.offsetWidth;r.el.classList.add('flash-bad');
     await packet(s,'coord-r2','lost',{rev:true,cls:'bad'});
@@ -1535,7 +1535,7 @@ const LC=(()=>{
     await packet(s,'box-coord','poisoned',{rev:true,cls:'bad'});await packet(s,'agent-box','poisoned',{rev:true,cls:'bad'});
     setRes('poisoned: edits blocked','bad');
     await s.wait(reduce?0:1600);
-    say('Recover. A standby worker was parked next to GPU 2 with the weights already in GPU memory. RSIBox promotes it in 0.10–1.86 s, with no weight reload, then unblocks edits.');
+    say('Recover. A standby worker was parked next to GPU 2 with the weights already in GPU memory. RSIPod promotes it in 0.10–1.86 s, with no weight reload, then unblocks edits.');
     await packet(s,'coord-r2','promote',{dur:900});
     r.el.classList.remove('dead');r.badge.textContent='sampler v0';r.calls=0;r.w.textContent=0;
     r.el.classList.remove('flash');void r.el.offsetWidth;r.el.classList.add('flash');
@@ -1563,10 +1563,10 @@ const LC=(()=>{
   /* jump to the state right before step i, so any step can be replayed on its own */
   function snap(i){
     if(i>=3&&fault){fault=false;B.fault.setAttribute('aria-pressed','false');}
-    if(i>=1){cmd.textContent='$ rsibox install --file vllm.v1.worker.gpu.sample.sampler=/tmp/sampler.py';['parse edited module ✓','live code matches base ✓','no unsupported change ✓'].forEach(t=>logLine(t));}
+    if(i>=1){cmd.textContent='$ rsipod install --file vllm.v1.worker.gpu.sample.sampler=/tmp/sampler.py';['parse edited module ✓','live code matches base ✓','no unsupported change ✓'].forEach(t=>logLine(t));}
     if(i>=2){const v=ranks.map((r,k)=>fault&&k===2?'no':'yes');ranks.forEach((r,k)=>vote(r,v[k],v[k]));const y=v.filter(x=>x==='yes').length;logLine(`${y} of 4 ranks ready`,y<4?'bad':'');}
     if(i>=3){ranks.forEach(r=>{r.vote.className='rk-vote';r.v=1;r.badge.textContent='sampler v1';r.badge.classList.add('new');r.j.textContent=3;});committed=true;logLine('step gap: commit');}
-    if(i>=4){ranks.forEach(r=>{r.calls=2;r.w.textContent=2;});cmd.textContent='$ rsibox check';logLine('calls > 0 on every rank ✓');logLine('output matches ✓');setRes('proven: True','good');}
+    if(i>=4){ranks.forEach(r=>{r.calls=2;r.w.textContent=2;});cmd.textContent='$ rsipod check';logLine('calls > 0 on every rank ✓');logLine('output matches ✓');setRes('proven: True','good');}
     rail.forEach((li,k)=>li.classList.toggle('done',k<i));ph=Math.min(i,4);
   }
   async function jump(i){
@@ -1727,7 +1727,7 @@ sims['fits-in']={enter(s){placeOrbit();if(!reduce)s.raf(dt=>{if(!orbPause)orbA+=
 addEventListener('resize',placeOrbit);
 
 /* ================= slide 16: quick start ================= */
-const TERM=[['c','# 1. Start a warm vLLM engine'],['p','CUDA_VISIBLE_DEVICES=0 rsibox up --launcher local --lab vllm --real \\'],['x','    --state /tmp/rsibox-vllm --env RSIBOX_VLLM_MODEL=Qwen/Qwen3-8B'],['c',''],['c','# 2. Wait until warm, then edit in place'],['p','export RSIBOX=/tmp/rsibox-vllm/box.json'],['p','rsibox wait'],['p','rsibox source vllm.v1.worker.gpu.sample.sampler > /tmp/sampler.py'],['p','rsibox install --file vllm.v1.worker.gpu.sample.sampler=/tmp/sampler.py'],['p','rsibox check      # verify the edited path ran and output matches'],['p','rsibox uninstall  # 50 ms rollback to original code'],['p','rsibox down --state /tmp/rsibox-vllm']];
+const TERM=[['c','# 1. Start a warm vLLM engine'],['p','CUDA_VISIBLE_DEVICES=0 rsipod up --launcher local --lab vllm --real \\'],['x','    --state /tmp/rsipod-vllm --env RSIPOD_VLLM_MODEL=Qwen/Qwen3-8B'],['c',''],['c','# 2. Wait until warm, then edit in place'],['p','export RSIPOD=/tmp/rsipod-vllm/box.json'],['p','rsipod wait'],['p','rsipod source vllm.v1.worker.gpu.sample.sampler > /tmp/sampler.py'],['p','rsipod install --file vllm.v1.worker.gpu.sample.sampler=/tmp/sampler.py'],['p','rsipod check      # verify the edited path ran and output matches'],['p','rsipod uninstall  # 50 ms rollback to original code'],['p','rsipod down --state /tmp/rsipod-vllm']];
 /* render the full terminal immediately so developers never wait on slow typing */
 const termFull=()=>TERM.map(([k,t])=>{if(k==='c')return `<span class="c">${esc(t)}</span>`;const cm=t.indexOf('  #');
   return (k==='p'?'<span class="p">$ </span>':'')+esc(cm>0?t.slice(0,cm):t)+(cm>0?`<span class="c">${esc(t.slice(cm))}</span>`:'');}).join('\n')+'\n<span class="caret"></span>';

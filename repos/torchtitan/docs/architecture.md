@@ -3,7 +3,7 @@
 ## Scope & Process Tree
 
 `TorchTitanLab` hosts isolated worker subprocesses over per-rank `AF_UNIX` JSON channels
-(`rsibox.ipc.UnixJsonServer`). Today it supports:
+(`rsipod.ipc.UnixJsonServer`). Today it supports:
 
 - **Real GPU FSDP2 (`mode="fsdp2"`, `world_size >= 1`)**: Real CUDA PyTorch `nn.Module`
   (`TitanMLPNet`) sharded with `torch.distributed.fsdp.fully_shard` over an `nccl` process group
@@ -78,7 +78,7 @@ handler=None)`) around `StepGapTrainer.run_steps(...)`:
   (no `torch` dependency), validating 2-rank commit/rollback, witness counting on both ranks,
   stochastic RNG repeatability, and all fault/refusal paths.
 - **Real GPU FSDP2 (`TorchTitanLab`, 1× NVIDIA B200, `world_size=1`)**: **11/11** conformance
-  (`c0–c10`) via `rsibox conformance torchtitan --real -- --mode fsdp2`, exercising real CUDA
+  (`c0–c10`) via `rsipod conformance torchtitan --real -- --mode fsdp2`, exercising real CUDA
   tensors, `nccl` process group, `fully_shard` `DTensor` parameters, `AdamW`, bit-exact `S0`
   rollback (`max_abs_loss_diff == 0.0`), and clean `0 MiB` VRAM release on exit.
 - **Real Multi-GPU FSDP2 (`TorchTitanLab`, 2× NVIDIA B200, `world_size=2`, NCCL)**: **11/11**

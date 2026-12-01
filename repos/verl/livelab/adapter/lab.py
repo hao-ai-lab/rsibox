@@ -3,8 +3,8 @@ import os
 
 import ray_participants as RP
 from adapter import LIVELAB
-from rsibox import harness
-from rsibox.lab import BaseLab
+from rsipod import harness
+from rsipod.lab import BaseLab
 from kernel import coordinator as C, findings as F, locate as L
 
 
@@ -44,7 +44,7 @@ class VerlLab(BaseLab):
             gap=lambda job: job(),
             writer=self.writer,
             interface_version="1-draft",
-            engine={"name": self.name, "version": None, "commit": os.environ.get("RSIBOX_ENGINE_COMMIT")},
+            engine={"name": self.name, "version": None, "commit": os.environ.get("RSIPOD_ENGINE_COMMIT")},
             phase2_deadline_s=self.rpc_timeout,
         )
         self.coordinator = co

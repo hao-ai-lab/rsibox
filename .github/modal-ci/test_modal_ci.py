@@ -192,7 +192,7 @@ if {rec_expr} is not None:
             "opts": opts,
             "tar_members": tar_members,
             "has_gh_token": any(k in os.environ for k in ("GH_TOKEN", "GITHUB_TOKEN")),
-            "modal_gpu_env": os.environ.get("RSIBOX_MODAL_GPU", ""),
+            "modal_gpu_env": os.environ.get("RSIPOD_MODAL_GPU", ""),
         }}, fh)
 out_json = opts.get("--output-json")
 if {write_json!r} and out_json:
@@ -255,7 +255,7 @@ class Refusals(Lab):
     def test_fork_pr_refused_without_posting(self):
         """A PR from a fork repository is refused by check_pr before any status is posted."""
         modal_bin = self.fake_modal()
-        fake_pr = json.dumps({"head": {"repo": {"full_name": "other/rsibox"}, "sha": self.trusted, "ref": "patch"}})
+        fake_pr = json.dumps({"head": {"repo": {"full_name": "other/rsipod"}, "sha": self.trusted, "ref": "patch"}})
         orig_sh = runner.sh
 
         def fake_sh(argv, **kw):
@@ -713,7 +713,7 @@ class ModalAppStructure(unittest.TestCase):
         self.assertTrue({"run_core_gpu", "run_vllm_gpu", "main", "select_suites"} <= fn_names)
 
         app_mod = load_modal_app_with_stub()
-        self.assertEqual(app_mod.app.name, "rsibox-gpu-ci")
+        self.assertEqual(app_mod.app.name, "rsipod-gpu-ci")
         core_ops = app_mod.core_gpu_image.ops
         vllm_ops = app_mod.vllm_gpu_image.ops
         self.assertEqual(core_ops[0], ("debian_slim", "3.12"))
@@ -736,14 +736,14 @@ class ModalAppStructure(unittest.TestCase):
             steps = app_mod.build_core_steps(root, sys.executable, root / "res", HERE / "unittest_json.py")
             names = [s["name"] for s in steps]
             self.assertIn("core-kernel", names)
-            self.assertIn("core-rsibox", names)
+            self.assertIn("core-rsipod", names)
             self.assertIn("megatron-tools", names)
             self.assertIn("sglang-services", names)
             self.assertNotIn("vllm-services", names)
-            self.assertIn("core-rsibox", app_mod.CORE_SUITE_ORDER)
-            self.assertIn("core-rsibox", app_mod.ALL_SUITE_ORDER)
+            self.assertIn("core-rsipod", app_mod.CORE_SUITE_ORDER)
+            self.assertIn("core-rsipod", app_mod.ALL_SUITE_ORDER)
             cpu_names = [s["name"] for s in runner.cpu_suites(root, sys.executable, root / "res")]
-            self.assertIn("core-rsibox", cpu_names)
+            self.assertIn("core-rsipod", cpu_names)
             for s in steps:
                 pypath = s.get("env", {}).get("PYTHONPATH", "")
                 self.assertFalse("sglang" in pypath and "vllm" in pypath, s)
@@ -834,8 +834,8 @@ class ModalAppStructure(unittest.TestCase):
         app_module = load_modal_app_with_stub()
         self.assertEqual(len(app_module.CORE_SUITE_ORDER), len(set(app_module.CORE_SUITE_ORDER)))
         self.assertEqual(len(app_module.ALL_SUITE_ORDER), len(set(app_module.ALL_SUITE_ORDER)))
-        self.assertEqual(app_module.CORE_SUITE_ORDER.count("core-rsibox"), 1)
-        self.assertEqual(app_module.ALL_SUITE_ORDER.count("core-rsibox"), 1)
+        self.assertEqual(app_module.CORE_SUITE_ORDER.count("core-rsipod"), 1)
+        self.assertEqual(app_module.ALL_SUITE_ORDER.count("core-rsipod"), 1)
         self.assertEqual(
             set(app_module.CORE_SUITE_ORDER) | set(app_module.VLLM_SUITE_ORDER),
             set(app_module.ALL_SUITE_ORDER),
@@ -856,7 +856,7 @@ class ModalAppStructure(unittest.TestCase):
                 step["name"] for step in runner.cpu_suites(root, sys.executable, root / "res")
             ]
             self.assertEqual(len(cpu_step_names), len(set(cpu_step_names)))
-            self.assertEqual(cpu_step_names.count("core-rsibox"), 1)
+            self.assertEqual(cpu_step_names.count("core-rsipod"), 1)
 
 
 class CommentCommandParser(unittest.TestCase):
@@ -904,10 +904,10 @@ class CommentCommandParser(unittest.TestCase):
         self.assertEqual(parsed_unix.suites, "")
 
         parsed_crlf = parse_comment_cmd.parse_comment_command(
-            "/run-gpu-ci --suites core-kernel,core-rsibox\r\nTrailing prose with $(ignored); | &&"
+            "/run-gpu-ci --suites core-kernel,core-rsipod\r\nTrailing prose with $(ignored); | &&"
         )
         self.assertEqual(parsed_crlf.gpu, "L4")
-        self.assertEqual(parsed_crlf.suites, "core-kernel,core-rsibox")
+        self.assertEqual(parsed_crlf.suites, "core-kernel,core-rsipod")
 
     def test_unknown_and_malformed_suites_rejected(self):
         bad_comments = [
@@ -986,7 +986,7 @@ class CommentCommandParser(unittest.TestCase):
                 "EVENT_NAME": "workflow_dispatch",
                 "INPUT_PR": "206",
                 "INPUT_GPU": "",
-                "INPUT_SUITES": "core-rsibox",
+                "INPUT_SUITES": "core-rsipod",
                 "INPUT_VLLM_MODEL": "Qwen/Qwen3-0.6B",
             }
             with mock.patch.dict(os.environ, env_dispatch, clear=False):
@@ -994,7 +994,7 @@ class CommentCommandParser(unittest.TestCase):
             self.assertEqual(exit_code, 0)
             self.assertEqual(
                 dispatch_output.read_text(encoding="utf-8").splitlines(),
-                ["gpu=L4", "suites=core-rsibox", "vllm_model=Qwen/Qwen3-0.6B", "pr=206"],
+                ["gpu=L4", "suites=core-rsipod", "vllm_model=Qwen/Qwen3-0.6B", "pr=206"],
             )
 
             bad_dispatch = {

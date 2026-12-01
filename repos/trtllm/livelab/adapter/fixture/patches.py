@@ -4,7 +4,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-from rsibox import harness
+from rsipod import harness
 
 SAMPLER_MODULE = "tensorrt_llm._torch.pyexecutor.sampler"
 PY_EXECUTOR_MODULE = "tensorrt_llm._torch.pyexecutor.py_executor"

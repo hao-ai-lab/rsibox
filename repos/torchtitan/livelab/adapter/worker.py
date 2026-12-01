@@ -1,4 +1,4 @@
-"""Step-gap worker subprocess for TorchTitan / FSDP2 RSIBox live labs."""
+"""Step-gap worker subprocess for TorchTitan / FSDP2 RSIPod live labs."""
 from __future__ import annotations
 
 import contextlib
@@ -9,13 +9,13 @@ from typing import Any
 
 from adapter import model_ops, optim_ops
 from kernel import coordinator, findings
-from rsibox import harness, ipc, proc
-from rsibox.lab import ENDPOINT_METHODS
+from rsipod import harness, ipc, proc
+from rsipod.lab import ENDPOINT_METHODS
 
 PARTICIPANT_METHODS = frozenset(ENDPOINT_METHODS)
 WORLD_SIZE_ERR = "world_size must be an integer >= 1"
 FSDP2_SINGLE_RANK_ERR = WORLD_SIZE_ERR
-CHECKPOINT_FORMAT = "rsibox-torchtitan-ckpt-v1"
+CHECKPOINT_FORMAT = "rsipod-torchtitan-ckpt-v1"
 
 
 def _validate_rng_py(raw_rng: Any) -> tuple[int, tuple[int, ...], float | None]:

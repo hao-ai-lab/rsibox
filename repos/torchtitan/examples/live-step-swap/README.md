@@ -8,7 +8,7 @@ fresh-subprocess parity, and bit-exact `S0` rollback.
 ## 1. Run CPU 2-Rank Conformance (`ToyTorchTitanLab`, No GPU Required)
 
 ```bash
-PYTHONPATH=core/livelab python3 -m rsibox conformance torchtitan
+PYTHONPATH=core/livelab python3 -m rsipod conformance torchtitan
 ```
 
 Observed output (2026-11-24 CPU run, 2 worker ranks):
@@ -32,7 +32,7 @@ c10_not_proven        pass  0.117  proven False, findings ['zero_witness', 'zero
 ## 2. Run Real GPU FSDP2 Conformance (`TorchTitanLab` on 1× NVIDIA B200)
 
 ```bash
-PYTHONPATH=core/livelab python3 -m rsibox conformance torchtitan --real -- \
+PYTHONPATH=core/livelab python3 -m rsipod conformance torchtitan --real -- \
   --mode fsdp2 --world-size 1 --hidden 256 --ffn 512 --layers 4 --steps 3 --check-timeout 15.0
 ```
 

@@ -1,6 +1,6 @@
 # Standalone Kernel Engine (`kernel` Triton `@triton.jit` + CUDA `.cu`)
 
-RSIBox live-lab adapter for KernelBench-style single Triton `@triton.jit` and CUDA `.cu` operators without booting an LLM serving or training framework, featuring sub-50ms Triton JIT rebuilds (`core/livelab/kernel/jit.py`), persistent-context `.cu` incremental `nvcc` + `ctypes.CDLL` reload, deterministic `S0` multi-shape reference parity, and optional `KernelService` (`critical_region`) composition.
+RSIPod live-lab adapter for KernelBench-style single Triton `@triton.jit` and CUDA `.cu` operators without booting an LLM serving or training framework, featuring sub-50ms Triton JIT rebuilds (`core/livelab/kernel/jit.py`), persistent-context `.cu` incremental `nvcc` + `ctypes.CDLL` reload, deterministic `S0` multi-shape reference parity, and optional `KernelService` (`critical_region`) composition.
 
 | Path | Holds |
 |---|---|

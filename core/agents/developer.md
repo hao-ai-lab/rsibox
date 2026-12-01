@@ -60,7 +60,7 @@ The orchestrator's brief names these. Ask for whichever is missing; do not guess
    present, else `cost_s`).
 5. **Decide.** Keep (`reset()`) or revert (`uninstall()`).
 6. **Promote** promising edits to the full evaluation F(x), asynchronously, or confirm single-shape
-   fresh-process parity via `rsibox fresh-check` / `Client.fresh_check()`.
+   fresh-process parity via `rsipod fresh-check` / `Client.fresh_check()`.
 7. When the cost hook alarms (slow check, fallback restart) or you enter an uncovered module,
    call `toolsmith_online` instead of writing an ad-hoc script.
 
@@ -101,7 +101,7 @@ A keep inside one long-running lab says the edit is worth confirming. Before a g
 ## Calling `toolsmith_online`
 
 When an orchestrator + toolsmith peer is attached, send a request it can act on without your
-context (standalone `rsibox` sandbox runs have no `toolsmith_online` RPC verb on the box; in
+context (standalone `rsipod` sandbox runs have no `toolsmith_online` RPC verb on the box; in
 standalone sessions, record the symptom and blocker in your report instead):
 
 - the symptom: slow check, refused install, fallback restart, zero witness, or uncovered module;

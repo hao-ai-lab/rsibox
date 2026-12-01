@@ -166,16 +166,16 @@ class FormalGatesTest(unittest.TestCase):
             self.assertEqual(data["states"][1]["values"]["closed"], True)
 
     def _write_lean_fixture(self, root: Path, *, inv_body: str, lakefile: str | None = None, verify: str | None = None) -> None:
-        (root / "RsiboxFormal").mkdir(parents=True, exist_ok=True)
+        (root / "RsipodFormal").mkdir(parents=True, exist_ok=True)
         (root / "lean-toolchain").write_text("leanprover/lean4:v4.16.0\n", encoding="utf-8")
         (root / "lakefile.toml").write_text(
-            lakefile or 'name = "rsibox_formal"\nversion = "0.1.0"\ndefaultTargets = ["RsiboxFormal"]\n[[lean_lib]]\nname = "RsiboxFormal"\n',
+            lakefile or 'name = "rsipod_formal"\nversion = "0.1.0"\ndefaultTargets = ["RsipodFormal"]\n[[lean_lib]]\nname = "RsipodFormal"\n',
             encoding="utf-8",
         )
-        (root / "RsiboxFormal.lean").write_text("import RsiboxFormal.Invariants\n", encoding="utf-8")
-        (root / "RsiboxFormal" / "Invariants.lean").write_text(inv_body, encoding="utf-8")
+        (root / "RsipodFormal.lean").write_text("import RsipodFormal.Invariants\n", encoding="utf-8")
+        (root / "RsipodFormal" / "Invariants.lean").write_text(inv_body, encoding="utf-8")
         (root / "VerifyAxioms.lean").write_text(
-            verify if verify is not None else "import RsiboxFormal\n#print axioms RsiboxFormal.ok\n",
+            verify if verify is not None else "import RsipodFormal\n#print axioms RsipodFormal.ok\n",
             encoding="utf-8",
         )
 
@@ -184,7 +184,7 @@ class FormalGatesTest(unittest.TestCase):
             root = Path(tmp)
             body = (
                 "import Init.Data.Nat.Basic\n"
-                "namespace RsiboxFormal\n"
+                "namespace RsipodFormal\n"
                 "def q : Char := '\"'\n"
                 "def esc : String := \"\\\"-- theorem fake\"\n"
                 "def interp : String := s!\"x = { 1 + 1 } /- ignored\"\n"
@@ -195,7 +195,7 @@ class FormalGatesTest(unittest.TestCase):
                 "/- outer /- inner sorry axiom Lean.ofReduceBool -/ still commented sorry -/\n"
                 "def q2 : Char := '\"' -- sorry in comment after char quote\n"
                 "@[simp] theorem ok : True := trivial\n"
-                "end RsiboxFormal\n"
+                "end RsipodFormal\n"
             )
             self._write_lean_fixture(root, inv_body=body)
             buf = io.StringIO()
@@ -244,13 +244,13 @@ class FormalGatesTest(unittest.TestCase):
             ("unparsed theorem declaration", "theorem okα : True := trivial\n"),
             ("forbidden namespace", "namespace Evil\ntheorem ok : True := trivial\nend Evil\n"),
             ("forbidden namespace", "namespace«Evil»\ntheorem ok : True := trivial\nend«Evil»\n"),
-            ("forbidden namespace", "namespace RsiboxFormal\ntheorem ok : True := trivial\nend RsiboxFormal\n"),
+            ("forbidden namespace", "namespace RsipodFormal\ntheorem ok : True := trivial\nend RsipodFormal\n"),
             ("duplicate theorem name", "theorem ok : True := trivial\ntheorem ok : True := trivial\n"),
         ]
         for label, snippet in cheats:
             with tempfile.TemporaryDirectory() as tmp:
                 root = Path(tmp)
-                self._write_lean_fixture(root, inv_body=f"namespace RsiboxFormal\n{snippet}end RsiboxFormal\n")
+                self._write_lean_fixture(root, inv_body=f"namespace RsipodFormal\n{snippet}end RsipodFormal\n")
                 errs = check_lean_axioms.check_lean_axioms(root)
                 self.assertTrue(any(label in e for e in errs), (label, errs))
                 with contextlib.redirect_stderr(io.StringIO()):
@@ -263,18 +263,18 @@ class FormalGatesTest(unittest.TestCase):
                 root,
                 inv_body=(
                     "theorem pre_ns : True := trivial\n"
-                    "namespace RsiboxFormal\n"
+                    "namespace RsipodFormal\n"
                     "open Classical in theorem hidden3 : True := trivial\n"
                     "@[simp] theorem hidden : True := trivial\n"
-                    "end RsiboxFormal\n"
+                    "end RsipodFormal\n"
                     "theorem post_end : True := trivial\n"
                 ),
-                lakefile='name = "bad"\ndefaultTargets = ["RsiboxFormal"]\nsrcDir = ".lake/cheat"\n[["require"]]\nname = "batteries"\n',
-                verify="import RsiboxFormal\n#print axioms RsiboxFormal.ok\n",
+                lakefile='name = "bad"\ndefaultTargets = ["RsipodFormal"]\nsrcDir = ".lake/cheat"\n[["require"]]\nname = "batteries"\n',
+                verify="import RsipodFormal\n#print axioms RsipodFormal.ok\n",
             )
             (root / "lean-toolchain").write_text("custom/lean4:v1.0.0\n", encoding="utf-8")
-            (root / "RsiboxFormal" / "Orphan.lean").write_text(
-                "namespace RsiboxFormal\ntheorem orphan : True := trivial\nend RsiboxFormal\n", encoding="utf-8"
+            (root / "RsipodFormal" / "Orphan.lean").write_text(
+                "namespace RsipodFormal\ntheorem orphan : True := trivial\nend RsipodFormal\n", encoding="utf-8"
             )
             (root / "lake-manifest.json").write_text('["not-a-dict"]\n', encoding="utf-8")
             errs = check_lean_axioms.check_lean_axioms(root)
@@ -283,10 +283,10 @@ class FormalGatesTest(unittest.TestCase):
                 "external require",
                 "forbidden srcDir override",
                 "forbidden manifest structure",
-                "outside RsiboxFormal namespace",
-                "not imported from RsiboxFormal",
-                "RsiboxFormal.hidden3",
-                "RsiboxFormal.hidden",
+                "outside RsipodFormal namespace",
+                "not imported from RsipodFormal",
+                "RsipodFormal.hidden3",
+                "RsipodFormal.hidden",
             ):
                 self.assertTrue(any(needle in e for e in errs), (needle, errs))
 
@@ -295,29 +295,29 @@ class FormalGatesTest(unittest.TestCase):
             root = Path(tmp)
             self._write_lean_fixture(
                 root,
-                inv_body="namespace RsiboxFormal\ntheorem ok : True := trivial\nend RsiboxFormal\n",
-                verify="import RsiboxFormal\nnamespace Fake\ntheorem ok : True := trivial\n#print axioms RsiboxFormal.ok'\n",
+                inv_body="namespace RsipodFormal\ntheorem ok : True := trivial\nend RsipodFormal\n",
+                verify="import RsipodFormal\nnamespace Fake\ntheorem ok : True := trivial\n#print axioms RsipodFormal.ok'\n",
             )
             errs = check_lean_axioms.check_lean_axioms(root)
             self.assertTrue(any("disallowed line" in e for e in errs), errs)
-            self.assertTrue(any("missing '#print axioms RsiboxFormal.ok'" in e for e in errs), errs)
+            self.assertTrue(any("missing '#print axioms RsipodFormal.ok'" in e for e in errs), errs)
 
-        # `namespace RsiboxFormal!` must not match `namespace RsiboxFormal`.
+        # `namespace RsipodFormal!` must not match `namespace RsipodFormal`.
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             self._write_lean_fixture(
                 root,
-                inv_body="namespace RsiboxFormal!\ntheorem ok : True := trivial\nend RsiboxFormal!\n",
+                inv_body="namespace RsipodFormal!\ntheorem ok : True := trivial\nend RsipodFormal!\n",
             )
             errs = check_lean_axioms.check_lean_axioms(root)
-            self.assertTrue(any("outside RsiboxFormal namespace" in e for e in errs), errs)
+            self.assertTrue(any("outside RsipodFormal namespace" in e for e in errs), errs)
 
-        # `end RsiboxFormal!` must not backtrack to bare `end`.
+        # `end RsipodFormal!` must not backtrack to bare `end`.
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             self._write_lean_fixture(
                 root,
-                inv_body="namespace RsiboxFormal\ntheorem ok : True := trivial\nend RsiboxFormal!\n",
+                inv_body="namespace RsipodFormal\ntheorem ok : True := trivial\nend RsipodFormal!\n",
             )
             errs = check_lean_axioms.check_lean_axioms(root)
             self.assertTrue(any("mismatched 'end' scope" in e for e in errs), errs)
@@ -327,12 +327,12 @@ class FormalGatesTest(unittest.TestCase):
             root = Path(tmp)
             self._write_lean_fixture(
                 root,
-                inv_body="namespace RsiboxFormal\ntheorem t1 : True := trivial\ntheorem t2 : True := trivial\nend RsiboxFormal\n",
-                verify="import RsiboxFormal\n#print axioms RsiboxFormal.t1\n#print axioms RsiboxFormal.t2\n",
+                inv_body="namespace RsipodFormal\ntheorem t1 : True := trivial\ntheorem t2 : True := trivial\nend RsipodFormal\n",
+                verify="import RsipodFormal\n#print axioms RsipodFormal.t1\n#print axioms RsipodFormal.t2\n",
             )
             good_out = (
-                "'RsiboxFormal.t1' does not depend on any axioms\n"
-                "'RsiboxFormal.t2' depends on axioms: [propext, Quot.sound]\n"
+                "'RsipodFormal.t1' does not depend on any axioms\n"
+                "'RsipodFormal.t2' depends on axioms: [propext, Quot.sound]\n"
             )
             self.assertEqual(check_lean_axioms.verify_axioms_output(good_out, root), [])
             out_file = root / "axioms.out"
@@ -343,12 +343,12 @@ class FormalGatesTest(unittest.TestCase):
                 )
 
             bad_outputs = [
-                ("Classical.choice", "'RsiboxFormal.t1' depends on axioms: [propext, Classical.choice]\n'RsiboxFormal.t2' does not depend on any axioms\n"),
-                ("sorryAx", "'RsiboxFormal.t1' depends on axioms: [sorryAx]\n'RsiboxFormal.t2' does not depend on any axioms\n"),
-                ("myAxiom", "'RsiboxFormal.t1' depends on axioms: [myAxiom]\n'RsiboxFormal.t2' does not depend on any axioms\n"),
-                ("missing '#print axioms' output", "'RsiboxFormal.t1' does not depend on any axioms\n"),
-                ("Lean diagnostic", "VerifyAxioms.lean:1:0: warning: declaration uses 'sorry'\n'RsiboxFormal.t1' does not depend on any axioms\n'RsiboxFormal.t2' does not depend on any axioms\n"),
-                ("unexpected VerifyAxioms output", "unexpected random output line\n'RsiboxFormal.t1' does not depend on any axioms\n'RsiboxFormal.t2' does not depend on any axioms\n"),
+                ("Classical.choice", "'RsipodFormal.t1' depends on axioms: [propext, Classical.choice]\n'RsipodFormal.t2' does not depend on any axioms\n"),
+                ("sorryAx", "'RsipodFormal.t1' depends on axioms: [sorryAx]\n'RsipodFormal.t2' does not depend on any axioms\n"),
+                ("myAxiom", "'RsipodFormal.t1' depends on axioms: [myAxiom]\n'RsipodFormal.t2' does not depend on any axioms\n"),
+                ("missing '#print axioms' output", "'RsipodFormal.t1' does not depend on any axioms\n"),
+                ("Lean diagnostic", "VerifyAxioms.lean:1:0: warning: declaration uses 'sorry'\n'RsipodFormal.t1' does not depend on any axioms\n'RsipodFormal.t2' does not depend on any axioms\n"),
+                ("unexpected VerifyAxioms output", "unexpected random output line\n'RsipodFormal.t1' does not depend on any axioms\n'RsipodFormal.t2' does not depend on any axioms\n"),
             ]
             for expected_substr, payload in bad_outputs:
                 errs = check_lean_axioms.verify_axioms_output(payload, root)

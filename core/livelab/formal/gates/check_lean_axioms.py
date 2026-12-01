@@ -45,12 +45,12 @@ SCOPE_RE = re.compile(
     r"|theorem(?:\s+(?=[A-Za-z_])|\s*(?=«))(«[^»]+»|[A-Za-z_][A-Za-z0-9_'.]*)"
     r")(?=$|\s|[:(\[{])"
 )
-VERIFY_IMPORT_LINE_RE = re.compile(r"^import\s+RsiboxFormal$")
-VERIFY_PRINT_LINE_RE = re.compile(r"^#print\s+axioms\s+RsiboxFormal\.[A-Za-z_][A-Za-z0-9_']*$")
+VERIFY_IMPORT_LINE_RE = re.compile(r"^import\s+RsipodFormal$")
+VERIFY_PRINT_LINE_RE = re.compile(r"^#print\s+axioms\s+RsipodFormal\.[A-Za-z_][A-Za-z0-9_']*$")
 MATHLIB_RE = re.compile(r"\bmathlib\b", re.IGNORECASE)
 DIAGNOSTIC_RE = re.compile(r"(?im)(?:^|[\s:])(?:error|warning):")
-NO_AXIOMS_RE = re.compile(r"^'RsiboxFormal\.([A-Za-z_][A-Za-z0-9_']*)'\s+does not depend on any axioms$")
-DEPS_AXIOMS_RE = re.compile(r"^'RsiboxFormal\.([A-Za-z_][A-Za-z0-9_']*)'\s+depends on axioms:\s*\[([^\]]*)\]$")
+NO_AXIOMS_RE = re.compile(r"^'RsipodFormal\.([A-Za-z_][A-Za-z0-9_']*)'\s+does not depend on any axioms$")
+DEPS_AXIOMS_RE = re.compile(r"^'RsipodFormal\.([A-Za-z_][A-Za-z0-9_']*)'\s+depends on axioms:\s*\[([^\]]*)\]$")
 
 
 def _lex_lean(text: str) -> tuple[str, list[str]]:
@@ -153,7 +153,7 @@ def _iter_lean_files(root: Path) -> list[Path]:
 
 
 def _is_allowed_import(module: str) -> bool:
-    return module in ("Init", "RsiboxFormal") or module.startswith(("Init.", "RsiboxFormal."))
+    return module in ("Init", "RsipodFormal") or module.startswith(("Init.", "RsipodFormal."))
 
 
 def _has_bad_srcdir(obj: object) -> bool:
@@ -183,13 +183,13 @@ def _collect_theorems(root: Path) -> tuple[list[str], dict[Path, str], list[str]
         for m in SCOPE_RE.finditer(cleaned):
             ns, end_ns, thm = m.group(1), m.group(2), m.group(3)
             if ns is not None:
-                if ns_stack or ns != "RsiboxFormal":
+                if ns_stack or ns != "RsipodFormal":
                     errors.append(f"{path}: forbidden namespace '{ns}'")
                 ns_stack.append(ns)
             elif thm is not None:
                 thm_parsed += 1
-                if ns_stack != ["RsiboxFormal"]:
-                    errors.append(f"{path}: theorem '{thm}' outside RsiboxFormal namespace")
+                if ns_stack != ["RsipodFormal"]:
+                    errors.append(f"{path}: theorem '{thm}' outside RsipodFormal namespace")
                 if thm.startswith("«") or "." in thm:
                     errors.append(f"{path}: invalid theorem name '{thm}'")
                 elif thm in theorems:
@@ -207,7 +207,7 @@ def _collect_theorems(root: Path) -> tuple[list[str], dict[Path, str], list[str]
         if thm_parsed != kw_count:
             errors.append(f"{path}: unparsed theorem declaration ({thm_parsed}/{kw_count})")
     reachable: set[str] = set()
-    queue = ["RsiboxFormal"] if "RsiboxFormal" in imports_map else []
+    queue = ["RsipodFormal"] if "RsipodFormal" in imports_map else []
     while queue:
         cur = queue.pop()
         if cur not in reachable:
@@ -215,7 +215,7 @@ def _collect_theorems(root: Path) -> tuple[list[str], dict[Path, str], list[str]
             queue.extend(m for m in imports_map.get(cur, ()) if m in imports_map and m not in reachable)
     for mod in sorted(imports_map):
         if mod not in reachable:
-            errors.append(f"{root}: module '{mod}' is not imported from RsiboxFormal")
+            errors.append(f"{root}: module '{mod}' is not imported from RsipodFormal")
     return theorems, stripped, errors
 
 
@@ -249,8 +249,8 @@ def check_lean_axioms(root: Path) -> list[str]:
                 if _has_bad_srcdir(cfg):
                     errors.append(f"{cfg_path}: forbidden srcDir override")
                 targets = cfg.get("defaultTargets")
-                if not isinstance(targets, list) or "RsiboxFormal" not in targets:
-                    errors.append(f"{cfg_path}: defaultTargets must include RsiboxFormal")
+                if not isinstance(targets, list) or "RsipodFormal" not in targets:
+                    errors.append(f"{cfg_path}: defaultTargets must include RsipodFormal")
         elif cfg_name == "lakefile.lean" and re.search(r"\brequire\b", cfg_text, re.IGNORECASE):
             errors.append(f"{cfg_path}: forbidden external require dependency")
         elif cfg_name == "lake-manifest.json":
@@ -289,11 +289,11 @@ def check_lean_axioms(root: Path) -> list[str]:
             elif not VERIFY_PRINT_LINE_RE.match(line):
                 errors.append(f"{verify_path}:{lineno}: disallowed line '{line}'")
         if not has_import:
-            errors.append(f"{verify_path}: must import RsiboxFormal")
+            errors.append(f"{verify_path}: must import RsipodFormal")
         for thm in theorems:
-            pat = rf"(?m)^\s*#print\s+axioms\s+RsiboxFormal\.{re.escape(thm)}(?![A-Za-z0-9_'])"
+            pat = rf"(?m)^\s*#print\s+axioms\s+RsipodFormal\.{re.escape(thm)}(?![A-Za-z0-9_'])"
             if not re.search(pat, verify_cleaned):
-                errors.append(f"{verify_path}: missing '#print axioms RsiboxFormal.{thm}'")
+                errors.append(f"{verify_path}: missing '#print axioms RsipodFormal.{thm}'")
     return errors
 
 
@@ -315,17 +315,17 @@ def verify_axioms_output(output_text: str, root: Path) -> list[str]:
             seen.add(thm)
             axioms = [a.strip() for a in m_deps.group(2).split(",") if a.strip()]
             if not axioms:
-                errors.append(f"line {lineno}: empty axiom bracket for 'RsiboxFormal.{thm}'")
+                errors.append(f"line {lineno}: empty axiom bracket for 'RsipodFormal.{thm}'")
             for ax in axioms:
                 if ax not in ALLOWED_AXIOMS:
-                    errors.append(f"line {lineno}: disallowed axiom '{ax}' for 'RsiboxFormal.{thm}'")
+                    errors.append(f"line {lineno}: disallowed axiom '{ax}' for 'RsipodFormal.{thm}'")
         else:
             errors.append(f"line {lineno}: unexpected VerifyAxioms output '{line}'")
     if not seen:
-        errors.append("no '#print axioms RsiboxFormal.<thm>' output lines found")
+        errors.append("no '#print axioms RsipodFormal.<thm>' output lines found")
     for thm in theorems:
         if thm not in seen:
-            errors.append(f"missing '#print axioms' output for 'RsiboxFormal.{thm}'")
+            errors.append(f"missing '#print axioms' output for 'RsipodFormal.{thm}'")
     return errors
 
 

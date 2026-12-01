@@ -1,4 +1,4 @@
-"""CPU golden unit tests for the NVIDIA TensorRT-LLM (PyTorch backend) RSIBox adapter."""
+"""CPU golden unit tests for the NVIDIA TensorRT-LLM (PyTorch backend) RSIPod adapter."""
 from __future__ import annotations
 
 import json
@@ -24,8 +24,8 @@ from adapter.lab import (
 )
 from adapter.snapshot_hooks import TrtllmQuiesceHooks
 from adapter.toy_lab import ToyTrtllmLab
-from rsibox import proc
-from rsibox.warm import DynamoK8sSnapshotDriver, QuiesceReceipt, SENTINEL_READY, SENTINEL_RESTORE_COMPLETE
+from rsipod import proc
+from rsipod.warm import DynamoK8sSnapshotDriver, QuiesceReceipt, SENTINEL_READY, SENTINEL_RESTORE_COMPLETE
 
 
 class LazyImportAndConfigTest(unittest.TestCase):
@@ -70,11 +70,11 @@ class LazyImportAndConfigTest(unittest.TestCase):
         self.assertEqual(
             translated,
             {
-                "RSIBOX_TRTLLM_MODEL": "Qwen/Qwen3-0.6B",
-                "RSIBOX_TRTLLM_MEM_FRACTION": "0.2",
-                "RSIBOX_TRTLLM_CHECK_TIMEOUT": "45.0",
-                "RSIBOX_TRTLLM_RPC_TIMEOUT": "15.0",
-                "RSIBOX_TRTLLM_QUIESCE_TIMEOUT": "90.0",
+                "RSIPOD_TRTLLM_MODEL": "Qwen/Qwen3-0.6B",
+                "RSIPOD_TRTLLM_MEM_FRACTION": "0.2",
+                "RSIPOD_TRTLLM_CHECK_TIMEOUT": "45.0",
+                "RSIPOD_TRTLLM_RPC_TIMEOUT": "15.0",
+                "RSIPOD_TRTLLM_QUIESCE_TIMEOUT": "90.0",
             },
         )
         with self.assertRaises(SystemExit) as help_exit:
@@ -95,7 +95,7 @@ class LazyImportAndConfigTest(unittest.TestCase):
         tp2 = TrtllmLab(model="dummy", tensor_parallel_size=2, auto_spawn=False)
         self.assertEqual(tp2.rank_count, 2)
         self.assertTrue(tp2._use_mpi_mode())
-        self.assertEqual(TrtllmLab.launch_environment(["--tp", "2"]), {"RSIBOX_TRTLLM_TP": "2"})
+        self.assertEqual(TrtllmLab.launch_environment(["--tp", "2"]), {"RSIPOD_TRTLLM_TP": "2"})
         for parallel_key in ("tensor_parallel_size", "pipeline_parallel_size", "context_parallel_size"):
             with self.assertRaises(ValueError):
                 TrtllmLab(model="dummy", extra_kwargs={parallel_key: 2}, auto_spawn=False)
@@ -107,10 +107,10 @@ class LazyImportAndConfigTest(unittest.TestCase):
         with mock.patch.dict(
             os.environ,
             {
-                "RSIBOX_TRTLLM_MEM_FRACTION": "0.5",
-                "RSIBOX_TRTLLM_CHECK_TIMEOUT": "99",
-                "RSIBOX_TRTLLM_RPC_TIMEOUT": "88",
-                "RSIBOX_TRTLLM_QUIESCE_TIMEOUT": "77",
+                "RSIPOD_TRTLLM_MEM_FRACTION": "0.5",
+                "RSIPOD_TRTLLM_CHECK_TIMEOUT": "99",
+                "RSIPOD_TRTLLM_RPC_TIMEOUT": "88",
+                "RSIPOD_TRTLLM_QUIESCE_TIMEOUT": "77",
             },
             clear=False,
         ):
@@ -267,7 +267,7 @@ class TrtllmQuiesceHooksTest(unittest.TestCase):
         hooks = self.lab.quiesce_hooks()
         self.assertIsInstance(hooks, TrtllmQuiesceHooks)
 
-        with tempfile.TemporaryDirectory(prefix="rsibox-trtllm-snap-") as control_dir:
+        with tempfile.TemporaryDirectory(prefix="rsipod-trtllm-snap-") as control_dir:
             control_path = Path(control_dir)
             driver = DynamoK8sSnapshotDriver(
                 engine_name="trtllm",
@@ -355,7 +355,7 @@ class TrtllmQuiesceHooksTest(unittest.TestCase):
                 else original_rank1_call(method, payload, timeout)
             ),
         ):
-            with tempfile.TemporaryDirectory(prefix="rsibox-trtllm-snap-fail-") as control_dir:
+            with tempfile.TemporaryDirectory(prefix="rsipod-trtllm-snap-fail-") as control_dir:
                 driver = DynamoK8sSnapshotDriver(
                     engine_name="trtllm", control_dir=control_dir, wait_timeout_s=1.0, poll_s=0.02
                 )
@@ -441,7 +441,7 @@ class TrtllmQuiesceHooksTest(unittest.TestCase):
         import signal
         import threading
         import time
-        from rsibox import ipc
+        from rsipod import ipc
 
         lab = ToyTrtllmLab(ranks=1, transport="file", rpc_timeout=60.0, check_timeout=60.0)
         try:
@@ -567,13 +567,13 @@ class TrtllmRecaptureAndMpiTest(unittest.TestCase):
 
     def test_mpi_hook_stays_lazy_without_gpu_imports(self) -> None:
         import adapter.mpi_hook as mh
-        self.assertIn("RSIBOX_TRTLLM_MPI_SOCK_DIR", mh.SITECUSTOMIZE_SOURCE)
+        self.assertIn("RSIPOD_TRTLLM_MPI_SOCK_DIR", mh.SITECUSTOMIZE_SOURCE)
         self.assertNotIn("tensorrt_llm", sys.modules)
 
     def test_worker_handle_close_sweeps_dead_leader_pg_and_is_idempotent(self) -> None:
         """`_WorkerHandle.close()` must still call `proc.stop_tree(..., include_pg=True)` and
         kill live process-group children when the leader already exited, and repeat calls are no-ops."""
-        work_dir = tempfile.mkdtemp(prefix="rsibox-trtllm-close-test-")
+        work_dir = tempfile.mkdtemp(prefix="rsipod-trtllm-close-test-")
         endpoint = os.path.join(work_dir, "driver.sock")
         Path(endpoint).touch()
         leader_script = (
@@ -637,7 +637,7 @@ class TrtllmRecaptureAndMpiTest(unittest.TestCase):
     def test_worker_handle_close_sweeps_captured_subsession_pgids_after_leader_exit(self) -> None:
         """Simulate OpenMPI (`orted --set-sid`): a child in its own session/pgid survives
         leader `os._exit(1)` and is still swept by `_WorkerHandle.close()` via captured PGIDs."""
-        work_dir = tempfile.mkdtemp(prefix="rsibox-trtllm-mpi-pg-test-")
+        work_dir = tempfile.mkdtemp(prefix="rsipod-trtllm-mpi-pg-test-")
         endpoint = os.path.join(work_dir, "driver.sock")
         Path(endpoint).touch()
         leader_script = (
@@ -739,7 +739,7 @@ class TrtllmRecaptureAndMpiTest(unittest.TestCase):
         self.addCleanup(lambda: proc.kill_tree(sub_pid, signal.SIGKILL, include_pg=True))
         self.addCleanup(lambda: proc.kill_tree(leader.pid, signal.SIGKILL, include_pg=True))
 
-        work_dir = tempfile.mkdtemp(prefix="rsibox-trtllm-wait-test-")
+        work_dir = tempfile.mkdtemp(prefix="rsipod-trtllm-wait-test-")
         endpoint = os.path.join(work_dir, "driver.sock")
         handle = _WorkerHandle.__new__(_WorkerHandle)
         handle.name = "driver"

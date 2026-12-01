@@ -29,8 +29,8 @@ from typing import Any
 
 import ray_participants as RP
 from kernel import coordinator, findings, locate
-from rsibox import harness, ipc
-from rsibox.lab import ENDPOINT_METHODS
+from rsipod import harness, ipc
+from rsipod.lab import ENDPOINT_METHODS
 
 PARTICIPANT_METHODS = frozenset(ENDPOINT_METHODS)
 REQUIRED_REAL_DEPS = ("ray", "torch", "nemo_rl", "sglang")
@@ -63,7 +63,7 @@ def require_nemo_rl_deps() -> None:
         raise RuntimeError(
             f"NemoRlLab real mode missing required runtime dependencies: {joined}. "
             "Install NVIDIA NeMo-RL (nemo_rl), Ray, PyTorch, and SGLang in the active Python "
-            "environment, or run CPU conformance via ToyNemoRlLab (`rsibox conformance nemo-rl`)."
+            "environment, or run CPU conformance via ToyNemoRlLab (`rsipod conformance nemo-rl`)."
         )
 
 
@@ -645,7 +645,7 @@ def snapshot_automodel_s0(actor: Any) -> dict[str, Any]:
         "cuda_rng": torch.cuda.get_rng_state() if torch.cuda.is_available() else None,
         "step_counter": int(getattr(actor, "step_counter", 0)),
     }
-    actor._rsibox_s0_snapshot = snap
+    actor._rsipod_s0_snapshot = snap
     return {"ok": True, "num_tensors": len(params)}
 
 
@@ -653,7 +653,7 @@ def restore_automodel_s0(actor: Any) -> dict[str, Any]:
     """Restore post-init `S0` FSDP2 parameters, optimizer state, step counter, and RNG."""
     import torch
 
-    snap = getattr(actor, "_rsibox_s0_snapshot", None)
+    snap = getattr(actor, "_rsipod_s0_snapshot", None)
     if snap is None:
         raise RuntimeError("AutoModel S0 snapshot missing; call snapshot_automodel_s0 first")
     model = getattr(actor, "model", None) or getattr(actor, "policy", None)

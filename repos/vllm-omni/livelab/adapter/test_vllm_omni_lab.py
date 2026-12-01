@@ -7,13 +7,13 @@ import adapter  # noqa: F401 - puts core/livelab on sys.path
 from adapter.lab import VllmOmniLab
 from adapter.toy_lab import ToyVllmOmniLab
 from conformance import cases
-from rsibox import harness
+from rsipod import harness
 
 
 def _cuda_omni_ready() -> bool:
     if os.environ.get("CUDA_VISIBLE_DEVICES", "unset") == "":
         return False
-    model = os.environ.get("RSIBOX_VLLM_OMNI_MODEL", "").strip()
+    model = os.environ.get("RSIPOD_VLLM_OMNI_MODEL", "").strip()
     if not model or not os.path.isdir(model):
         return False
     try:
@@ -119,7 +119,7 @@ class VllmOmniGoldenTests(unittest.TestCase):
         self.assertEqual(bad["codes"], ["patch_invalid"])
 
     def test_refuses_constructor_edit_ro_lease_and_restores_linecache_on_refusal(self) -> None:
-        from rsibox.services import MemoryPoolKind, MemoryService, PoolAccessError
+        from rsipod.services import MemoryPoolKind, MemoryService, PoolAccessError
         mem = MemoryService()
         self.addCleanup(mem.teardown)
         h = mem.register_region(MemoryPoolKind.RO_AUX_WEIGHTS, "vllm-omni", "thinker", size_bytes=64)
@@ -157,8 +157,8 @@ class VllmOmniGoldenTests(unittest.TestCase):
         probe = "import json, sys; from adapter.lab import VllmOmniLab; env = VllmOmniLab.launch_environment(['--', '--mode', 'real', '--image-size', '128', '--max-new-tokens', '12']); print(json.dumps({'env': env, 'gpu_mods': [m for m in ('torch', 'vllm', 'transformers') if m in sys.modules]}))"
         proc = subprocess.run([sys.executable, "-c", probe], env={**os.environ, "PYTHONPATH": ll}, capture_output=True, text=True, check=True)
         data = json.loads(proc.stdout.strip())
-        self.assertEqual(data["env"]["RSIBOX_VLLM_OMNI_IMAGE_SIZE"], "128")
-        self.assertEqual(data["env"]["RSIBOX_VLLM_OMNI_MAX_NEW_TOKENS"], "12")
+        self.assertEqual(data["env"]["RSIPOD_VLLM_OMNI_IMAGE_SIZE"], "128")
+        self.assertEqual(data["env"]["RSIPOD_VLLM_OMNI_MAX_NEW_TOKENS"], "12")
         self.assertEqual(data["gpu_mods"], [])
 
 
@@ -167,8 +167,8 @@ class VllmOmniRealGpuTests(unittest.TestCase):
 
     def test_real_b200_multistage_frozen_vram_parity_and_rollback(self) -> None:
         if not _cuda_omni_ready():
-            self.skipTest("requires CUDA GPU, vllm, and RSIBOX_VLLM_OMNI_MODEL")
-        lab = VllmOmniLab({"mode": "real", "model_path": os.environ["RSIBOX_VLLM_OMNI_MODEL"], "image_size": 64, "max_new_tokens": 8, "dit_steps": 2, "seed": 0})
+            self.skipTest("requires CUDA GPU, vllm, and RSIPOD_VLLM_OMNI_MODEL")
+        lab = VllmOmniLab({"mode": "real", "model_path": os.environ["RSIPOD_VLLM_OMNI_MODEL"], "image_size": 64, "max_new_tokens": 8, "dit_steps": 2, "seed": 0})
         self.addCleanup(lab.close)
         c0 = lab.check()
         self.assertTrue(c0["ok"], c0)

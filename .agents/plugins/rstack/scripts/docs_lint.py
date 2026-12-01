@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Deterministic lint gate for public RSIBox markdown documentation."""
+"""Deterministic lint gate for public RSIPod markdown documentation."""
 from __future__ import annotations
 
 import argparse
@@ -159,7 +159,7 @@ def lint_docs(repo: Path) -> tuple[int, list[dict[str, object]]]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Lint public RSIBox markdown docs")
+    parser = argparse.ArgumentParser(description="Lint public RSIPod markdown docs")
     parser.add_argument("--repo", type=Path, default=None)
     args = parser.parse_args(argv)
     repo = find_repo_root(args.repo)

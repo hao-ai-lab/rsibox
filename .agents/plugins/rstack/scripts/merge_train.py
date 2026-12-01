@@ -117,7 +117,7 @@ def cmd_worktree_gc(args: argparse.Namespace, repo: Path) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="RSIBox DAG merge train and worktree GC")
+    parser = argparse.ArgumentParser(description="RSIPod DAG merge train and worktree GC")
     parser.add_argument("--repo", type=Path, default=None)
     sub = parser.add_subparsers(dest="cmd", required=True)
     pl = sub.add_parser("plan")

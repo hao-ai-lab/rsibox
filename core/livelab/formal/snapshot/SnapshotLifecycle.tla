@@ -2,8 +2,8 @@
 EXTENDS Naturals
 
 (*
- * Bounded ai-dynamo/snapshot workload-contract lifecycle for RSIBox:
- * core/livelab/rsibox/warm/snapshot_contract.py (run_snapshot_lifecycle &
+ * Bounded ai-dynamo/snapshot workload-contract lifecycle for RSIPod:
+ * core/livelab/rsipod/warm/snapshot_contract.py (run_snapshot_lifecycle &
  * DynamoK8sSnapshotDriver).
  * Models Init -> Warmup -> Quiescing -> ReadyForSnapshot -> RestoreComplete ->
  * Resuming -> Ready (+ Failed branches) and fail-closed sentinel ordering.

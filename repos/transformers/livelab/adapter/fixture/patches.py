@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Any, Callable
 
-from rsibox.harness import edit_once
+from rsipod.harness import edit_once
 
 DEFAULT_REAL_MODULES = (
     "transformers.generation.logits_process",

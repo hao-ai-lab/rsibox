@@ -29,7 +29,7 @@ from adapter.shadow import (
 )
 from adapter.snapshot_hooks import SglangQuiesceHooks
 from adapter.toy_lab import LAYERNORM, SAMPLER, ToySglangLab
-from rsibox.warm import QuiesceReceipt, StandbyShadowDriver
+from rsipod.warm import QuiesceReceipt, StandbyShadowDriver
 
 
 class _FakeTokenizerManager:
@@ -483,7 +483,7 @@ class SglangShadowPromoterTests(unittest.TestCase):
                 super().__init__(**kwargs)
                 tname = threading.current_thread().name
                 spawn_threads.append(tname)
-                if tname == "rsibox-sglang-spawner":
+                if tname == "rsipod-sglang-spawner":
                     spawn_loops.append(id(asyncio.get_event_loop()))
                     proc = subprocess.Popen(
                         [sys.executable, "-c", child_code],
@@ -517,7 +517,7 @@ class SglangShadowPromoterTests(unittest.TestCase):
                 self.assertFalse(t.is_alive())
                 self.assertEqual(exc_box, [], f"unexpected worker respawn exception: {exc_box!r}")
 
-            self.assertEqual(spawn_threads, ["rsibox-sglang-spawner", "rsibox-sglang-spawner"])
+            self.assertEqual(spawn_threads, ["rsipod-sglang-spawner", "rsipod-sglang-spawner"])
             self.assertEqual(len(spawn_loops), 2)
             self.assertNotEqual(spawn_loops[0], spawn_loops[1], "each worker-thread respawn must get a fresh loop")
             self.assertEqual(len(proc_box), 2)
@@ -668,7 +668,7 @@ class SglangShadowPromoterTests(unittest.TestCase):
                 self.engine.shutdown = _blanket_shutdown
                 return co, mods
 
-        from rsibox import proc as rproc
+        from rsipod import proc as rproc
 
         lab: _WatchdogAwareLab | None = None
         try:
@@ -726,7 +726,7 @@ class SglangShadowPromoterTests(unittest.TestCase):
            delegates without killing primary, and closed promoter never triggers replenishment.
         """
         import time
-        from rsibox.warm import AsyncShadowReplenisher, DefaultRespawnDriver
+        from rsipod.warm import AsyncShadowReplenisher, DefaultRespawnDriver
 
         primary = ToySglangLab(tp_size=1)
         sh1 = ToySglangLab(tp_size=1)
@@ -895,7 +895,7 @@ class SglangShadowPromoterTests(unittest.TestCase):
                 self.assertIn("standby_not_ready", res_zero["error"])
                 self.assertEqual(provider_called, [])
 
-                with self.assertLogs("rsibox.warm.recovery", level="WARNING"):
+                with self.assertLogs("rsipod.warm.recovery", level="WARNING"):
                     primary.recovery_driver = make_shadow_recovery_driver(ready_count_fn=lambda: -1)
                     res_inv = primary.reset("respawn")
                 self.assertFalse(res_inv["ok"])
@@ -949,7 +949,7 @@ class SglangShadowPromoterTests(unittest.TestCase):
             healthy_shadow.close()
 
         # (b) Real spawned co-process bystander ToySglangLab stays alive & operational across _TargetedFallbackDriver.
-        from rsibox.warm import DefaultRespawnDriver
+        from rsipod.warm import DefaultRespawnDriver
 
         fb_primary = ToySglangLab(tp_size=1)
         bystander = ToySglangLab(tp_size=1)

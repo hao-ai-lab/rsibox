@@ -13,7 +13,7 @@ from typing import Any
 import adapter  # noqa: F401 - puts core/livelab on sys.path
 from adapter.lab import DEFAULT_MODULES, TorchTitanLab, ToyTorchTitanLab
 from conformance import cases
-from rsibox import harness
+from rsipod import harness
 
 
 def _cuda_fsdp2_available() -> bool:
@@ -175,8 +175,8 @@ class TorchTitanGoldenTests(unittest.TestCase):
         # Pluggable weight_store fail-closed probe with tp == ranks == 2, and recovery_driver delegation.
         probe_calls: list[int] = []
 
-        from rsibox.warm.recovery import DefaultRespawnDriver
-        from rsibox.warm.types import StoreProbe
+        from rsipod.warm.recovery import DefaultRespawnDriver
+        from rsipod.warm.types import StoreProbe
 
         class _RejectStore:
             name = "test-store"
@@ -305,7 +305,7 @@ class TorchTitanGoldenTests(unittest.TestCase):
 
     def test_launch_environment_parses_flags_without_importing_torch(self):
         """Input: `TorchTitanLab.launch_environment(['--', '--mode', 'fsdp2', '--world-size', '2'])` in a clean subprocess.
-        Expected: returns expected RSIBOX_TORCHTITAN_* env vars without importing `torch`."""
+        Expected: returns expected RSIPOD_TORCHTITAN_* env vars without importing `torch`."""
         livelab_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         probe = (
             "import json, sys; from adapter.lab import TorchTitanLab; "
@@ -318,9 +318,9 @@ class TorchTitanGoldenTests(unittest.TestCase):
             capture_output=True, text=True, check=True,
         )
         data = json.loads(proc.stdout.strip())
-        self.assertEqual(data["env"]["RSIBOX_TORCHTITAN_MODE"], "fsdp2")
-        self.assertEqual(data["env"]["RSIBOX_TORCHTITAN_WORLD_SIZE"], "2")
-        self.assertEqual(data["env"]["RSIBOX_TORCHTITAN_STEPS"], "3")
+        self.assertEqual(data["env"]["RSIPOD_TORCHTITAN_MODE"], "fsdp2")
+        self.assertEqual(data["env"]["RSIPOD_TORCHTITAN_WORLD_SIZE"], "2")
+        self.assertEqual(data["env"]["RSIPOD_TORCHTITAN_STEPS"], "3")
         self.assertFalse(data["torch_loaded"])
 
     def test_stop_engine_tears_down_ranks_in_parallel_and_handles_partial_workers(self):
@@ -471,7 +471,7 @@ class TorchTitanRealCudaFsdp2Tests(unittest.TestCase):
 
         # 1. CLI --checkpoint-dir passthrough (normalized to absolute path).
         env_ckpt = TorchTitanLab.launch_environment(["--", "--mode", "cpu", "--checkpoint-dir", "rel-demo-ckpt"])
-        self.assertEqual(env_ckpt["RSIBOX_TORCHTITAN_CHECKPOINT_DIR"], os.path.abspath("rel-demo-ckpt"))
+        self.assertEqual(env_ckpt["RSIPOD_TORCHTITAN_CHECKPOINT_DIR"], os.path.abspath("rel-demo-ckpt"))
 
         # 2. 2-rank CPU ToyTorchTitanLab mid-run checkpoint S0 workflow + step=0 + fail-closed invariants.
         with tempfile.TemporaryDirectory(prefix="rsitt-ckpt-cpu-") as root_dir:

@@ -2,15 +2,15 @@
   "name": "rstack",
   "displayName": "rstack",
   "version": "0.1.0",
-  "description": "In-repo RSIBox SOP skill stack, adversarial review triangle, atomic claim board, and deterministic pre-push/CI gates.",
+  "description": "In-repo RSIPod SOP skill stack, adversarial review triangle, atomic claim board, and deterministic pre-push/CI gates.",
   "author": {
     "name": "hao-ai-lab",
-    "url": "https://github.com/hao-ai-lab/rsibox"
+    "url": "https://github.com/hao-ai-lab/rsipod"
   },
-  "repository": "https://github.com/hao-ai-lab/rsibox",
+  "repository": "https://github.com/hao-ai-lab/rsipod",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
-    "Claim an issue with /claim (or /rsibox), build in a worktree, and run /precheck.",
+    "Claim an issue with /claim (or /rsipod), build in a worktree, and run /precheck.",
     "Run /audit on my current branch and present changes inline with /report.",
     "Run /train to merge ready PRs bottom-up and sync site/facts."
   ]

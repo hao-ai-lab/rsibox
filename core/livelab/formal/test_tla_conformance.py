@@ -20,11 +20,11 @@ from kernel import receipt as R
 from kernel import swap as S
 from kernel import toy
 from kernel import witness as W
-from rsibox.autoscaler import AutoScalerPolicy, PoolAutoScaler
-from rsibox.lab import BaseLab
-from rsibox.pool import PoolError, PoolSlot, PoolTimeoutError, SandboxPool
-from rsibox.services import ForkPoisonedError, ZygoteProfile, ZygoteService
-from rsibox.warm import (
+from rsipod.autoscaler import AutoScalerPolicy, PoolAutoScaler
+from rsipod.lab import BaseLab
+from rsipod.pool import PoolError, PoolSlot, PoolTimeoutError, SandboxPool
+from rsipod.services import ForkPoisonedError, ZygoteProfile, ZygoteService
+from rsipod.warm import (
     AsyncShadowReplenisher,
     DefaultRespawnDriver,
     DiskStore,
@@ -501,13 +501,13 @@ class TlaConformanceTests(unittest.TestCase):
             return _restore
 
         def _importer(name: str) -> object:
-            self.assertTrue(getattr(fake_cuda.get_device_capability, "_rsibox_forksafe", False))
+            self.assertTrue(getattr(fake_cuda.get_device_capability, "_rsipod_forksafe", False))
             events.append(f"import:{name}")
             return __import__(name)
 
         def _child_handler(payload: dict, fds: list[int]) -> int:
             out = {
-                "still_patched": getattr(fake_cuda.get_device_capability, "_rsibox_forksafe", False),
+                "still_patched": getattr(fake_cuda.get_device_capability, "_rsipod_forksafe", False),
                 "torch_cuda": sorted(payload["child_guard_report"].get("torch_cuda", [])),
             }
             os.write(fds[0], json.dumps(out).encode("utf-8"))

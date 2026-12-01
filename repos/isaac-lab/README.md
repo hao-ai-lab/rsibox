@@ -1,6 +1,6 @@
 # Isaac Lab (`isaac-lab` Robotics Simulation + RL)
 
-RSIBox live-lab adapter for Isaac Lab (`Isaac-Cartpole-Direct`) with resident multi-env GPU physics state, sub-second live swaps of `compute_reward` / `compute_observations` / `policy_step` / `summarize_rollout`, and seeded `S0` environment rollback.
+RSIPod live-lab adapter for Isaac Lab (`Isaac-Cartpole-Direct`) with resident multi-env GPU physics state, sub-second live swaps of `compute_reward` / `compute_observations` / `policy_step` / `summarize_rollout`, and seeded `S0` environment rollback.
 
 | Path | Holds |
 |---|---|

@@ -1,8 +1,8 @@
-"""NVIDIA TensorRT-LLM (PyTorch backend) adapter for the RSIBox transaction kernel."""
+"""NVIDIA TensorRT-LLM (PyTorch backend) adapter for the RSIPod transaction kernel."""
 import os, sys
 
 LIVELAB = os.path.abspath(
-    os.environ.get("RSIBOX_LIVELAB")
+    os.environ.get("RSIPOD_LIVELAB")
     or os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "..", "..", "..", "core", "livelab")
 )
 if LIVELAB not in sys.path:

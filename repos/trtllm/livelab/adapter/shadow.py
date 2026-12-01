@@ -1,4 +1,4 @@
-"""Standby Scratch-KV shadow failover for `TrtllmLab` (`rsibox.warm.StandbyShadowDriver`).
+"""Standby Scratch-KV shadow failover for `TrtllmLab` (`rsipod.warm.StandbyShadowDriver`).
 
 Parks standby `TrtllmLab` / `ToyTrtllmLab` worker(s) via `TrtllmQuiesceHooks` (releasing
 disposable `kv_cache` GPU memory while keeping weights and engine state warm). On primary
@@ -21,9 +21,9 @@ from dataclasses import dataclass
 from typing import Any
 
 from kernel import coordinator, session as kernel_session
-from rsibox.lab import RecaptureCoordinator
-from rsibox.warm import AsyncShadowReplenisher, QuiesceReceipt, StandbyShadowDriver
-from rsibox.warm.recovery import _resolve_async_replenisher
+from rsipod.lab import RecaptureCoordinator
+from rsipod.warm import AsyncShadowReplenisher, QuiesceReceipt, StandbyShadowDriver
+from rsipod.warm.recovery import _resolve_async_replenisher
 
 from .snapshot_hooks import TrtllmQuiesceHooks
 

@@ -88,7 +88,7 @@ class SwapTest(unittest.TestCase):
         e.step(1)
         e.step(3)
         self.assertEqual((e.steps, e.mean_token()), (4, 15))         # (13 + 17) / 2
-        self.assertEqual(sorted(set(vars(eng)) - mod_keys), ["__rsibox_hit__", "statistics"])
+        self.assertEqual(sorted(set(vars(eng)) - mod_keys), ["__rsipod_hit__", "statistics"])
         self.assertEqual(sorted(set(vars(eng.Engine)) - cls_keys), ["mean_token"])
         # the import, the witness global, the counter keys of step and mean_token, step's
         # code, the added method
@@ -100,8 +100,8 @@ class SwapTest(unittest.TestCase):
         self.assertIs(eng.Engine.step.__code__, base_code)
         self.assertEqual(L.content_hash(eng.Engine.step.__code__), base_hash)
         self.assertEqual((set(vars(eng)), set(vars(eng.Engine))),
-                         (mod_keys | {"__rsibox_hit__"}, cls_keys))
-        self.assertIs(eng.__rsibox_hit__, W.stub)
+                         (mod_keys | {"__rsipod_hit__"}, cls_keys))
+        self.assertIs(eng.__rsipod_hit__, W.stub)
         self.assertFalse(hasattr(e, "mean_token"))
         self.assertEqual(w.counts, {})
         e.step(1)
@@ -283,7 +283,7 @@ class SwapEdgeCaseTest(unittest.TestCase):
         the builder unchanged (reproducing the FastVideo H3 patches 02-08 stacked live-install
         `CompilationError ... StopIteration` failure). Expected: calling txn 1's lazy builder
         AFTER txn 2 still reads the exact nested kernel source via `inspect.getsourcelines`, and
-        undoing both transactions removes all `<rsibox-live:...>` linecache entries."""
+        undoing both transactions removes all `<rsipod-live:...>` linecache entries."""
         import linecache
         from . import coordinator as C
 
@@ -321,7 +321,7 @@ class SwapEdgeCaseTest(unittest.TestCase):
         self.assertTrue(part.undo("t2")["ok"])
         self.assertTrue(part.undo("t1")["ok"])
         self.assertTrue(part.at_base()["ok"])
-        live_keys = [k for k in linecache.cache if k.startswith(f"<rsibox-live:{module_obj.__file__}#")]
+        live_keys = [k for k in linecache.cache if k.startswith(f"<rsipod-live:{module_obj.__file__}#")]
         self.assertEqual(live_keys, [])
 
     def test_nested_class_methods_and_nested_classes_can_be_added_edited_and_removed(self):
@@ -505,7 +505,7 @@ class SwapHardeningTest(unittest.TestCase):
         self.assertEqual(st.jit_adds, [])
         nested_after = [c.co_filename for c in st.swaps[0][1].co_consts if hasattr(c, "co_code")]
         self.assertEqual(nested_after, nested_before)
-        self.assertFalse(any(key.startswith(f"<rsibox-live:{m2.__file__}#") for key in linecache.cache))
+        self.assertFalse(any(key.startswith(f"<rsipod-live:{m2.__file__}#") for key in linecache.cache))
 
         # S1+S2 mid-apply failure in journal.set_code after W.HIT is bound
         n3 = f"kt_h2b_{next(_n)}"
@@ -600,7 +600,7 @@ class SwapHardeningTest(unittest.TestCase):
         self.assertEqual(mod.Sub().g(), 16)
         inner_fn = mod.Sub.g.__closure__[0].cell_contents
         nested_files = [c.co_filename for c in inner_fn.__code__.co_consts if hasattr(c, "co_code")]
-        self.assertTrue(nested_files and all(f.startswith("<rsibox-live:") for f in nested_files), nested_files)
+        self.assertTrue(nested_files and all(f.startswith("<rsipod-live:") for f in nested_files), nested_files)
         self.assertTrue(S.closure_pairs(res["stage"]["staged"]))
         self.assertTrue(j.undo_to(mark)["ok"])
         self.assertFalse(hasattr(mod.Sub, "g"))

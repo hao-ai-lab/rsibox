@@ -38,5 +38,5 @@
 
 6. **Scale initial weights by `1 / sqrt(fan_in)` and keep `torch` imports strictly lazy.**
    Xavier-scaled initialization keeps 4-layer residual MLP losses near `~1.0` for sensitive edit
-   detection, while deferring `import torch` into worker runtime methods keeps `rsibox doctor` and
-   `rsibox conformance torchtitan --real -- --help` CPU-only with zero eager GPU imports.
+   detection, while deferring `import torch` into worker runtime methods keeps `rsipod doctor` and
+   `rsipod conformance torchtitan --real -- --help` CPU-only with zero eager GPU imports.

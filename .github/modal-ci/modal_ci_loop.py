@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Poll hao-ai-lab/rsibox and run the Modal GPU CI once per new trusted head.
+"""Poll hao-ai-lab/rsipod and run the Modal GPU CI once per new trusted head.
 
 Candidates are the head of main and the heads of open PRs whose head repository is
-hao-ai-lab/rsibox itself (fork PRs are skipped here and refused again by the runner).
+hao-ai-lab/rsipod itself (fork PRs are skipped here and refused again by the runner).
 A SHA with a final result in `<work>/results/` is not rerun; a refusal or a runner error
 before `--max-attempts` leaves a non-final result, so the SHA is tried again.
 
@@ -20,7 +20,7 @@ import sys
 import time
 from pathlib import Path
 
-REPO = "hao-ai-lab/rsibox"
+REPO = "hao-ai-lab/rsipod"
 HERE = Path(__file__).resolve().parent
 
 
@@ -164,7 +164,7 @@ def run_one(a, sha, pr):
 
 def build_parser():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--work", default="~/rsibox-ci")
+    ap.add_argument("--work", default="~/rsipod-ci")
     ap.add_argument("--source", default="", help="git URL to fetch branch heads from (runner default)")
     ap.add_argument("--gpu", default=os.environ.get("MODAL_GPU", "L4"))
     ap.add_argument("--python", default="3.12")
@@ -172,7 +172,7 @@ def build_parser():
     ap.add_argument("--stages", default="gpu")
     ap.add_argument("--timeout", type=int, default=1200, help="per step, seconds")
     ap.add_argument("--max-attempts", type=int, default=3)
-    ap.add_argument("--vllm-model", default=os.environ.get("MODAL_VLLM_MODEL") or os.environ.get("RSIBOX_VLLM_MODEL", ""))
+    ap.add_argument("--vllm-model", default=os.environ.get("MODAL_VLLM_MODEL") or os.environ.get("RSIPOD_VLLM_MODEL", ""))
     ap.add_argument("--suites", default="")
     ap.add_argument("--modal-cmd", default="")
     ap.add_argument("--logs-url-base", default="")

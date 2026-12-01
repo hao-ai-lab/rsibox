@@ -96,14 +96,14 @@ def enable_keep_graph(cuda_graph_cls: Any = None) -> bool:
             auto_enabled = not args and "keep_graph" not in kwargs
             instance = orig_new(cls, *args, **({**kwargs, "keep_graph": True} if auto_enabled else kwargs))
             if auto_enabled:
-                with contextlib.suppress(AttributeError): instance._rsibox_auto_keep_graph = True
+                with contextlib.suppress(AttributeError): instance._rsipod_auto_keep_graph = True
             return instance
         def patched_init(self, *args, **kwargs):
-            auto_enabled = getattr(self, "_rsibox_auto_keep_graph", False) and not args and "keep_graph" not in kwargs
+            auto_enabled = getattr(self, "_rsipod_auto_keep_graph", False) and not args and "keep_graph" not in kwargs
             return orig_init(self, *args, **({**kwargs, "keep_graph": True} if auto_enabled else kwargs))
         def patched_capture_end(self, *args, **kwargs):
             end_result = orig_capture_end(self, *args, **kwargs)
-            if getattr(self, "_rsibox_auto_keep_graph", False):
+            if getattr(self, "_rsipod_auto_keep_graph", False):
                 has_exec = getattr(self, "_has_graph_exec", None)
                 if has_exec is None: has_exec = _safe_handle(self, "raw_cuda_graph_exec") != 0
                 if _safe_handle(self, "raw_cuda_graph") != 0 and not has_exec: self.instantiate()

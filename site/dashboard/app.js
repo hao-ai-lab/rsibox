@@ -192,7 +192,7 @@
 
     const repoSlug = document.getElementById('repo-slug');
     if (repoSlug) {
-      repoSlug.textContent = (facts && facts.repo) || 'hao-ai-lab/rsibox';
+      repoSlug.textContent = (facts && facts.repo) || 'hao-ai-lab/rsipod';
     }
 
     const modePill = document.getElementById('pill-mode');

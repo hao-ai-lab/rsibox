@@ -1,10 +1,10 @@
-"""Worker subprocess & GMS-resident inference engine for NVIDIA Dynamo RSIBox live labs."""
+"""Worker subprocess & GMS-resident inference engine for NVIDIA Dynamo RSIPod live labs."""
 from __future__ import annotations
 import contextlib, hashlib, importlib, json, linecache, os, queue, subprocess, sys, tempfile, time
 from typing import Any
 from kernel import coordinator, findings
-from rsibox import harness, ipc, proc
-from rsibox.lab import ENDPOINT_METHODS, RoleEndpoint
+from rsipod import harness, ipc, proc
+from rsipod.lab import ENDPOINT_METHODS, RoleEndpoint
 
 PARTICIPANT_METHODS = frozenset(ENDPOINT_METHODS)
 def kv_score_prefix(prompt: str, kv_cache: dict[str, Any]) -> int:
@@ -54,7 +54,7 @@ def load_backend(config: dict[str, Any]) -> dict[str, Any]:
     """Load toy CPU runtime or real GMS-backed PyTorch/Transformers worker."""
     mode, worker_name = str(config.get("mode", "real")), str(config.get("worker_name", "worker0"))
     if mode == "toy": return {"mode": "toy", "worker_name": worker_name, "vocab_size": int(config.get("vocab_size", 128)), "kv_cache": {}, "step_counter": 0, "gms_mode": "toy", "gms_committed_bytes": 0, "gms_disk_load": False, "device_idx": 0}
-    from rsibox.warm.dynamo_gms import ENV_GMS_DEVICE_UUID_MAP, install_visible_devices_uuid_shim
+    from rsipod.warm.dynamo_gms import ENV_GMS_DEVICE_UUID_MAP, install_visible_devices_uuid_shim
     if gdir := str(config.get("gms_socket_dir") or "").strip(): os.environ["GMS_SOCKET_DIR"] = gdir
     if umap := config.get("gms_device_uuid_map"): os.environ[ENV_GMS_DEVICE_UUID_MAP] = umap if isinstance(umap, str) else json.dumps(umap)
     install_visible_devices_uuid_shim()

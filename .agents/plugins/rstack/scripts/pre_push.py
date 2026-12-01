@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pre-push deterministic blocker mirroring RSIBox CI gates locally."""
+"""Pre-push deterministic blocker mirroring RSIPod CI gates locally."""
 from __future__ import annotations
 
 import argparse
@@ -85,7 +85,7 @@ def run_pre_push(args: argparse.Namespace, repo: Path) -> tuple[bool, list[dict[
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="RSIBox pre-push gate")
+    parser = argparse.ArgumentParser(description="RSIPod pre-push gate")
     parser.add_argument("--repo", type=Path, default=None)
     parser.add_argument("--base", default="origin/main")
     parser.add_argument("--title", default=None)

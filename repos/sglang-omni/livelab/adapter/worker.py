@@ -6,9 +6,9 @@ from typing import Any
 
 from adapter import dit_op, stage_ops, talker_op, thinker_op, vocoder_op
 from kernel import coordinator, findings
-from rsibox import harness, ipc
-from rsibox.lab import ENDPOINT_METHODS, RoleEndpoint
-from rsibox.services import AuxiliaryModelService, AuxStageKind, MemoryPoolKind, MemoryService, VersionedReplayBufferService
+from rsipod import harness, ipc
+from rsipod.lab import ENDPOINT_METHODS, RoleEndpoint
+from rsipod.services import AuxiliaryModelService, AuxStageKind, MemoryPoolKind, MemoryService, VersionedReplayBufferService
 
 STAGE_ROLES = ("thinker", "talker", "dit", "vocoder")
 PARTICIPANT_METHODS = frozenset(ENDPOINT_METHODS)

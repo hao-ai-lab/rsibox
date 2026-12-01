@@ -71,7 +71,7 @@ def audit_transcript(
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="RSIBox Gate 1 transcript trajectory auditor")
+    parser = argparse.ArgumentParser(description="RSIPod Gate 1 transcript trajectory auditor")
     parser.add_argument("--transcript", type=Path, required=True)
     parser.add_argument("--require-sha", default=None)
     parser.add_argument("--claim-file", type=Path, default=None)

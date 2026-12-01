@@ -1,1 +1,1 @@
-"""Deterministic anti-cheat gates and trace renderers for RSIBox TLA+ specs."""
+"""Deterministic anti-cheat gates and trace renderers for RSIPod TLA+ specs."""

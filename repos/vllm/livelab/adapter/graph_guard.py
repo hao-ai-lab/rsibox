@@ -204,7 +204,7 @@ class GraphReplayGuard:
         return guarded
 
     def attach_wrapper(self, wrapper, *, mode: Any = None, method: str = "replay", key_fn=None):
-        attr = f"_rsibox_guard_{method}"
+        attr = f"_rsipod_guard_{method}"
         if getattr(wrapper, attr, None) is self or not callable(getattr(wrapper, method, None)):
             return wrapper
         orig, guard = getattr(wrapper, method), self

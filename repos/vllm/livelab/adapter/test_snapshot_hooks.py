@@ -2,7 +2,7 @@
 
 Runs real `ThreadingHTTPServer` instances speaking vLLM 0.33.0 dev endpoints (`/v1/completions`,
 `/pause`, `/sleep`, `/release_kv_cache_memory`, `/is_sleeping`, `/wake_up`, `/resume`), real
-`rsibox.ipc.FileChannelServer` instances serving real `adapter.host.Host` objects, real
+`rsipod.ipc.FileChannelServer` instances serving real `adapter.host.Host` objects, real
 `DynamoK8sSnapshotDriver` sentinel-file handshakes, and real `StandbyShadowDriver` promotion.
 """
 from __future__ import annotations
@@ -22,8 +22,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-from rsibox import ipc
-from rsibox.warm import (
+from rsipod import ipc
+from rsipod.warm import (
     DefaultRespawnDriver,
     DynamoK8sSnapshotDriver,
     QuiesceHooks,
@@ -176,7 +176,7 @@ class _LiveFakeVllmInstance:
     def __init__(self, pid: int = 10001) -> None:
         self.backend = FakeBackend()
         self.state = _VllmDevServerState(self.backend)
-        self.kernel_dir = tempfile.mkdtemp(prefix="rsibox-vllm-snap-kdir-")
+        self.kernel_dir = tempfile.mkdtemp(prefix="rsipod-vllm-snap-kdir-")
 
         def dispatch_control(command: dict) -> dict:
             # Mirror `host._pre_step`: bind `loop_thread` to the serving thread.
@@ -275,7 +275,7 @@ class VllmQuiesceHooksTest(unittest.TestCase):
         lab = _attach_live_handle_to_lab(instance, weights_backend="dynamo_gms")
         hooks = lab.quiesce_hooks(sleep_level=1, pause_mode="keep")
 
-        with tempfile.TemporaryDirectory(prefix="rsibox-snap-ctrl-") as control_dir:
+        with tempfile.TemporaryDirectory(prefix="rsipod-snap-ctrl-") as control_dir:
             control_path = Path(control_dir)
             # Pre-seed stale sentinels to confirm step 1 clears them before warmup/quiesce.
             (control_path / "ready-for-snapshot").write_text("stale\n")
@@ -346,7 +346,7 @@ class VllmQuiesceHooksTest(unittest.TestCase):
         lab = _attach_live_handle_to_lab(instance, weights_backend="none")
         hooks = lab.quiesce_hooks(release_kv_only=True)
 
-        with tempfile.TemporaryDirectory(prefix="rsibox-snap-kv-") as control_dir:
+        with tempfile.TemporaryDirectory(prefix="rsipod-snap-kv-") as control_dir:
             control_path = Path(control_dir)
 
             def trigger_restore():
@@ -374,7 +374,7 @@ class VllmQuiesceHooksTest(unittest.TestCase):
             self.assertIn(("POST", "/release_kv_cache_memory", {}), instance.state.requests)
 
     def test_criu_cleared_kernel_dir_recovers_via_min_seq_floor(self):
-        """Proves CRIU restore with an empty `RSIBOX_KERNEL_DIR` does not stall on `seq <= _last`."""
+        """Proves CRIU restore with an empty `RSIPOD_KERNEL_DIR` does not stall on `seq <= _last`."""
         instance = _LiveFakeVllmInstance()
         self.addCleanup(instance.close)
         lab = _attach_live_handle_to_lab(instance)
@@ -580,12 +580,12 @@ class VllmLabSleepModeAndShadowPromotionTest(unittest.TestCase):
 
     def test_launch_environment_and_start_server_opt_in_sleep_mode(self):
         default_env = conformance_lab.VllmLab.launch_environment(["--model", "test-model"])
-        self.assertNotIn("RSIBOX_VLLM_ENABLE_SLEEP_MODE", default_env)
+        self.assertNotIn("RSIPOD_VLLM_ENABLE_SLEEP_MODE", default_env)
 
         sleep_env = conformance_lab.VllmLab.launch_environment(
             ["--model", "test-model", "--enable-sleep-mode"]
         )
-        self.assertEqual(sleep_env["RSIBOX_VLLM_ENABLE_SLEEP_MODE"], "1")
+        self.assertEqual(sleep_env["RSIPOD_VLLM_ENABLE_SLEEP_MODE"], "1")
 
         # Verify `_start_server` subprocess env/argv for off, on, and already-in-extra cases.
         with tempfile.TemporaryDirectory() as work_dir:
@@ -658,9 +658,9 @@ class VllmLabSleepModeAndShadowPromotionTest(unittest.TestCase):
                 return handle
 
             base_env = {
-                "RSIBOX_VLLM_MODEL": "test-model",
-                "RSIBOX_VLLM_WORK": os.path.join(work_dir, "labwork"),
-                "RSIBOX_VLLM_PORT": "18500",
+                "RSIPOD_VLLM_MODEL": "test-model",
+                "RSIPOD_VLLM_WORK": os.path.join(work_dir, "labwork"),
+                "RSIPOD_VLLM_PORT": "18500",
             }
             with (
                 mock.patch.dict(os.environ, base_env, clear=False),
@@ -668,7 +668,7 @@ class VllmLabSleepModeAndShadowPromotionTest(unittest.TestCase):
                 mock.patch.object(conformance_lab.VllmLab, "_start_server", start_stub),
                 mock.patch.object(conformance_lab.VllmLab, "_ctl", return_value={"ok": True, "workers": {"ok": True, "code": {}}, "core": {"ok": True, "code": {}}}),
             ):
-                os.environ.pop("RSIBOX_VLLM_ENABLE_SLEEP_MODE", None)
+                os.environ.pop("RSIPOD_VLLM_ENABLE_SLEEP_MODE", None)
                 lab_off = conformance_lab.VllmLab(enable_sleep_mode=False)
                 lab_on = conformance_lab.VllmLab(enable_sleep_mode=True)
                 self.assertFalse(lab_off.enable_sleep_mode)
@@ -794,7 +794,7 @@ class VllmLabSleepModeAndShadowPromotionTest(unittest.TestCase):
         """Regression for the 180 s SIGKILL race: if the vLLM server is alive when `_ctl()`
         starts but gets SIGKILLed before writing a reply, `_ctl()` must return `lost=True`
         within milliseconds instead of stalling for the full `check_timeout`."""
-        with tempfile.TemporaryDirectory(prefix="rsibox-vllm-ctl-kill-") as kdir:
+        with tempfile.TemporaryDirectory(prefix="rsipod-vllm-ctl-kill-") as kdir:
             sleeper = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
             self.addCleanup(lambda: (sleeper.kill(), sleeper.wait()) if sleeper.poll() is None else None)
 
@@ -846,7 +846,7 @@ class VllmLabSleepModeAndShadowPromotionTest(unittest.TestCase):
         3. Empty queue without shadow_provider fails closed (`standby_not_ready`) without
            stopping the live primary, whereas `shadow_provider` bypasses `ready_count`.
         """
-        from rsibox.warm import AsyncShadowReplenisher
+        from rsipod.warm import AsyncShadowReplenisher
 
         primary = _LiveFakeVllmInstance(pid=40001)
         sh1 = _LiveFakeVllmInstance(pid=40002)

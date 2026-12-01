@@ -2,7 +2,7 @@
 
 Measured timings on `1x NVIDIA B200` (`TensorRT-LLM 1.0.0rc6`, `PyTorch 2.8.0a0+5228986c39.nv25.6`, `Python 3.12.3`, `Qwen3-0.6B`, `TP=1`, default PyTorch-backend `use_cuda_graph=True`, `KvCacheConfig(free_gpu_memory_fraction=0.15, enable_block_reuse=False)`, `disable_overlap_scheduler=True`, 2 prompts × 16 greedy tokens), recorded in our `2026-11-24` live GPU verification runs.
 
-## Real-GPU `11/11` Conformance (`rsibox conformance trtllm --real -- --check-timeout 15`, `1x NVIDIA B200`, `Qwen3-0.6B`)
+## Real-GPU `11/11` Conformance (`rsipod conformance trtllm --real -- --check-timeout 15`, `1x NVIDIA B200`, `Qwen3-0.6B`)
 
 | Case | Result | Wall (s) | Evidence |
 |---|---|---:|---|
@@ -19,7 +19,7 @@ Measured timings on `1x NVIDIA B200` (`TensorRT-LLM 1.0.0rc6`, `PyTorch 2.8.0a0+
 | `c10_not_proven` | **pass** | `14.629` | Startup-only `PyTorchModelEngine._load_model` edit: `proven=False` (`zero_witness`), live == base, fresh != base |
 | **Total** | **11/11 pass** | **131.0 s** | `rc=0`, host GPU cleanly returned to baseline (`0%` util) |
 
-## Cold Boot vs. RSIBox Live Edit (`1x NVIDIA B200`, `Qwen3-0.6B`)
+## Cold Boot vs. RSIPod Live Edit (`1x NVIDIA B200`, `Qwen3-0.6B`)
 
 | Operation | Measured (mean ± std, N=3 unless noted) | Notes |
 |---|---:|---|
@@ -51,15 +51,15 @@ Measured timings on `1x NVIDIA B200` (`TensorRT-LLM 1.0.0rc6`, `PyTorch 2.8.0a0+
 
 | Suite | Result | Timing |
 |---|---|---|
-| `rsibox conformance trtllm` (`c0–c10`) | **11/11 pass** | ~4.9 s total; `c9_soak` 20-cycle median `0.0100 s` install / `0.0048 s` undo |
-| `rsibox doctor` | **9/9 labs ok (7/7 engines)** | `0` GPU import violations (`torch`/`tensorrt_llm` stay lazy) |
+| `rsipod conformance trtllm` (`c0–c10`) | **11/11 pass** | ~4.9 s total; `c9_soak` 20-cycle median `0.0100 s` install / `0.0048 s` undo |
+| `rsipod doctor` | **9/9 labs ok (7/7 engines)** | `0` GPU import violations (`torch`/`tensorrt_llm` stay lazy) |
 | `adapter/test_adapter.py` | **14/14 pass** | ~5.5 s (lazy imports, live swap, linecache undo, fresh parity, faults, file channel, snapshot hooks + pointer-shift & block-reuse guards) |
 
 ## Multi-GPU `TP=2` MPI + CUDA Graph `R1` Recapture (`2x NVIDIA B200`, `Qwen3-0.6B`)
 
 Verified live on `2x NVIDIA B200` (`TensorRT-LLM 1.0.0rc6`, `Qwen3-0.6B`, `TP=2` `MPIPoolExecutor` hooked via pure-stdlib `adapter/mpi_hook.py`, `use_cuda_graph=True`, `2026-11-24`):
 
-### Real-GPU `TP=2` `11/11` Conformance (`rsibox conformance trtllm --real -- --tp 2 --check-timeout 30 --rpc-timeout 30`)
+### Real-GPU `TP=2` `11/11` Conformance (`rsipod conformance trtllm --real -- --tp 2 --check-timeout 30 --rpc-timeout 30`)
 
 | Case | Result | Wall (s) | Evidence |
 |---|---|---:|---|

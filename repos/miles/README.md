@@ -1,6 +1,6 @@
 # `miles` (`radixark/miles`, `THUDM/slime` Fork)
 
-RSIBox sandbox adapter, static coverage rules, and verification suite for `miles` (`radixark/miles`
+RSIPod sandbox adapter, static coverage rules, and verification suite for `miles` (`radixark/miles`
 `0.2.0` @ `7767e158bcb743b47a7db0b0674abebacc02e82a`), a Ray-based RL post-training framework
 forked from `THUDM/slime` that couples SGLang rollout servers with Megatron-LM / FSDP training
 actors across synchronous (`train.py`) and fully asynchronous (`train_async.py --fully-async`)
@@ -30,7 +30,7 @@ loops.
 
 | Layer / File | Owner | Non-Test Python LOC | Test Python LOC | Reused `core/livelab/` Primitives |
 |---|---|---:|---:|---|
-| `livelab/adapter/__init__.py` | `repos/miles` | `10` | `0` | `RSIBOX_LIVELAB` path bootstrap |
+| `livelab/adapter/__init__.py` | `repos/miles` | `10` | `0` | `RSIPOD_LIVELAB` path bootstrap |
 | `livelab/adapter/gate.py` | `repos/miles` | `116` | `0` | `StepGapCoordinator`, `RayActorParticipant`, `actor_view`, `file_namespace`, `unloaded` |
 | `livelab/adapter/state.py` | `repos/miles` | `76` | `0` | `EpochDataBuffer` (`code_epoch` drain) + `CoupledWeightReset` (`S0` + rollout sync) |
 | `livelab/adapter/lab.py` | `repos/miles` | `135` | `0` | `Session`, `ReceiptWriter`, `LabUnderTest` (`MilesLab`) |

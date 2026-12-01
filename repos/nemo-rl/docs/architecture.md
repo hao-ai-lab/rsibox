@@ -18,7 +18,7 @@ Host / Driver (NemoRlLab, BaseLab + RecaptureCoordinator + pluggable weight_stor
 Two runtime modes share the same `NemoRlLab` (`BaseLab`) contract:
 
 1. **CPU 3-participant toy (`ToyNemoRlLab`, `mode="cpu"`):** Spawns 3 isolated worker subprocesses
-   (`coordinator0`, `trainer0`, `rollout0`) over `AF_UNIX` JSON channels (`rsibox.ipc.UnixJsonServer`).
+   (`coordinator0`, `trainer0`, `rollout0`) over `AF_UNIX` JSON channels (`rsipod.ipc.UnixJsonServer`).
    Each worker wraps its actor in a `@_fake_remote` / `by_value` class copy and serves
    `core/livelab/ray_participants.py` (`serve`, `actor_view`, `file_namespace`, `unloaded`),
    running a full GRPO episode (`rollout0.generate -> coordinator0.prepare_batch ->
@@ -39,7 +39,7 @@ Two runtime modes share the same `NemoRlLab` (`BaseLab`) contract:
    `refit_version = 0`, `kv_cache` clear, and RNG, plus `coordinator0` `step_counter` and RNG.
 3. **Zero eager GPU/Ray imports in the host:** Importing `adapter`, `adapter.lab`,
    `adapter.worker`, `adapter.grpo_ops`, `adapter.rollout_ops`, or `adapter.shared_ops` uses only
-   Python stdlib + `core/livelab`. `rsibox doctor --engine nemo-rl` verifies zero eager GPU/Ray
+   Python stdlib + `core/livelab`. `rsipod doctor --engine nemo-rl` verifies zero eager GPU/Ray
    imports.
 
 ## Restart Boundaries

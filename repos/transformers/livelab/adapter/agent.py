@@ -1,4 +1,4 @@
-"""Persistent warm worker subprocess for HuggingFace Transformers RSIBox live labs."""
+"""Persistent warm worker subprocess for HuggingFace Transformers RSIPod live labs."""
 from __future__ import annotations
 
 import gc
@@ -14,8 +14,8 @@ import time
 from typing import Any
 
 from kernel import coordinator, findings
-from rsibox import harness, ipc
-from rsibox.lab import ENDPOINT_METHODS
+from rsipod import harness, ipc
+from rsipod.lab import ENDPOINT_METHODS
 
 DTYPE_ALIASES = {
     "bfloat16": "bfloat16", "bf16": "bfloat16",

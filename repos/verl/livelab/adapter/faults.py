@@ -6,7 +6,7 @@ at their step boundary (`crash`, `hang_s`) and RPC entry (`lost`).
 """
 import os
 
-from rsibox import harness
+from rsipod import harness
 
 STATE = {}
 

@@ -1,11 +1,11 @@
 # Modal GPU CI (`modal-gpu` commit status)
 
-Runs rsibox's torch, Triton, CUDA, Ray, and real-vLLM test suites on cached Modal GPU containers
+Runs rsipod's torch, Triton, CUDA, Ray, and real-vLLM test suites on cached Modal GPU containers
 and posts a single `modal-gpu` commit status for trusted commits.
 
 ## Architecture
 
-- [`modal_app.py`](modal_app.py) defines Modal App `rsibox-gpu-ci` with two cached Python 3.12
+- [`modal_app.py`](modal_app.py) defines Modal App `rsipod-gpu-ci` with two cached Python 3.12
   `debian_slim` images that build once and stay cached across CI runs:
   - `core_gpu_image`: `git`, `build-essential`, `libnuma1`, `torch==2.9.1` (`cu128`), `pytest`,
     `numpy`, `nvidia-ml-py`, `setuptools`, `wheel`, `ray`.
@@ -24,8 +24,8 @@ and posts a single `modal-gpu` commit status for trusted commits.
 ## Security & Trust Boundary
 
 - `run_modal_ci.py` fetches only `refs/heads/*` (never `refs/pull/*`) into `<work>/mirror.git` and
-  refuses any SHA not contained in at least one branch of `hao-ai-lab/rsibox` (blocking fork PRs).
-- `--pr N` verifies via `gh api` that `head.repo.full_name == hao-ai-lab/rsibox` and
+  refuses any SHA not contained in at least one branch of `hao-ai-lab/rsipod` (blocking fork PRs).
+- `--pr N` verifies via `gh api` that `head.repo.full_name == hao-ai-lab/rsipod` and
   `head.sha == --sha`.
 - Only a clean `git archive` tarball of the verified SHA is sent to Modal containers; GitHub tokens
   never enter Modal containers.
@@ -37,7 +37,7 @@ and posts a single `modal-gpu` commit status for trusted commits.
 ```sh
 python3 .github/modal-ci/run_modal_ci.py \
   --sha <40-hex sha> \
-  --work ~/rsibox-ci \
+  --work ~/rsipod-ci \
   --gpu L4
 ```
 
@@ -47,7 +47,7 @@ Useful flags:
 - `--suites core-kernel,vllm-services`: run a subset of suites (unused Modal function is skipped).
 - `--stages cpu,gpu,quickstart`: optionally run local CPU parity and README quickstart checks
   alongside Modal `gpu`.
-- `--vllm-model <model>`: set `RSIBOX_VLLM_MODEL` and `RSIBOX_GPU_E2E=1` for `vllm-services`.
+- `--vllm-model <model>`: set `RSIPOD_VLLM_MODEL` and `RSIPOD_GPU_E2E=1` for `vllm-services`.
 - `--modal-cmd "uv run --no-project --with modal modal"`: override the auto-detected Modal CLI.
 
 Output goes to `<work>/runs/<sha12>-<UTC>/`: `summary.md`, `summary.json`, `logs/gpu/<step>.log`,

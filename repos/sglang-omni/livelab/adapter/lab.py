@@ -1,12 +1,12 @@
-"""SglangOmniLab: RSIBox live-lab host for multi-stage multimodal SGLang-Omni pipelines."""
+"""SglangOmniLab: RSIPod live-lab host for multi-stage multimodal SGLang-Omni pipelines."""
 from __future__ import annotations
 
 import argparse, contextlib, json, os, subprocess, sys, tempfile, threading, time
 from typing import Any
 
 from kernel import coordinator, findings as F
-from rsibox import harness, ipc, proc
-from rsibox.lab import BaseLab, RecaptureCoordinator
+from rsipod import harness, ipc, proc
+from rsipod.lab import BaseLab, RecaptureCoordinator
 
 DEFAULT_MODULES = ("adapter.thinker_op", "adapter.talker_op", "adapter.dit_op", "adapter.vocoder_op", "adapter.stage_ops", "adapter.worker")
 STAGE_ROLES = ("thinker", "talker", "dit", "vocoder")
@@ -20,15 +20,15 @@ MODULE_OWNER = {
 def _env_config() -> dict[str, Any]:
     g = os.environ.get
     return {
-        "mode": g("RSIBOX_SGLANG_OMNI_MODE", "real"), "model_path": g("RSIBOX_SGLANG_OMNI_MODEL", ""),
-        "hidden_dim": int(g("RSIBOX_SGLANG_OMNI_HIDDEN_DIM", "8")), "dit_steps": int(g("RSIBOX_SGLANG_OMNI_DIT_STEPS", "2")),
-        "max_new_tokens": int(g("RSIBOX_SGLANG_OMNI_MAX_NEW_TOKENS", "8")), "image_size": int(g("RSIBOX_SGLANG_OMNI_IMAGE_SIZE", "64")),
-        "use_aux_cache": g("RSIBOX_SGLANG_OMNI_USE_AUX_CACHE", "1").strip().lower() not in ("0", "false", "no"), "seed": int(g("RSIBOX_SGLANG_OMNI_SEED", "0")),
+        "mode": g("RSIPOD_SGLANG_OMNI_MODE", "real"), "model_path": g("RSIPOD_SGLANG_OMNI_MODEL", ""),
+        "hidden_dim": int(g("RSIPOD_SGLANG_OMNI_HIDDEN_DIM", "8")), "dit_steps": int(g("RSIPOD_SGLANG_OMNI_DIT_STEPS", "2")),
+        "max_new_tokens": int(g("RSIPOD_SGLANG_OMNI_MAX_NEW_TOKENS", "8")), "image_size": int(g("RSIPOD_SGLANG_OMNI_IMAGE_SIZE", "64")),
+        "use_aux_cache": g("RSIPOD_SGLANG_OMNI_USE_AUX_CACHE", "1").strip().lower() not in ("0", "false", "no"), "seed": int(g("RSIPOD_SGLANG_OMNI_SEED", "0")),
     }
 
 
 class SglangOmniLab(BaseLab):
-    """RSIBox live lab managing 4 multimodal stage participants with RO stage caching & S0 reset."""
+    """RSIPod live lab managing 4 multimodal stage participants with RO stage caching & S0 reset."""
 
     name, package, threaded_check = "sglang-omni", "adapter", True
 
@@ -36,24 +36,24 @@ class SglangOmniLab(BaseLab):
         self.config = json.loads(json.dumps(config)) if config is not None else _env_config()
         self.config.setdefault("mode", "real")
         self._init_modules = list(modules if modules is not None else DEFAULT_MODULES)
-        self.startup_timeout = float(startup_timeout if startup_timeout is not None else os.environ.get("RSIBOX_SGLANG_OMNI_STARTUP_TIMEOUT", "180.0"))
-        ct = float(check_timeout if check_timeout is not None else os.environ.get("RSIBOX_SGLANG_OMNI_CHECK_TIMEOUT", "90.0"))
+        self.startup_timeout = float(startup_timeout if startup_timeout is not None else os.environ.get("RSIPOD_SGLANG_OMNI_STARTUP_TIMEOUT", "180.0"))
+        ct = float(check_timeout if check_timeout is not None else os.environ.get("RSIPOD_SGLANG_OMNI_CHECK_TIMEOUT", "90.0"))
         self._proc: subprocess.Popen[bytes] | None = None; self._sock: str | None = None; self._spec: str | None = None; self._err: str | None = None
         self._gen, self._lost_stages, self._lost_lock = 0, set(), threading.Lock()
         super().__init__(receipts=receipts, check_timeout=ct, rpc_timeout=rpc_timeout, weight_store=weight_store, recovery_driver=recovery_driver, auto_spawn=auto_spawn)
 
     @classmethod
     def launch_environment(cls, args: list[str]) -> dict[str, str]:
-        """Translate `rsibox conformance sglang-omni --real ...` flags into env vars (zero torch imports)."""
-        ap = argparse.ArgumentParser(prog="rsibox conformance sglang-omni --real", allow_abbrev=False)
+        """Translate `rsipod conformance sglang-omni --real ...` flags into env vars (zero torch imports)."""
+        ap = argparse.ArgumentParser(prog="rsipod conformance sglang-omni --real", allow_abbrev=False)
         for flag, default, typ in (("--mode", "real", str), ("--model", "", str), ("--hidden-dim", 8, int), ("--dit-steps", 2, int), ("--max-new-tokens", 8, int), ("--image-size", 64, int), ("--check-timeout", 90.0, float), ("--startup-timeout", 180.0, float)):
             ap.add_argument(flag, default=default, type=typ)
         ap.add_argument("--no-aux-cache", action="store_true")
         ns = ap.parse_args(list(args[1:] if args[:1] == ["--"] else args))
-        env = {f"RSIBOX_SGLANG_OMNI_{k.upper()}": str(getattr(ns, k)) for k in ("mode", "hidden_dim", "dit_steps", "max_new_tokens", "image_size", "check_timeout", "startup_timeout")}
-        env["RSIBOX_SGLANG_OMNI_USE_AUX_CACHE"] = "0" if ns.no_aux_cache else "1"
+        env = {f"RSIPOD_SGLANG_OMNI_{k.upper()}": str(getattr(ns, k)) for k in ("mode", "hidden_dim", "dit_steps", "max_new_tokens", "image_size", "check_timeout", "startup_timeout")}
+        env["RSIPOD_SGLANG_OMNI_USE_AUX_CACHE"] = "0" if ns.no_aux_cache else "1"
         if ns.model.strip():
-            env["RSIBOX_SGLANG_OMNI_MODEL"] = os.path.abspath(ns.model.strip())
+            env["RSIPOD_SGLANG_OMNI_MODEL"] = os.path.abspath(ns.model.strip())
         return env
 
     def default_workload(self) -> dict[str, Any]:
@@ -61,7 +61,7 @@ class SglangOmniLab(BaseLab):
 
     def _livelab_paths(self) -> tuple[str, str]:
         ll = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        return ll, os.path.abspath(os.environ.get("RSIBOX_LIVELAB") or os.path.join(ll, "..", "..", "..", "core", "livelab"))
+        return ll, os.path.abspath(os.environ.get("RSIPOD_LIVELAB") or os.path.join(ll, "..", "..", "..", "core", "livelab"))
 
     def _start_engine(self) -> tuple[Any, list[str]]:
         self._gen += 1

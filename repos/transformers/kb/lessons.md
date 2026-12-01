@@ -30,5 +30,5 @@
    uniqueness across `transformers` releases.
 
 6. **Keep `torch` and `transformers` imports strictly inside worker/runtime functions.**
-   Isolating heavy imports to `adapter.agent` functions lets `rsibox doctor` verify both
+   Isolating heavy imports to `adapter.agent` functions lets `rsipod doctor` verify both
    `ToyTransformersLab` and `TransformersLab` on CPU-only hosts with zero GPU/runtime imports.

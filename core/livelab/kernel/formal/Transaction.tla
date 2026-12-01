@@ -2,7 +2,7 @@
 EXTENDS Naturals, FiniteSets
 
 (*
- * Bounded 2PC transaction protocol for RSIBox core/livelab/kernel/coordinator.py.
+ * Bounded 2PC transaction protocol for RSIPod core/livelab/kernel/coordinator.py.
  * Models prepare -> validate -> commit / abort / rollback and fail-closed
  * recovery_required freeze until clean Respawn.
  *)

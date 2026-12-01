@@ -8,7 +8,7 @@ import time
 from collections.abc import Sequence
 from typing import Any
 
-from rsibox.warm import Mutability, QuiesceReceipt
+from rsipod.warm import Mutability, QuiesceReceipt
 
 DEFAULT_WARMUP_WORKLOAD: dict[str, Any] = {
     "prompts": ["Warmup."],
@@ -125,7 +125,7 @@ def _invoke_with_tags(method: Any, tags: list[str]) -> Any:
 
 
 class SglangQuiesceHooks:
-    """`rsibox.warm.QuiesceHooks` adapter for a live `SglangLab`."""
+    """`rsipod.warm.QuiesceHooks` adapter for a live `SglangLab`."""
 
     mutability: Mutability = "readonly_weights"
 
@@ -191,7 +191,7 @@ class SglangQuiesceHooks:
         _check_call_outcome(resolved, "continue_generation")
 
     def warmup_for_snapshot(self) -> None:
-        """Run one deterministic generation step and verify RSIBox rank channels are live."""
+        """Run one deterministic generation step and verify RSIPod rank channels are live."""
         if getattr(self.lab, "engine", None) is None:
             raise RuntimeError("sglang engine is not running")
         if getattr(self.lab, "dirty", False):
@@ -269,7 +269,7 @@ class SglangQuiesceHooks:
         )
 
     def resume_after_restore(self, receipt: QuiesceReceipt) -> dict[str, Any]:
-        """Re-map released GPU memory, unpause generation, and verify RSIBox rank channels."""
+        """Re-map released GPU memory, unpause generation, and verify RSIPod rank channels."""
         engine = getattr(self.lab, "engine", None)
         if engine is None:
             return {"ok": False, "error": "sglang engine is not running"}

@@ -1,6 +1,6 @@
-name = "rsibox_formal"
+name = "rsipod_formal"
 version = "0.1.0"
-defaultTargets = ["RsiboxFormal"]
+defaultTargets = ["RsipodFormal"]
 
 [[lean_lib]]
-name = "RsiboxFormal"
+name = "RsipodFormal"

@@ -525,7 +525,7 @@ class RstackGatesTest(unittest.TestCase):
             self.assertIn("tools:", atext)
 
         expected_skills = {
-            "rsibox",
+            "rsipod",
             "claim",
             "build",
             "precheck",
@@ -549,7 +549,7 @@ class RstackGatesTest(unittest.TestCase):
             self.assertIn(f"name: {skill}", text)
             self.assertIn("description:", text)
 
-        workflows_dir = plugin_root / "skills" / "rsibox" / "workflows"
+        workflows_dir = plugin_root / "skills" / "rsipod" / "workflows"
         expected_wfs = {
             "01-claim-and-build.md",
             "02-gpu-receipt-and-witness.md",
@@ -683,7 +683,7 @@ class RstackGatesTest(unittest.TestCase):
             self.assertEqual([v["kind"] for v in violations], ["broken_anchor"])
             self.assertEqual(docs_lint.main(["--repo", str(repo)]), 1)
 
-            (repo / "CONTRIBUTING.md").write_text("Welcome to **rsibox (rsibox)**!\n", encoding="utf-8")
+            (repo / "CONTRIBUTING.md").write_text("Welcome to **rsipod (rsipod)**!\n", encoding="utf-8")
             (repo / "README.md").write_text("See [Guide](docs/guide.md#quick-start).\n", encoding="utf-8")
             _, violations = docs_lint.lint_docs(repo)
             self.assertEqual([v["kind"] for v in violations], ["duplicate_artifact"])

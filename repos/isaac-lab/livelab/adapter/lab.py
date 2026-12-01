@@ -1,4 +1,4 @@
-"""IsaacLabLiveLab: RSIBox live lab for Isaac Lab GPU robotics simulation and RL."""
+"""IsaacLabLiveLab: RSIPod live lab for Isaac Lab GPU robotics simulation and RL."""
 from __future__ import annotations
 
 import argparse, contextlib, json, os, subprocess, sys, tempfile, time
@@ -7,19 +7,19 @@ from typing import Any
 
 from adapter.worker import require_isaac_lab_deps, validate_positive_int
 from kernel import coordinator
-from rsibox import harness, ipc, proc
-from rsibox.lab import BaseLab, RecaptureCoordinator
+from rsipod import harness, ipc, proc
+from rsipod.lab import BaseLab, RecaptureCoordinator
 
 DEFAULT_MODULES = ("adapter.env_ops", "adapter.worker")
 
 
 def _env_config() -> dict[str, Any]:
     g = os.environ.get
-    return {"mode": g("RSIBOX_ISAACLAB_MODE", "isaaclab"), "task": g("RSIBOX_ISAACLAB_TASK", "Isaac-Cartpole-Direct"), "physics": g("RSIBOX_ISAACLAB_PHYSICS", "newton_mjwarp"), "num_envs": int(g("RSIBOX_ISAACLAB_NUM_ENVS", "4096")), "horizon_steps": int(g("RSIBOX_ISAACLAB_HORIZON_STEPS", "10")), "seed": int(g("RSIBOX_ISAACLAB_SEED", "42")), "device": g("RSIBOX_ISAACLAB_DEVICE", "cuda:0")}
+    return {"mode": g("RSIPOD_ISAACLAB_MODE", "isaaclab"), "task": g("RSIPOD_ISAACLAB_TASK", "Isaac-Cartpole-Direct"), "physics": g("RSIPOD_ISAACLAB_PHYSICS", "newton_mjwarp"), "num_envs": int(g("RSIPOD_ISAACLAB_NUM_ENVS", "4096")), "horizon_steps": int(g("RSIPOD_ISAACLAB_HORIZON_STEPS", "10")), "seed": int(g("RSIPOD_ISAACLAB_SEED", "42")), "device": g("RSIPOD_ISAACLAB_DEVICE", "cuda:0")}
 
 
 class IsaacLabLiveLab(BaseLab):
-    """RSIBox live lab over resident Isaac Lab GPU simulation or CPU batched robotics workers."""
+    """RSIPod live lab over resident Isaac Lab GPU simulation or CPU batched robotics workers."""
 
     name, package, threaded_check = "isaac-lab", "adapter", True
 
@@ -30,26 +30,26 @@ class IsaacLabLiveLab(BaseLab):
         self._init_modules = list(modules if modules is not None else DEFAULT_MODULES)
         is_cpu = str(self.config.get("mode", "isaaclab")) == "cpu"
         self.startup_timeout = float(startup_timeout if startup_timeout is not None else (15.0 if is_cpu else 120.0))
-        ct = float(check_timeout if check_timeout is not None else os.environ.get("RSIBOX_ISAACLAB_CHECK_TIMEOUT", "2.0" if is_cpu else "30.0"))
+        ct = float(check_timeout if check_timeout is not None else os.environ.get("RSIPOD_ISAACLAB_CHECK_TIMEOUT", "2.0" if is_cpu else "30.0"))
         self._worker: dict[str, Any] | None = None
         self._gen = 0
         super().__init__(receipts=receipts, check_timeout=ct, rpc_timeout=rpc_timeout, weight_store=weight_store, recovery_driver=recovery_driver, auto_spawn=auto_spawn)
 
     @classmethod
     def launch_environment(cls, args: list[str]) -> dict[str, str]:
-        """Parse `--real` CLI flags into `RSIBOX_ISAACLAB_*` env vars without eager GPU imports."""
-        p = argparse.ArgumentParser(prog="rsibox conformance isaac-lab --real", allow_abbrev=False)
+        """Parse `--real` CLI flags into `RSIPOD_ISAACLAB_*` env vars without eager GPU imports."""
+        p = argparse.ArgumentParser(prog="rsipod conformance isaac-lab --real", allow_abbrev=False)
         for flag, default, typ in (("--mode", "isaaclab", str), ("--task", "Isaac-Cartpole-Direct", str), ("--physics", "newton_mjwarp", str), ("--num-envs", 4096, int), ("--horizon-steps", 10, int), ("--seed", 42, int), ("--device", "cuda:0", str), ("--check-timeout", 30.0, float)):
             p.add_argument(flag, default=default, type=typ)
         ns = p.parse_args(list(args[1:] if args[:1] == ["--"] else args))
-        return {f"RSIBOX_ISAACLAB_{k.upper()}": str(getattr(ns, k)) for k in ("mode", "task", "physics", "num_envs", "horizon_steps", "seed", "device", "check_timeout")}
+        return {f"RSIPOD_ISAACLAB_{k.upper()}": str(getattr(ns, k)) for k in ("mode", "task", "physics", "num_envs", "horizon_steps", "seed", "device", "check_timeout")}
 
     def default_workload(self) -> dict[str, Any]:
         return {"num_envs": int(self.config["num_envs"]), "horizon_steps": int(self.config["horizon_steps"])}
 
     def _livelab_paths(self) -> tuple[str, str]:
         ll = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        return ll, os.path.abspath(os.environ.get("RSIBOX_LIVELAB") or os.path.join(ll, "..", "..", "..", "core", "livelab"))
+        return ll, os.path.abspath(os.environ.get("RSIPOD_LIVELAB") or os.path.join(ll, "..", "..", "..", "core", "livelab"))
 
     def _start_engine(self) -> tuple[Any, list[str]]:
         if str(self.config.get("mode", "isaaclab")) != "cpu":

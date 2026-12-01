@@ -1,4 +1,4 @@
-"""Real-engine `TrtllmLab` (`rsibox.BaseLab`) for NVIDIA TensorRT-LLM PyTorch backend."""
+"""Real-engine `TrtllmLab` (`rsipod.BaseLab`) for NVIDIA TensorRT-LLM PyTorch backend."""
 from __future__ import annotations
 
 import argparse
@@ -26,7 +26,7 @@ from adapter.fixture.patches import (
 )
 from adapter.snapshot_hooks import TrtllmQuiesceHooks
 from kernel import coordinator, findings
-from rsibox import BaseLab, harness, ipc, lab as lab_base, proc
+from rsipod import BaseLab, harness, ipc, lab as lab_base, proc
 
 DEFAULT_WORKLOAD: dict[str, Any] = {
     "prompts": [
@@ -197,7 +197,7 @@ def _sweep_process_group(
 
 
 class _WorkerHandle:
-    """Subprocess handle communicating with one `adapter.agent` worker over `rsibox.ipc`."""
+    """Subprocess handle communicating with one `adapter.agent` worker over `rsipod.ipc`."""
 
     def __init__(
         self,
@@ -221,7 +221,7 @@ class _WorkerHandle:
         self._extra_pgids: list[tuple[int, int, int | None]] = []
         self._leader_sid = 0
         self._spawn_start_ticks: int | None = None
-        self.work_dir = tempfile.mkdtemp(prefix=f"rsibox-trtllm-r{rank_index}-")
+        self.work_dir = tempfile.mkdtemp(prefix=f"rsipod-trtllm-r{rank_index}-")
         self.stderr_path = os.path.join(self.work_dir, "worker.stderr.log")
         config_path = os.path.join(self.work_dir, "worker.json")
         try:
@@ -418,7 +418,7 @@ class _RankClient:
 
 
 class TrtllmLab(BaseLab):
-    """Live RSIBox lab for NVIDIA TensorRT-LLM (PyTorch backend)."""
+    """Live RSIPod lab for NVIDIA TensorRT-LLM (PyTorch backend)."""
 
     name = "trtllm"
     engine_mode = "real"
@@ -454,7 +454,7 @@ class TrtllmLab(BaseLab):
         resolved_tp = (
             int(tensor_parallel_size)
             if tensor_parallel_size is not None
-            else int(os.environ.get("RSIBOX_TRTLLM_TP", "1"))
+            else int(os.environ.get("RSIPOD_TRTLLM_TP", "1"))
         )
         if resolved_tp < 1:
             raise ValueError(f"tensor_parallel_size must be >= 1 (got {resolved_tp})")
@@ -474,13 +474,13 @@ class TrtllmLab(BaseLab):
         self.transport = transport
         self.boot_timeout = float(boot_timeout)
         self.fresh_timeout = float(fresh_timeout)
-        self.quiesce_timeout = _resolve_float_option(quiesce_timeout, "RSIBOX_TRTLLM_QUIESCE_TIMEOUT", 120.0)
+        self.quiesce_timeout = _resolve_float_option(quiesce_timeout, "RSIPOD_TRTLLM_QUIESCE_TIMEOUT", 120.0)
         self.workload = dict(workload) if workload is not None else dict(DEFAULT_WORKLOAD)
         self.engine_config: dict[str, Any] = {
-            "model": model if model is not None else os.environ.get("RSIBOX_TRTLLM_MODEL", ""),
+            "model": model if model is not None else os.environ.get("RSIPOD_TRTLLM_MODEL", ""),
             "tensor_parallel_size": self.rank_count,
             "free_gpu_memory_fraction": _resolve_float_option(
-                free_gpu_memory_fraction, "RSIBOX_TRTLLM_MEM_FRACTION", 0.15
+                free_gpu_memory_fraction, "RSIPOD_TRTLLM_MEM_FRACTION", 0.15
             ),
             "max_batch_size": int(max_batch_size),
             "max_num_tokens": int(max_num_tokens),
@@ -497,8 +497,8 @@ class TrtllmLab(BaseLab):
         self._mpi_sock_dir: str | None = None
         super().__init__(
             receipts=receipts,
-            check_timeout=_resolve_float_option(check_timeout, "RSIBOX_TRTLLM_CHECK_TIMEOUT", 60.0),
-            rpc_timeout=_resolve_float_option(rpc_timeout, "RSIBOX_TRTLLM_RPC_TIMEOUT", 30.0),
+            check_timeout=_resolve_float_option(check_timeout, "RSIPOD_TRTLLM_CHECK_TIMEOUT", 60.0),
+            rpc_timeout=_resolve_float_option(rpc_timeout, "RSIPOD_TRTLLM_RPC_TIMEOUT", 30.0),
             auto_spawn=auto_spawn,
             weight_store=weight_store,
             recovery_driver=recovery_driver,
@@ -506,11 +506,11 @@ class TrtllmLab(BaseLab):
 
     @staticmethod
     def launch_environment(argv: list[str]) -> dict[str, str]:
-        """Translate `rsibox conformance trtllm --real ...` flags into `RSIBOX_TRTLLM_*` env vars."""
+        """Translate `rsipod conformance trtllm --real ...` flags into `RSIPOD_TRTLLM_*` env vars."""
         clean_args = list(argv)
         if clean_args and clean_args[0] == "--":
             clean_args = clean_args[1:]
-        parser = argparse.ArgumentParser(prog="rsibox conformance trtllm --real", allow_abbrev=False)
+        parser = argparse.ArgumentParser(prog="rsipod conformance trtllm --real", allow_abbrev=False)
         parser.add_argument("--model", type=str, default=None, help="local model path or repo id")
         parser.add_argument("--tp", type=int, default=None, help="tensor parallel degree (1=single-process, >=2=MPI)")
         parser.add_argument("--mem-fraction", type=float, default=None, help="KV cache free GPU memory fraction")
@@ -519,12 +519,12 @@ class TrtllmLab(BaseLab):
         parser.add_argument("--quiesce-timeout", type=float, default=None, help="quiesce/resume timeout (s)")
         parsed = parser.parse_args(clean_args)
         env_mapping = (
-            ("model", "RSIBOX_TRTLLM_MODEL"),
-            ("tp", "RSIBOX_TRTLLM_TP"),
-            ("mem_fraction", "RSIBOX_TRTLLM_MEM_FRACTION"),
-            ("check_timeout", "RSIBOX_TRTLLM_CHECK_TIMEOUT"),
-            ("rpc_timeout", "RSIBOX_TRTLLM_RPC_TIMEOUT"),
-            ("quiesce_timeout", "RSIBOX_TRTLLM_QUIESCE_TIMEOUT"),
+            ("model", "RSIPOD_TRTLLM_MODEL"),
+            ("tp", "RSIPOD_TRTLLM_TP"),
+            ("mem_fraction", "RSIPOD_TRTLLM_MEM_FRACTION"),
+            ("check_timeout", "RSIPOD_TRTLLM_CHECK_TIMEOUT"),
+            ("rpc_timeout", "RSIPOD_TRTLLM_RPC_TIMEOUT"),
+            ("quiesce_timeout", "RSIPOD_TRTLLM_QUIESCE_TIMEOUT"),
         )
         return {
             env_key: str(getattr(parsed, attr))
@@ -601,12 +601,12 @@ class TrtllmLab(BaseLab):
         return plan, extra
 
     def _start_mpi_engine(self) -> tuple[lab_base.RecaptureCoordinator, list[str]]:
-        self._mpi_hook_dir = tempfile.mkdtemp(prefix="rsibox-trtllm-hook-")
-        self._mpi_sock_dir = tempfile.mkdtemp(prefix="rsibox-trtllm-mpi-", dir="/tmp")
+        self._mpi_hook_dir = tempfile.mkdtemp(prefix="rsipod-trtllm-hook-")
+        self._mpi_sock_dir = tempfile.mkdtemp(prefix="rsipod-trtllm-mpi-", dir="/tmp")
         with open(os.path.join(self._mpi_hook_dir, "sitecustomize.py"), "w", encoding="utf-8") as handle:
             handle.write(mpi_hook.SITECUSTOMIZE_SOURCE)
 
-        driver_endpoint = ipc.short_sock_path(prefix="rsibox-trtllm-drv")
+        driver_endpoint = ipc.short_sock_path(prefix="rsipod-trtllm-drv")
         driver_config = {
             "action": "driver",
             "mode": self.engine_mode,
@@ -667,9 +667,9 @@ class TrtllmLab(BaseLab):
             for rank_index in range(self.rank_count):
                 worker_name = f"rank{rank_index}"
                 endpoint = (
-                    tempfile.mkdtemp(prefix=f"rsibox-trtllm-chan-r{rank_index}-")
+                    tempfile.mkdtemp(prefix=f"rsipod-trtllm-chan-r{rank_index}-")
                     if self.transport == "file"
-                    else ipc.short_sock_path(prefix=f"rsibox-trtllm-r{rank_index}")
+                    else ipc.short_sock_path(prefix=f"rsipod-trtllm-r{rank_index}")
                 )
                 worker_config = {
                     "action": "worker",

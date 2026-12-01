@@ -2,9 +2,9 @@
 EXTENDS Naturals
 
 (*
- * Bounded pre-fork guard ordering & poison-refusal protocol for RSIBox:
+ * Bounded pre-fork guard ordering & poison-refusal protocol for RSIPod:
  * core/livelab/forksafe.py (install_all_guards, unpatch_child) &
- * core/livelab/rsibox/services/zygote.py (ZygoteService).
+ * core/livelab/rsipod/services/zygote.py (ZygoteService).
  * Models guard installation, Triton pin/unpin around module preloading,
  * fail-closed CUDA driver poison refusal, and child unpatching after fork.
  *)

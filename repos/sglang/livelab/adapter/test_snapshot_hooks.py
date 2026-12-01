@@ -23,7 +23,7 @@ for search_path in (str(LIVELAB_DIR), str(CORE_LIVELAB)):
 from adapter import SglangQuiesceHooks  # noqa: E402
 from adapter.lab import SglangLab  # noqa: E402
 from adapter.snapshot_hooks import DEFAULT_WARMUP_WORKLOAD  # noqa: E402
-from rsibox.warm import (  # noqa: E402
+from rsipod.warm import (  # noqa: E402
     DiskStore,
     DynamoGmsStore,
     DynamoK8sSnapshotDriver,

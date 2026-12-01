@@ -17,7 +17,7 @@ rank and pid.
 
 `KernelWorkerExtension` is vLLM's `--worker-extension-cls` (each rank serves a `Side`, side.py, built
 on this `Endpoint`): the engine-core host (host.py) calls
-`collective_rpc("rsibox_kernel", args=(method, payload))` from inside its busy loop, so every
+`collective_rpc("rsipod_kernel", args=(method, payload))` from inside its busy loop, so every
 rank handles the same call between the same two steps. The rank's endpoint is made at its first
 call. Lab use only: it runs code sent to it.
 """
@@ -26,7 +26,7 @@ import os
 import sys
 import traceback
 
-from rsibox.lab import ENDPOINT_METHODS as METHODS, RoleEndpoint as Endpoint  # noqa: F401
+from rsipod.lab import ENDPOINT_METHODS as METHODS, RoleEndpoint as Endpoint  # noqa: F401
 from kernel import findings as F
 
 
@@ -107,10 +107,10 @@ def _hook_v1_callable(wrapper, guard):
     from .graph_guard import graph_key
     from .side import stream_capturing
     cls = type(wrapper)
-    if not getattr(cls, "_rsibox_call_hooked", False):
+    if not getattr(cls, "_rsipod_call_hooked", False):
         orig_call = cls.__call__
         def guarded_call(self, *args, **kwargs):
-            if (g := getattr(self, "_rsibox_guard", None)) is not None and not stream_capturing() and not getattr(getattr(self, "runner", None), "capturing", False):
+            if (g := getattr(self, "_rsipod_guard", None)) is not None and not stream_capturing() and not getattr(getattr(self, "runner", None), "capturing", False):
                 raw_mode = getattr(self, "runtime_mode", None)
                 entries, mode = _v1_entries(self), ("PIECEWISE" if raw_mode is None else raw_mode)
                 if _v1_fc_should_replay(raw_mode):
@@ -124,8 +124,8 @@ def _hook_v1_callable(wrapper, guard):
                         if not capturing_entry:
                             g.check_before_replay(graph_key(getattr(desc, "cg_mode", None) or mode, lookup_key), kwargs.get("input_sig"))
             return orig_call(self, *args, **kwargs)
-        guarded_call.__wrapped__, cls.__call__, cls._rsibox_call_hooked = orig_call, guarded_call, True
-    wrapper._rsibox_guard = guard
+        guarded_call.__wrapped__, cls.__call__, cls._rsipod_call_hooked = orig_call, guarded_call, True
+    wrapper._rsipod_guard = guard
 
 def install_replay_guard(worker, guard):
     """Hook real vLLM V1 (`__call__`) and V2 (`run_fullgraph`) replay paths and stamp startup graphs."""
@@ -150,7 +150,7 @@ def install_replay_guard(worker, guard):
 
 
 class KernelWorkerExtension:
-    def rsibox_kernel_endpoint(self):
+    def rsipod_kernel_endpoint(self):
         """This rank's side (side.py), made at the first call. It wraps this rank's
         execute_model (a step starts) and sample_tokens (the same step, later) to keep the
         side's per-step version log and installs zero-overhead CUDA-graph replay guards."""
@@ -169,19 +169,19 @@ class KernelWorkerExtension:
                 pass
         return _ENDPOINT[0]
 
-    def rsibox_graph_guard(self):
+    def rsipod_graph_guard(self):
         """Return this rank's `GraphReplayGuard`."""
-        return self.rsibox_kernel_endpoint().graph_guard
+        return self.rsipod_kernel_endpoint().graph_guard
 
-    def rsibox_check_graph_replay(self, key, input_sig=None):
+    def rsipod_check_graph_replay(self, key, input_sig=None):
         """O(1) fail-closed check before replaying `key` (zero overhead at epoch 0)."""
-        guard = self.rsibox_kernel_endpoint().graph_guard
+        guard = self.rsipod_kernel_endpoint().graph_guard
         guard.check_before_replay(key, input_sig)
 
-    def rsibox_kernel(self, method, payload=None):
+    def rsipod_kernel(self, method, payload=None):
         """The kernel participant protocol on this rank. Returns an ok-dict, never raises."""
         try:
-            endpoint = self.rsibox_kernel_endpoint()
+            endpoint = self.rsipod_kernel_endpoint()
         except BaseException as error:
             return F.not_ok(
                 f"endpoint: {type(error).__name__}: {error}",

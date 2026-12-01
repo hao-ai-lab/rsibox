@@ -1,4 +1,4 @@
-"""Shared stdlib helpers for RSIBox rstack deterministic gate scripts."""
+"""Shared stdlib helpers for RSIPod rstack deterministic gate scripts."""
 from __future__ import annotations
 
 import json

@@ -124,7 +124,7 @@ _counter = itertools.count(1)
 def _load_fake_tree(prefix, overrides=None, only=None):
     """Load isolated copies of `only` (default all 4) modules under `<prefix>.<module>`."""
     sources = {k: v for k, v in {**FAKE_SOURCES, **(overrides or {})}.items() if only is None or k in only}
-    root = tempfile.mkdtemp(prefix=f"rsibox-fake-{prefix}-")
+    root = tempfile.mkdtemp(prefix=f"rsipod-fake-{prefix}-")
     loaded = []
     for mod_name, text in sources.items():
         aliased = f"{prefix}.{mod_name.split('.', 1)[1]}"
@@ -194,7 +194,7 @@ class FakeBackend:
         self.w_prefix, self.c_prefix = f"fvw{tag}", f"fvc{tag}"
         w_root, w_mods = _load_fake_tree(self.w_prefix, only=CL.WORKER_MODULES)
         c_root, c_mods = _load_fake_tree(self.c_prefix, only=CL.CORE_MODULES)
-        self.host_dir = tempfile.mkdtemp(prefix="rsibox-fake-host-")
+        self.host_dir = tempfile.mkdtemp(prefix="rsipod-fake-host-")
         self._roots.extend([w_root, c_root, self.host_dir])
         self._loaded.extend(w_mods + c_mods)
 
@@ -313,7 +313,7 @@ class ConformanceOnFakeVllmTest(unittest.TestCase):
                 [sys.executable, "-c", "import os, subprocess, sys; "
                  "p = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'], "
                  "stdout=subprocess.DEVNULL); print(p.pid, flush=True); input(); os._exit(0)"],
-                env={**os.environ, "RSIBOX_LIVE_RECONFIG_DIR": marker},
+                env={**os.environ, "RSIPOD_LIVE_RECONFIG_DIR": marker},
                 stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, start_new_session=True,
             ) as leader:
                 worker = int(leader.stdout.readline())
@@ -416,37 +416,37 @@ class FarmAndHelpersTest(unittest.TestCase):
             "--", "--max-model-len", "1024",
         ])
         self.assertEqual(env, {
-            "RSIBOX_VLLM_MODEL": "Qwen/Qwen3-8B",
-            "RSIBOX_VLLM_VENV": os.path.abspath("rel-venv"),
-            "RSIBOX_VLLM_WORK": os.path.abspath("rel-work"),
-            "RSIBOX_VLLM_PORT": "19000",
-            "RSIBOX_VLLM_TP": "2",
-            "RSIBOX_VLLM_CHECK_TIMEOUT": "45.5",
-            "RSIBOX_VLLM_SHARE_GPU": "0",
-            "RSIBOX_VLLM_EXTRA": "--seed 0 --enforce-eager --max-model-len 1024",
+            "RSIPOD_VLLM_MODEL": "Qwen/Qwen3-8B",
+            "RSIPOD_VLLM_VENV": os.path.abspath("rel-venv"),
+            "RSIPOD_VLLM_WORK": os.path.abspath("rel-work"),
+            "RSIPOD_VLLM_PORT": "19000",
+            "RSIPOD_VLLM_TP": "2",
+            "RSIPOD_VLLM_CHECK_TIMEOUT": "45.5",
+            "RSIPOD_VLLM_SHARE_GPU": "0",
+            "RSIPOD_VLLM_EXTRA": "--seed 0 --enforce-eager --max-model-len 1024",
         })
         minimal = CL.VllmLab.launch_environment(["--model", "/models/qwen"])
-        self.assertEqual(minimal, {"RSIBOX_VLLM_MODEL": "/models/qwen"})
-        self.assertNotIn("RSIBOX_VLLM_TP", minimal)
-        self.assertNotIn("RSIBOX_VLLM_EXTRA", minimal)
+        self.assertEqual(minimal, {"RSIPOD_VLLM_MODEL": "/models/qwen"})
+        self.assertNotIn("RSIPOD_VLLM_TP", minimal)
+        self.assertNotIn("RSIPOD_VLLM_EXTRA", minimal)
         only_tail = CL.VllmLab.launch_environment(["--model", "/models/qwen", "--", "--enforce-eager"])
-        self.assertEqual(only_tail["RSIBOX_VLLM_EXTRA"], "--enforce-eager")
+        self.assertEqual(only_tail["RSIPOD_VLLM_EXTRA"], "--enforce-eager")
 
-        # `rsibox conformance vllm --real -- --model ...` forwards a leading "--".
+        # `rsipod conformance vllm --real -- --model ...` forwards a leading "--".
         leading = CL.VllmLab.launch_environment(["--", "--model", "/models/qwen", "--tp", "2"])
-        self.assertEqual(leading, {"RSIBOX_VLLM_MODEL": "/models/qwen", "RSIBOX_VLLM_TP": "2"})
+        self.assertEqual(leading, {"RSIPOD_VLLM_MODEL": "/models/qwen", "RSIPOD_VLLM_TP": "2"})
 
         leading_with_tail = CL.VllmLab.launch_environment(
             ["--", "--model=/models/qwen", "--", "--enforce-eager", "--max-model-len", "1024"]
         )
         self.assertEqual(leading_with_tail, {
-            "RSIBOX_VLLM_MODEL": "/models/qwen",
-            "RSIBOX_VLLM_EXTRA": "--enforce-eager --max-model-len 1024",
+            "RSIPOD_VLLM_MODEL": "/models/qwen",
+            "RSIPOD_VLLM_EXTRA": "--enforce-eager --max-model-len 1024",
         })
 
-        # Preset RSIBOX_VLLM_MODEL + raw serve flags behind a single leading "--".
+        # Preset RSIPOD_VLLM_MODEL + raw serve flags behind a single leading "--".
         raw_tail_only = CL.VllmLab.launch_environment(["--", "--enforce-eager", "--max-model-len", "1024"])
-        self.assertEqual(raw_tail_only, {"RSIBOX_VLLM_EXTRA": "--enforce-eager --max-model-len 1024"})
+        self.assertEqual(raw_tail_only, {"RSIPOD_VLLM_EXTRA": "--enforce-eager --max-model-len 1024"})
 
     def test_install_and_fresh_check_accept_stacked_unified_diffs_and_refuse_stale_diff(self):
         lab = make_cpu_lab()
@@ -546,16 +546,16 @@ class VllmLabMultiInstanceAndCloseTest(unittest.TestCase):
                   mock.patch.object(CL.VllmLab, "_start_server", self._make_stub_start(started)),
                   mock.patch.object(CL.VllmLab, "_server_at_base", return_value=True)):
                 with mock.patch.dict(os.environ, {
-                    "RSIBOX_VLLM_MODEL": "m",
-                    "RSIBOX_VLLM_PORT": "18600",
-                    "RSIBOX_VLLM_WORK": os.path.join(tmp, "w0"),
+                    "RSIPOD_VLLM_MODEL": "m",
+                    "RSIPOD_VLLM_PORT": "18600",
+                    "RSIPOD_VLLM_WORK": os.path.join(tmp, "w0"),
                     "CUDA_VISIBLE_DEVICES": "2",
                 }):
                     lab0 = CL.VllmLab(shared=True)
                 with mock.patch.dict(os.environ, {
-                    "RSIBOX_VLLM_MODEL": "m",
-                    "RSIBOX_VLLM_PORT": "18601",
-                    "RSIBOX_VLLM_WORK": os.path.join(tmp, "w1"),
+                    "RSIPOD_VLLM_MODEL": "m",
+                    "RSIPOD_VLLM_PORT": "18601",
+                    "RSIPOD_VLLM_WORK": os.path.join(tmp, "w1"),
                     "CUDA_VISIBLE_DEVICES": "3",
                 }):
                     lab1 = CL.VllmLab(shared=True)
@@ -587,9 +587,9 @@ class VllmLabMultiInstanceAndCloseTest(unittest.TestCase):
             with (mock.patch.object(CL, "_site_packages", return_value=site),
                   mock.patch.object(CL.VllmLab, "_start_server", self._make_stub_start(started)),
                   mock.patch.dict(os.environ, {
-                      "RSIBOX_VLLM_MODEL": "m",
-                      "RSIBOX_VLLM_PORT": "18610",
-                      "RSIBOX_VLLM_WORK": os.path.join(tmp, "w"),
+                      "RSIPOD_VLLM_MODEL": "m",
+                      "RSIPOD_VLLM_PORT": "18610",
+                      "RSIPOD_VLLM_WORK": os.path.join(tmp, "w"),
                   })):
                 lab_a = CL.VllmLab(shared=False)
                 lab_b = CL.VllmLab(shared=False)
@@ -620,9 +620,9 @@ class VllmLabMultiInstanceAndCloseTest(unittest.TestCase):
             site = self._make_fake_site(tmp)
             started = []
             env = {
-                "RSIBOX_VLLM_MODEL": "m",
-                "RSIBOX_VLLM_PORT": "18620",
-                "RSIBOX_VLLM_WORK": os.path.join(tmp, "shared_w"),
+                "RSIPOD_VLLM_MODEL": "m",
+                "RSIPOD_VLLM_PORT": "18620",
+                "RSIPOD_VLLM_WORK": os.path.join(tmp, "shared_w"),
                 "CUDA_VISIBLE_DEVICES": "2",
             }
             with (mock.patch.object(CL, "_site_packages", return_value=site),
@@ -683,9 +683,9 @@ class VllmLabMultiInstanceAndCloseTest(unittest.TestCase):
                   mock.patch.object(CL.VllmLab, "_start_server", self._make_stub_start(started)),
                   mock.patch.object(CL.SS, "Session", side_effect=RuntimeError("session boom")),
                   mock.patch.dict(os.environ, {
-                      "RSIBOX_VLLM_MODEL": "m",
-                      "RSIBOX_VLLM_PORT": "18625",
-                      "RSIBOX_VLLM_WORK": os.path.join(tmp, "fail_init"),
+                      "RSIPOD_VLLM_MODEL": "m",
+                      "RSIPOD_VLLM_PORT": "18625",
+                      "RSIPOD_VLLM_WORK": os.path.join(tmp, "fail_init"),
                   })):
                 with self.assertRaisesRegex(RuntimeError, "session boom"):
                     CL.VllmLab(shared=False)
@@ -703,9 +703,9 @@ class VllmLabMultiInstanceAndCloseTest(unittest.TestCase):
                   mock.patch.object(CL.VllmLab, "_start_server", self._make_stub_start(started)),
                   mock.patch.object(CL.VllmLab, "_server_at_base", return_value=True)):
                 with mock.patch.dict(os.environ, {
-                    "RSIBOX_VLLM_MODEL": "m",
-                    "RSIBOX_VLLM_PORT": "18626",
-                    "RSIBOX_VLLM_WORK": os.path.join(tmp, "sibling"),
+                    "RSIPOD_VLLM_MODEL": "m",
+                    "RSIPOD_VLLM_PORT": "18626",
+                    "RSIPOD_VLLM_WORK": os.path.join(tmp, "sibling"),
                     "CUDA_VISIBLE_DEVICES": "2",
                 }):
                     sibling = CL.VllmLab(shared=True)
@@ -723,9 +723,9 @@ class VllmLabMultiInstanceAndCloseTest(unittest.TestCase):
 
             raced_srv = NS(port=18627, alive=raced_alive, stop=raced_stop, start_s=0.01)
             target_env = {
-                "RSIBOX_VLLM_MODEL": "m",
-                "RSIBOX_VLLM_PORT": "18627",
-                "RSIBOX_VLLM_WORK": os.path.join(tmp, "target"),
+                "RSIPOD_VLLM_MODEL": "m",
+                "RSIPOD_VLLM_PORT": "18627",
+                "RSIPOD_VLLM_WORK": os.path.join(tmp, "target"),
                 "CUDA_VISIBLE_DEVICES": "3",
             }
             with (mock.patch.object(CL, "_site_packages", return_value=site),
@@ -769,9 +769,9 @@ class VllmLabMultiInstanceAndCloseTest(unittest.TestCase):
             with (mock.patch.object(CL, "_site_packages", return_value=site),
                   mock.patch.object(CL.VllmLab, "_start_server", self._make_stub_start(started)),
                   mock.patch.dict(os.environ, {
-                      "RSIBOX_VLLM_MODEL": "m",
-                      "RSIBOX_VLLM_PORT": "18640",
-                      "RSIBOX_VLLM_WORK": os.path.join(tmp, "promo"),
+                      "RSIPOD_VLLM_MODEL": "m",
+                      "RSIPOD_VLLM_PORT": "18640",
+                      "RSIPOD_VLLM_WORK": os.path.join(tmp, "promo"),
                       "CUDA_VISIBLE_DEVICES": "2",
                   })):
                 lab = CL.VllmLab(shared=True)
@@ -794,7 +794,7 @@ class VllmLabMultiInstanceAndCloseTest(unittest.TestCase):
             self.assertIs(CL.VllmLab._shared_servers[lab.server_key], shadow)
 
     def test_sandbox_pool_drain_and_close_stop_unshared_vllm_labs(self):
-        from rsibox.pool import PoolSlot, SandboxPool
+        from rsipod.pool import PoolSlot, SandboxPool
 
         with tempfile.TemporaryDirectory() as tmp:
             site = self._make_fake_site(tmp)
@@ -804,16 +804,16 @@ class VllmLabMultiInstanceAndCloseTest(unittest.TestCase):
                   mock.patch.object(CL.VllmLab, "_ctl", return_value={"ok": True}),
                   mock.patch.object(CL.VllmLab, "status", return_value={"state": "base"})):
                 with mock.patch.dict(os.environ, {
-                    "RSIBOX_VLLM_MODEL": "m",
-                    "RSIBOX_VLLM_PORT": "18630",
-                    "RSIBOX_VLLM_WORK": os.path.join(tmp, "p0"),
+                    "RSIPOD_VLLM_MODEL": "m",
+                    "RSIPOD_VLLM_PORT": "18630",
+                    "RSIPOD_VLLM_WORK": os.path.join(tmp, "p0"),
                     "CUDA_VISIBLE_DEVICES": "2",
                 }):
                     lab0 = CL.VllmLab(shared=False)
                 with mock.patch.dict(os.environ, {
-                    "RSIBOX_VLLM_MODEL": "m",
-                    "RSIBOX_VLLM_PORT": "18631",
-                    "RSIBOX_VLLM_WORK": os.path.join(tmp, "p1"),
+                    "RSIPOD_VLLM_MODEL": "m",
+                    "RSIPOD_VLLM_PORT": "18631",
+                    "RSIPOD_VLLM_WORK": os.path.join(tmp, "p1"),
                     "CUDA_VISIBLE_DEVICES": "3",
                 }):
                     lab1 = CL.VllmLab(shared=False)

@@ -1,11 +1,11 @@
-"""AST-based architecture and boundary guards for RSIBox.
+"""AST-based architecture and boundary guards for RSIPod.
 
 Pure AST + stdlib static checks (zero runtime imports of engine code or torch):
 1. `core/livelab/` (excluding `survey/fixture`) never imports `repos` or engine-private adapters.
-2. `core/livelab/kernel/` non-test runtime modules never import `rsibox`.
+2. `core/livelab/kernel/` non-test runtime modules never import `rsipod`.
 3. `core/livelab/kernel/` leaf modules never import orchestrator modules.
 4. `repos/<engine>/` adapters never import `repos.<other>`.
-5. `core/livelab/kernel/` and `core/livelab/rsibox/warm/` non-test runtime files contain no
+5. `core/livelab/kernel/` and `core/livelab/rsipod/warm/` non-test runtime files contain no
    hardcoded loopback/localhost URLs or private LAN IP literals.
 """
 from __future__ import annotations
@@ -19,13 +19,13 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[1]
 LIVELAB_DIR = REPO_ROOT / "core" / "livelab"
 KERNEL_DIR = LIVELAB_DIR / "kernel"
-WARM_DIR = LIVELAB_DIR / "rsibox" / "warm"
+WARM_DIR = LIVELAB_DIR / "rsipod" / "warm"
 REPOS_DIR = REPO_ROOT / "repos"
 
-_FORBIDDEN_CORE_PACKAGES = frozenset({"repos", "adapter", "rsibox_megatron"})
+_FORBIDDEN_CORE_PACKAGES = frozenset({"repos", "adapter", "rsipod_megatron"})
 # Existing test-only exception: tests MegatronLab.launch_environment CLI env mapping.
 _CORE_TEST_IMPORT_ALLOWLIST: dict[str, frozenset[str]] = {
-    "core/livelab/rsibox/test_lab_cli.py": frozenset({"rsibox_megatron"}),
+    "core/livelab/rsipod/test_lab_cli.py": frozenset({"rsipod_megatron"}),
 }
 
 _KERNEL_LEAF_MODULES = frozenset({"findings", "identity", "receipt", "locate"})
@@ -113,20 +113,20 @@ class ArchitectureGuardsTests(unittest.TestCase):
                     violations.append(f"{rel_posix}:{lineno} imports {module}")
         self.assertEqual(violations, [])
 
-    def test_kernel_never_imports_rsibox(self) -> None:
-        """Non-test files under `core/livelab/kernel/` never import `rsibox`."""
+    def test_kernel_never_imports_rsipod(self) -> None:
+        """Non-test files under `core/livelab/kernel/` never import `rsipod`."""
         violations: list[str] = []
         for path in _iter_py_files(KERNEL_DIR, exclude_tests=True):
             rel_posix = path.relative_to(REPO_ROOT).as_posix()
             for lineno, level, module, names in _iter_imports(path):
                 resolved = _resolve_relative_module(path, level, module) if level > 0 else module
                 parts = resolved.split(".") if resolved else []
-                is_rsibox = (
-                    (parts and parts[0] == "rsibox")
-                    or parts[:3] == ["core", "livelab", "rsibox"]
-                    or (parts == ["core", "livelab"] and "rsibox" in names)
+                is_rsipod = (
+                    (parts and parts[0] == "rsipod")
+                    or parts[:3] == ["core", "livelab", "rsipod"]
+                    or (parts == ["core", "livelab"] and "rsipod" in names)
                 )
-                if is_rsibox:
+                if is_rsipod:
                     violations.append(f"{rel_posix}:{lineno} imports {resolved or '.'} ({names})")
         self.assertEqual(violations, [])
 
@@ -184,7 +184,7 @@ class ArchitectureGuardsTests(unittest.TestCase):
                         for target in targets:
                             if target not in (engine, engine_mod):
                                 violations.append(f"{rel_posix}:{lineno} ({engine}) imports repos.{target}")
-                    elif parts[0] == "rsibox_megatron" and engine != "megatron":
+                    elif parts[0] == "rsipod_megatron" and engine != "megatron":
                         violations.append(f"{rel_posix}:{lineno} ({engine}) imports {module}")
         self.assertEqual(violations, [])
 

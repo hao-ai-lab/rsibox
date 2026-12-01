@@ -1,4 +1,4 @@
-"""KernelLab & ToyKernelLab: RSIBox live labs for standalone Triton `@triton.jit` and CUDA `.cu` operators."""
+"""KernelLab & ToyKernelLab: RSIPod live labs for standalone Triton `@triton.jit` and CUDA `.cu` operators."""
 from __future__ import annotations
 
 import argparse, contextlib, json, os, subprocess, sys, tempfile, time
@@ -7,8 +7,8 @@ from typing import Any
 
 from adapter.worker import require_kernel_deps, resolve_backend, split_kernel_output, validate_positive_int
 from kernel import coordinator
-from rsibox import harness, ipc, proc
-from rsibox.lab import BaseLab, RecaptureCoordinator
+from rsipod import harness, ipc, proc
+from rsipod.lab import BaseLab, RecaptureCoordinator
 
 CPU_MODULES = ("adapter.kernel_ops", "adapter.worker")
 GPU_MODULES = ("adapter.kernel_ops", "adapter.triton_kernels", "adapter.worker")
@@ -21,7 +21,7 @@ _PATCH_SPECS = {
 
 def _env_config() -> dict[str, Any]:
     g = os.environ.get
-    return {"backend": g("RSIBOX_KERNEL_BACKEND", "auto"), "numel": int(g("RSIBOX_KERNEL_NUMEL", "4096")), "block_size": int(g("RSIBOX_KERNEL_BLOCK_SIZE", "128")), "seed": int(g("RSIBOX_KERNEL_SEED", "42")), "iters": int(g("RSIBOX_KERNEL_ITERS", "5")), "device": g("RSIBOX_KERNEL_DEVICE", "cuda:0")}
+    return {"backend": g("RSIPOD_KERNEL_BACKEND", "auto"), "numel": int(g("RSIPOD_KERNEL_NUMEL", "4096")), "block_size": int(g("RSIPOD_KERNEL_BLOCK_SIZE", "128")), "seed": int(g("RSIPOD_KERNEL_SEED", "42")), "iters": int(g("RSIPOD_KERNEL_ITERS", "5")), "device": g("RSIPOD_KERNEL_DEVICE", "cuda:0")}
 
 
 def _enter_critical_region(hook: Any):
@@ -32,7 +32,7 @@ def _enter_critical_region(hook: Any):
 
 
 class KernelLab(BaseLab):
-    """RSIBox live lab over resident Triton `@triton.jit` / CUDA `.cu` / CPU kernel workers."""
+    """RSIPod live lab over resident Triton `@triton.jit` / CUDA `.cu` / CPU kernel workers."""
 
     name, package, threaded_check = "kernel", "adapter", True
 
@@ -44,25 +44,25 @@ class KernelLab(BaseLab):
         is_cpu = self._resolved_backend == "cpu"
         self._init_modules = list(modules if modules is not None else (GPU_MODULES if self._resolved_backend == "triton" else CPU_MODULES))
         self.startup_timeout = float(startup_timeout if startup_timeout is not None else (15.0 if is_cpu else 120.0))
-        ct = float(check_timeout if check_timeout is not None else os.environ.get("RSIBOX_KERNEL_CHECK_TIMEOUT", "2.0" if is_cpu else "30.0"))
+        ct = float(check_timeout if check_timeout is not None else os.environ.get("RSIPOD_KERNEL_CHECK_TIMEOUT", "2.0" if is_cpu else "30.0"))
         self.kernel_service, self.critical_region, self._worker, self._gen = kernel_service, critical_region, None, 0
         super().__init__(receipts=receipts, check_timeout=ct, rpc_timeout=rpc_timeout, weight_store=weight_store, recovery_driver=recovery_driver, auto_spawn=auto_spawn)
 
     @classmethod
     def launch_environment(cls, args: list[str]) -> dict[str, str]:
-        """Parse `--real` CLI flags into `RSIBOX_KERNEL_*` env vars without eager GPU imports."""
-        p = argparse.ArgumentParser(prog="rsibox conformance kernel --real", allow_abbrev=False)
+        """Parse `--real` CLI flags into `RSIPOD_KERNEL_*` env vars without eager GPU imports."""
+        p = argparse.ArgumentParser(prog="rsipod conformance kernel --real", allow_abbrev=False)
         for flag, default, typ in (("--backend", "auto", str), ("--numel", 4096, int), ("--block-size", 128, int), ("--seed", 42, int), ("--iters", 5, int), ("--device", "cuda:0", str), ("--check-timeout", 30.0, float)):
             p.add_argument(flag, default=default, type=typ)
         ns = p.parse_args(list(args[1:] if args[:1] == ["--"] else args))
-        return {f"RSIBOX_KERNEL_{k.upper()}": str(getattr(ns, k)) for k in ("backend", "numel", "block_size", "seed", "iters", "device", "check_timeout")}
+        return {f"RSIPOD_KERNEL_{k.upper()}": str(getattr(ns, k)) for k in ("backend", "numel", "block_size", "seed", "iters", "device", "check_timeout")}
 
     def default_workload(self) -> dict[str, Any]:
         return {k: int(self.config[k]) for k in ("numel", "block_size", "iters")}
 
     def _livelab_paths(self) -> tuple[str, str]:
         ll = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        return ll, os.path.abspath(os.environ.get("RSIBOX_LIVELAB") or os.path.join(ll, "..", "..", "..", "core", "livelab"))
+        return ll, os.path.abspath(os.environ.get("RSIPOD_LIVELAB") or os.path.join(ll, "..", "..", "..", "core", "livelab"))
 
     def _start_engine(self) -> tuple[Any, list[str]]:
         if str(self.config.get("backend", "auto")) != "cpu":

@@ -15,7 +15,7 @@ Every verb returns a plain dict with `cost_s` (seconds) and never raises (`confo
 | `uninstall(id=None)` | Reverts `id` (default newest) and any later edits in place, newest first | `{ok, undone, state, cost_s}` (`state`: `base \| edited \| poisoned`) |
 | `status()` | Reports live lab state and code identity digest per participant | `{ok, state, txns, fingerprint, poison}` (+ `identity` on `Session`-backed labs; custom-session labs such as `MegatronLab` or `VerlConformanceLab` may omit `identity`). `state` is `base \| edited \| poisoned`; `fingerprint` embeds process-local `id(code_obj)` and therefore changes across `reset("respawn")`, whereas `identity["modules"]` (and `box["modules_digest"]` over HTTP) is the process-invariant SHA-256 content hash |
 
-> **Fresh-process verification (`fresh_check`):** Conformance labs and `Box`/`Client`/`rsibox fresh-check` also expose `fresh_check(patch=None, workload=None) -> {ok, output, ...}` to run `workload` in a clean subprocess from base files plus `patch` (`None` for fresh base). Labs that do not implement it return `{ok: false, codes: ["unsupported"], ...}` over HTTP.
+> **Fresh-process verification (`fresh_check`):** Conformance labs and `Box`/`Client`/`rsipod fresh-check` also expose `fresh_check(patch=None, workload=None) -> {ok, output, ...}` to run `workload` in a clean subprocess from base files plus `patch` (`None` for fresh base). Labs that do not implement it return `{ok: false, codes: ["unsupported"], ...}` over HTTP.
 
 ## How `install` refreshes (by function group)
 
@@ -60,7 +60,7 @@ measurements, and the cost of each call.
 
 A transaction leaves linked records that share its `id`, appended to one file: `txn` when it
 runs, `proof` after the workload ran, `undo` whenever it is undone. Every record has
-`schema` (`rsibox-receipt/proposed-v1`), `kind`, `id`, and `writer: {pid, written_at}` added
+`schema` (`rsipod-receipt/proposed-v1`), `kind`, `id`, and `writer: {pid, written_at}` added
 by the writer.
 
 `txn`: the transaction. Phase 1 (prepare, the vote) runs while the engine steps; phase 2

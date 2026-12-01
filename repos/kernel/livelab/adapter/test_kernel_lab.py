@@ -16,7 +16,7 @@ from adapter import kernel_ops
 from adapter.lab import CPU_MODULES, KernelLab, ToyKernelLab, _PATCH_SPECS, _enter_critical_region
 from adapter.worker import KernelWorker, require_kernel_deps, validate_positive_int
 from conformance import cases
-from rsibox import harness
+from rsipod import harness
 
 
 def _gpu_backend_available(backend: str = "triton") -> bool:
@@ -118,7 +118,7 @@ class KernelLabGoldenTests(unittest.TestCase):
                     self.mode = mode
                     self.launch_fused_affine_silu = mock.MagicMock()
 
-            with mock.patch.dict(os.environ, {"RSIBOX_NVCC": fake_nvcc}, clear=False), \
+            with mock.patch.dict(os.environ, {"RSIPOD_NVCC": fake_nvcc}, clear=False), \
                  mock.patch("adapter.kernel_ops.ctypes.CDLL", side_effect=_FakeLib):
                 kernel_ops._CU_LIBS.clear()
                 b1 = kernel_ops.compile_and_load_cuda(kernel_ops.cuda_kernel_source(), build_root=tmp, arch="100", use_cache=True)
@@ -156,9 +156,9 @@ class KernelLabGoldenTests(unittest.TestCase):
                 KernelLab({"backend": "cpu", "numel": bad}, auto_spawn=False)
 
         env_vars = KernelLab.launch_environment(["--backend", "triton", "--numel", "16384", "--block-size", "256"])
-        self.assertEqual(env_vars["RSIBOX_KERNEL_BACKEND"], "triton")
-        self.assertEqual(env_vars["RSIBOX_KERNEL_NUMEL"], "16384")
-        self.assertEqual(env_vars["RSIBOX_KERNEL_BLOCK_SIZE"], "256")
+        self.assertEqual(env_vars["RSIPOD_KERNEL_BACKEND"], "triton")
+        self.assertEqual(env_vars["RSIPOD_KERNEL_NUMEL"], "16384")
+        self.assertEqual(env_vars["RSIPOD_KERNEL_BLOCK_SIZE"], "256")
 
         if not _gpu_backend_available("triton"):
             with self.assertRaisesRegex(RuntimeError, "requires torch|CUDA requested|requires triton"):
@@ -220,7 +220,7 @@ class KernelLabGoldenTests(unittest.TestCase):
             os.chmod(fake_nvcc, 0o755)
             fake_lib = types.SimpleNamespace(launch_fused_affine_silu=mock.MagicMock(return_value=0))
             with mock.patch.dict(sys.modules, {"torch": fake_torch}), \
-                 mock.patch.dict(os.environ, {"RSIBOX_NVCC": fake_nvcc}, clear=False), \
+                 mock.patch.dict(os.environ, {"RSIPOD_NVCC": fake_nvcc}, clear=False), \
                  mock.patch("importlib.util.find_spec", side_effect=lambda n, *a, **kw: object() if n == "torch" else orig_find_spec(n, *a, **kw)), \
                  mock.patch("adapter.kernel_ops.ctypes.CDLL", return_value=fake_lib):
                 kernel_ops._CU_LIBS.clear()

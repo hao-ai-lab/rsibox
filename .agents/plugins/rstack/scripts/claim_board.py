@@ -105,7 +105,7 @@ def cmd_status_or_gc(repo: Path, issue: int | None, prune: bool) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="RSIBox atomic issue claim board")
+    parser = argparse.ArgumentParser(description="RSIPod atomic issue claim board")
     parser.add_argument("--repo", type=Path, default=None)
     sub = parser.add_subparsers(dest="cmd", required=True)
     acq = sub.add_parser("acquire")

@@ -5,11 +5,11 @@ import time
 from collections.abc import Sequence
 from typing import Any
 
-from rsibox.warm import Mutability, QuiesceReceipt
+from rsipod.warm import Mutability, QuiesceReceipt
 
 
 class TrtllmQuiesceHooks:
-    """`rsibox.warm.QuiesceHooks` adapter for a live `TrtllmLab` or `ToyTrtllmLab`."""
+    """`rsipod.warm.QuiesceHooks` adapter for a live `TrtllmLab` or `ToyTrtllmLab`."""
 
     mutability: Mutability = "readonly_weights"
 

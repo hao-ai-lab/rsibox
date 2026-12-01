@@ -1,6 +1,6 @@
 # NVIDIA NeMo-RL (`NVIDIA-NeMo/RL` — AutoModel FSDP2 + SGLang GRPO)
 
-The `nemo-rl` live-lab adapter brings RSIBox step-gap hot-reload, AST execution proof, and
+The `nemo-rl` live-lab adapter brings RSIPod step-gap hot-reload, AST execution proof, and
 coupled `S0` rollback to `NVIDIA-NeMo/RL` GRPO post-training (`AutoModel` FSDP2 policy trainer +
 colocated `SGLang` generation workers + GRPO coordinator).
 

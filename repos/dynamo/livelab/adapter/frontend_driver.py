@@ -2,7 +2,7 @@
 from __future__ import annotations
 import contextlib, http.server, json, os, shutil, subprocess, tempfile, threading, time, urllib.request
 from typing import Any, Callable
-from rsibox import proc
+from rsipod import proc
 
 _RUST_SRC = r"""use std::io::{copy, Read, Write}; use std::net::{TcpListener, TcpStream}; use std::{env, process, thread};
 fn handle(mut c: TcpStream, be_addr: String) {

@@ -21,7 +21,7 @@ import subprocess
 import sys
 from datetime import datetime
 
-MARKER = "<!-- rsibox-ci-timing -->"
+MARKER = "<!-- rsipod-ci-timing -->"
 DETAIL_STEP_SECONDS = 2
 STEP_NAME_WIDTH = 70
 

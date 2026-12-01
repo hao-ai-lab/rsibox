@@ -26,8 +26,8 @@ from adapter.worker import (
     restore_automodel_s0,
     snapshot_automodel_s0,
 )
-from rsibox import harness as H
-from rsibox import proc as P
+from rsipod import harness as H
+from rsipod import proc as P
 
 CLIPPED_PG_MOD = "nemo_rl.algorithms.loss.clipped_pg"
 LOSS_FN_MOD = "nemo_rl.algorithms.loss.loss_functions"
@@ -337,7 +337,7 @@ def launch_nemo_rl_runtime(lab: Any) -> dict[str, Any]:
     """Launch real Ray + AutoModel FSDP2 + SGLang runtime for `NemoRlLab`."""
     cfg = dict(lab.config)
     if not str(cfg.get("model") or "").strip():
-        raise ValueError("RSIBOX_NEMORL_MODEL (--model) is required for NemoRlLab real mode")
+        raise ValueError("RSIPOD_NEMORL_MODEL (--model) is required for NemoRlLab real mode")
     st = _start_cluster(cfg, rpc_timeout=lab.rpc_timeout)
     try:
         ray, trainers, rollouts = st["ray"], st["trainers"], st["rollouts"]
@@ -404,7 +404,7 @@ def launch_nemo_rl_runtime(lab: Any) -> dict[str, Any]:
             for i in range(1, len(lab.live_text))
         ]
         ll, core = lab._livelab_paths()
-        tmp = tempfile.mkdtemp(prefix="rsibox-nemorl-fresh-")
+        tmp = tempfile.mkdtemp(prefix="rsipod-nemorl-fresh-")
         overlay = os.path.join(tmp, "overlay")
         stopped = False
         try:
