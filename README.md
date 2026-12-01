@@ -1,5 +1,5 @@
 <p align="center">
-  <img alt="rsipod" src="assets/rsipod-logo.svg" width="360">
+  <img alt="RSIPod" src="assets/rsipod-logo.svg" width="360">
 </p>
 
 <h3 align="center">Live Hot-Reload Sandbox &amp; Multi-Agent GPU Pool for ML Engines</h3>
