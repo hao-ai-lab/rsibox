@@ -1,311 +1,514 @@
 {
-  "meta": {
-    "counts": {
-      "vllm_named_with_result": 9,
-      "unsupported": 6,
-      "vllm_tagged_not_replayed": 3
-    }
-  },
-  "engines": [
+ "meta": {
+  "counts": {
+   "vllm_named_with_result": 9,
+   "megatron_replayed_with_result": 4,
+   "fastvideo_replayed_with_result": 3,
+   "unsupported": 6,
+   "vllm_tagged_not_replayed": 3
+  }
+ },
+ "engines": [
+  {
+   "engine": "vLLM",
+   "aggregate": {
+    "what": "Standing replay of 19 merged upstream vLLM PRs through v1",
+    "when": "2026-11-06/07",
+    "setup": "GB200; Qwen3-8B and Qwen3.5-35B-A3B-FP8; TP1 and TP2; eager and CUDA graphs",
+    "first_pass": {
+     "live_in_place": 8,
+     "forked_restart": 11,
+     "full_restart": 0,
+     "live_edit_to_run_s": "0.38-1.94",
+     "warm_plain_restart_s": "43-231"
+    },
+    "after_fixes": {
+     "live_in_place": 8,
+     "note": "With kernel/reinit.py (PR #156), #62872 (Scheduler.__init__ pure-field addition set() -> {}) installs in place at live-T0 (1.410 s with CUDA graphs [30.4x vs 42.93 s forked restart] and 1.806 s eager [9.5x vs 17.17 s forked restart], undo 1.58 ms [23,440x], on 1x B200 Qwen3-8B TP1, N=3); 'the 7 other in-place PRs were unchanged'."
+    },
+    "forked_restart_s": {
+     "Qwen3-8B": "9.2-68.8",
+     "Qwen3.5-35B-A3B-FP8 TP2 graphs": "115-185"
+    },
+    "bugs_found": 4,
+    "per_pr_table": null,
+    "note": "The repo names only 6 of the 19 PRs. The full per-PR outcome table, titles, diff sizes and measured effects are not in the repo.",
+    "source": "docs/lessons.md:65-81; repos/vllm/kb/lessons.md:5"
+   },
+   "prs": [
     {
-      "engine": "vLLM",
-      "aggregate": {
-        "what": "Standing replay of 19 merged upstream vLLM PRs through v1",
-        "when": "2026-11-06/07",
-        "setup": "GB200; Qwen3-8B and Qwen3.5-35B-A3B-FP8; TP1 and TP2; eager and CUDA graphs",
-        "first_pass": {
-          "live_in_place": 8,
-          "forked_restart": 11,
-          "full_restart": 0,
-          "live_edit_to_run_s": "0.38-1.94",
-          "warm_plain_restart_s": "43-231"
-        },
-        "after_fixes": {
-          "live_in_place": 8,
-          "note": "With kernel/reinit.py (PR #156), #62872 (Scheduler.__init__ pure-field addition set() -> {}) installs in place at live-T0 (1.410 s with CUDA graphs [30.4x vs 42.93 s forked restart] and 1.806 s eager [9.5x vs 17.17 s forked restart], undo 1.58 ms [23,440x], on 1x B200 Qwen3-8B TP1, N=3); 'the 7 other in-place PRs were unchanged'."
-        },
-        "forked_restart_s": {
-          "Qwen3-8B": "9.2-68.8",
-          "Qwen3.5-35B-A3B-FP8 TP2 graphs": "115-185"
-        },
-        "bugs_found": 4,
-        "per_pr_table": null,
-        "note": "The repo names only 6 of the 19 PRs. The full per-PR outcome table, titles, diff sizes and measured effects are not in the repo.",
-        "source": "docs/lessons.md:65-81; repos/vllm/kb/lessons.md:5"
-      },
-      "prs": [
-        {
-          "upstream_repo": "vllm-project/vllm",
-          "pr": 62872,
-          "title": "a `Scheduler.__init__` edit (title not recorded)",
-          "kind": null,
-          "function_groups": [
-            "STATE"
-          ],
-          "diff": {
-            "files": 2,
-            "added": 17,
-            "removed": 8,
-            "note": "vllm/v1/core/sched/scheduler.py + tests"
-          },
-          "installed_live": true,
-          "install_time": "1.410 s graph (30.4x vs 42.93 s forked restart) / 1.806 s eager (9.5x vs 17.17 s forked restart) via constructor_reinit (live-T0, PR #156); undo 1.58 ms (23,440x); first pass: 0.38 s in place; PR #53 forked restart: 16.6 s eager / 51.2 s graph",
-          "check_time": null,
-          "restart_time_replaced": "warm plain restart 43-231 s (range over the replay)",
-          "measured_effect": "none recorded",
-          "source": "docs/lessons.md:75-76; repos/vllm/kb/lessons.md:12,27; PR #156",
-          "note": "Scheduler.__init__ pure-field addition (set() -> {}) installs in place at live-T0 via constructor_reinit (kernel/reinit.py, PR #156): 1.410 s with CUDA graphs (30.4x vs 42.93 s forked restart) and 1.806 s eager (9.5x vs 17.17 s forked restart), undo 1.58 ms (23,440x) on 1x B200 Qwen3-8B TP1, N=3.",
-          "route": "in place (constructor_reinit, PR #156)"
-        },
-        {
-          "upstream_repo": "vllm-project/vllm",
-          "pr": 61323,
-          "title": "norm layer constructors (title not recorded)",
-          "kind": null,
-          "function_groups": [
-            "STATE",
-            "NATIVE"
-          ],
-          "diff": {
-            "files": null,
-            "added": null,
-            "removed": null,
-            "note": "not recorded"
-          },
-          "installed_live": false,
-          "install_time": "forked restart 9.2 s eager / 44.9 s graph (was a plain-restart fallback: 113 s / 195 s)",
-          "check_time": null,
-          "restart_time_replaced": "113 s eager / 195 s graph",
-          "measured_effect": "none recorded",
-          "source": "docs/lessons.md:72-73; repos/vllm/kb/lessons.md:12,20",
-          "note": "First pass: live swap committed with witness 0 (bug), and the forked servers died on a duplicate op name. Fixed in PRs #52 and #53.",
-          "route": "forked restart (constructor_edit)"
-        },
-        {
-          "upstream_repo": "vllm-project/vllm",
-          "pr": 59941,
-          "title": "graph-split decorator edit (title not recorded)",
-          "kind": null,
-          "function_groups": [
-            "GRAPH",
-            "RANKS"
-          ],
-          "diff": {
-            "files": null,
-            "added": null,
-            "removed": null,
-            "note": "not recorded"
-          },
-          "installed_live": false,
-          "install_time": null,
-          "check_time": null,
-          "restart_time_replaced": null,
-          "measured_effect": "none recorded",
-          "source": "docs/lessons.md:74; repos/vllm/kb/lessons.md:13",
-          "note": "First pass at TP2 with CUDA graphs committed with witness 0 on both ranks. After PR #54 it is refused at prepare (`captured_target`) and the component is restarted. Per-PR time not recorded.",
-          "route": "forked restart (captured_target)"
-        },
-        {
-          "upstream_repo": "vllm-project/vllm",
-          "pr": 58231,
-          "title": "Triton kernel edit (title not recorded)",
-          "kind": null,
-          "function_groups": [
-            "GRAPH"
-          ],
-          "diff": {
-            "files": null,
-            "added": null,
-            "removed": null,
-            "note": "not recorded"
-          },
-          "installed_live": false,
-          "install_time": null,
-          "check_time": null,
-          "restart_time_replaced": null,
-          "measured_effect": "none recorded",
-          "source": "repos/vllm/kb/lessons.md:11",
-          "note": "Went to a restart in the replay because a plain code swap cannot rebuild Triton kernels. In-place Triton rebuild landed later (PR #108) and has not been re-run on this PR.",
-          "route": "forked restart"
-        },
-        {
-          "upstream_repo": "vllm-project/vllm",
-          "pr": 61213,
-          "title": "Triton kernel edit (title not recorded)",
-          "kind": null,
-          "function_groups": [
-            "GRAPH"
-          ],
-          "diff": {
-            "files": null,
-            "added": null,
-            "removed": null,
-            "note": "not recorded"
-          },
-          "installed_live": false,
-          "install_time": null,
-          "check_time": null,
-          "restart_time_replaced": null,
-          "measured_effect": "none recorded",
-          "source": "repos/vllm/kb/lessons.md:11",
-          "note": "Same as #58231.",
-          "route": "forked restart"
-        },
-        {
-          "upstream_repo": "vllm-project/vllm",
-          "pr": 62046,
-          "title": "Triton kernel edit (title not recorded)",
-          "kind": null,
-          "function_groups": [
-            "GRAPH"
-          ],
-          "diff": {
-            "files": null,
-            "added": null,
-            "removed": null,
-            "note": "not recorded"
-          },
-          "installed_live": false,
-          "install_time": null,
-          "check_time": null,
-          "restart_time_replaced": null,
-          "measured_effect": "none recorded",
-          "source": "repos/vllm/kb/lessons.md:11",
-          "note": "Same as #58231.",
-          "route": "forked restart"
-        },
-        {
-          "upstream_repo": "vllm-project/vllm",
-          "pr": 57951,
-          "title": "Scheduler hot patch + drain request/prefix queues",
-          "kind": "performance",
-          "function_groups": [
-            "OP",
-            "STATE"
-          ],
-          "diff": {
-            "files": null,
-            "added": null,
-            "removed": null,
-            "note": "not recorded"
-          },
-          "installed_live": true,
-          "install_time": "0.6 s",
-          "check_time": null,
-          "restart_time_replaced": "66.3 s",
-          "measured_effect": "none recorded",
-          "source": "repos/vllm/kb/mechanisms.md:7",
-          "note": "Example row from the earlier PR survey (prototype era), not from the v1 replay."
-        },
-        {
-          "upstream_repo": "vllm-project/vllm",
-          "pr": 57140,
-          "title": "GDN spec outputs into caller buffer",
-          "kind": "performance",
-          "function_groups": [
-            "GRAPH"
-          ],
-          "diff": {
-            "files": null,
-            "added": null,
-            "removed": null,
-            "note": "not recorded"
-          },
-          "installed_live": true,
-          "install_time": "2.4 s",
-          "check_time": null,
-          "restart_time_replaced": "70.6 s",
-          "measured_effect": "none recorded",
-          "source": "repos/vllm/kb/mechanisms.md:8",
-          "note": "Prototype-era example."
-        },
-        {
-          "upstream_repo": "vllm-project/vllm",
-          "pr": 49750,
-          "title": "fused add RMSNorm",
-          "kind": "performance",
-          "function_groups": [
-            "NATIVE"
-          ],
-          "diff": {
-            "files": null,
-            "added": null,
-            "removed": null,
-            "note": "not recorded"
-          },
-          "installed_live": true,
-          "install_time": "19.22 s V1 TP1 / 13.62 s V1 TP2 / 14.13 s V2 TP2 (V1 TP1: 17.12 s commit [17.09 s nvcc] + 0.83 s R1 + 1.27 s check; V1 TP2 parallel: flock 11.88 s commit [11.85 s build, 0.0 s cached peer] + 0.68 s R1 + 1.06 s check; V2 TP2 ModelCudaGraphManager: 12.22 s build + 0.82 s R1 [13.06 s edit-to-rebuilt] + 1.07 s check, 9.71 ms cascade undo) on B200 vLLM 0.33.0 Qwen3-8B; 28 s in earlier pre-repo prototype",
-          "check_time": "1.27 s V1 TP1 / 1.06 s V1 TP2 / 1.07 s V2 TP2 (live) vs 1.58 s / 1.48 s / 1.12 s (fresh)",
-          "restart_time_replaced": "49.47 s V1 TP1 / 46.97 s V1 TP2 / 47.67 s V2 TP2 (fresh restart + nvcc build + check on B200 vLLM 0.33.0 Qwen3-8B; 55.28 s serial baseline)",
-          "measured_effect": "non-contiguous residual accepted in live GPU check (max abs err 0.0156 vs reference)",
-          "source": "repos/vllm/kb/mechanisms.md:10; repos/vllm/kb/costs.md; repos/vllm/examples/live-edit-native/verify_native_pr49750.py",
-          "route": "in place (NATIVE versioned side library + R1 recapture, repos/vllm/livelab/adapter/native.py)",
-          "note": "Verified live on 1x B200 TP1 and 2x B200 TP2 across V1 GPUModelRunner and V2 ModelCudaGraphManager (`FULL_DECODE_ONLY` graphs): refused without rebuild=['R1'] in 0.022 s; pre-PR to PR #49750 installed live (17.12 s V1 TP1 / 11.88 s V1 TP2 / 12.22 s V2 TP2 w/ flock cached peer + 0.83 / 0.68 / 0.82 s R1 recapture, 576 live / 432 capture witness calls per rank, live == fresh with max |delta logprob| == 0.0, 6.55 / 8.94 / 9.71 ms cascade undo; V2 TP1 5-cycle recapture keeps 0.0 MiB reserved growth; 7-arm compile waterfall reaches 8.60 s on a thin single-kernel TU and 8.32 s BF16 floor); standalone GPU test confirms pre-PR rejects non-contiguous residual while PR #49750 matches reference."
-        }
-      ],
-      "tagged_not_replayed": [
-        {
-          "upstream_repo": "vllm-project/vllm",
-          "pr": 62240,
-          "title": "DeepSelect top-k in the prefill indexer",
-          "kind": "performance",
-          "function_groups": [
-            "OP"
-          ],
-          "diff": {
-            "files": 1,
-            "added": 37,
-            "removed": 20,
-            "note": "counted from the patch file"
-          },
-          "blog_gain_at_32K": "+15.6%",
-          "status": "tagged, not replayed in this repo ('No receipts yet')",
-          "source": "repos/vllm/examples/dsv41-prefill/README.md:6-10,41"
-        },
-        {
-          "upstream_repo": "vllm-project/vllm",
-          "pr": 62359,
-          "title": "2 MB pages for shared Engram host tables",
-          "kind": "performance",
-          "function_groups": [
-            "RESOURCE",
-            "RANKS",
-            "STATE",
-            "OP",
-            "restart"
-          ],
-          "diff": {
-            "files": 6,
-            "added": 418,
-            "removed": 68,
-            "note": "counted from the patch file; the README says 5 files, 1 new, for non-test files"
-          },
-          "blog_gain_at_32K": "+2.8%",
-          "status": "tagged, not replayed in this repo",
-          "source": "repos/vllm/examples/dsv41-prefill/README.md:6-10; groups.md:22-36"
-        },
-        {
-          "upstream_repo": "vllm-project/vllm",
-          "pr": 59894,
-          "title": "Extend SWA bounded replay to layer 20",
-          "kind": "performance",
-          "function_groups": [
-            "STATE",
-            "GRAPH",
-            "RANKS"
-          ],
-          "diff": {
-            "files": 6,
-            "added": 219,
-            "removed": 75,
-            "note": "counted from the patch file; the README says 4 files for non-test files"
-          },
-          "blog_gain_at_32K": "+19.9%",
-          "status": "tagged, not replayed in this repo",
-          "source": "repos/vllm/examples/dsv41-prefill/README.md:6-10; groups.md:38-50"
-        }
-      ]
+     "upstream_repo": "vllm-project/vllm",
+     "pr": 62872,
+     "title": "a `Scheduler.__init__` edit (title not recorded)",
+     "kind": null,
+     "function_groups": [
+      "STATE"
+     ],
+     "diff": {
+      "files": 2,
+      "added": 17,
+      "removed": 8,
+      "note": "vllm/v1/core/sched/scheduler.py + tests"
+     },
+     "installed_live": true,
+     "install_time": "1.410 s graph (30.4x vs 42.93 s forked restart) / 1.806 s eager (9.5x vs 17.17 s forked restart) via constructor_reinit (live-T0, PR #156); undo 1.58 ms (23,440x); first pass: 0.38 s in place; PR #53 forked restart: 16.6 s eager / 51.2 s graph",
+     "check_time": null,
+     "restart_time_replaced": "warm plain restart 43-231 s (range over the replay)",
+     "measured_effect": "none recorded",
+     "source": "docs/lessons.md:75-76; repos/vllm/kb/lessons.md:12,27; PR #156",
+     "note": "Scheduler.__init__ pure-field addition (set() -> {}) installs in place at live-T0 via constructor_reinit (kernel/reinit.py, PR #156): 1.410 s with CUDA graphs (30.4x vs 42.93 s forked restart) and 1.806 s eager (9.5x vs 17.17 s forked restart), undo 1.58 ms (23,440x) on 1x B200 Qwen3-8B TP1, N=3.",
+     "route": "in place (constructor_reinit, PR #156)"
+    },
+    {
+     "upstream_repo": "vllm-project/vllm",
+     "pr": 61323,
+     "title": "norm layer constructors (title not recorded)",
+     "kind": null,
+     "function_groups": [
+      "STATE",
+      "NATIVE"
+     ],
+     "diff": {
+      "files": null,
+      "added": null,
+      "removed": null,
+      "note": "not recorded"
+     },
+     "installed_live": false,
+     "install_time": "forked restart 9.2 s eager / 44.9 s graph (was a plain-restart fallback: 113 s / 195 s)",
+     "check_time": null,
+     "restart_time_replaced": "113 s eager / 195 s graph",
+     "measured_effect": "none recorded",
+     "source": "docs/lessons.md:72-73; repos/vllm/kb/lessons.md:12,20",
+     "note": "First pass: live swap committed with witness 0 (bug), and the forked servers died on a duplicate op name. Fixed in PRs #52 and #53.",
+     "route": "forked restart (constructor_edit)"
+    },
+    {
+     "upstream_repo": "vllm-project/vllm",
+     "pr": 59941,
+     "title": "graph-split decorator edit (title not recorded)",
+     "kind": null,
+     "function_groups": [
+      "GRAPH",
+      "RANKS"
+     ],
+     "diff": {
+      "files": null,
+      "added": null,
+      "removed": null,
+      "note": "not recorded"
+     },
+     "installed_live": false,
+     "install_time": null,
+     "check_time": null,
+     "restart_time_replaced": null,
+     "measured_effect": "none recorded",
+     "source": "docs/lessons.md:74; repos/vllm/kb/lessons.md:13",
+     "note": "First pass at TP2 with CUDA graphs committed with witness 0 on both ranks. After PR #54 it is refused at prepare (`captured_target`) and the component is restarted. Per-PR time not recorded.",
+     "route": "forked restart (captured_target)"
+    },
+    {
+     "upstream_repo": "vllm-project/vllm",
+     "pr": 58231,
+     "title": "Triton kernel edit (title not recorded)",
+     "kind": null,
+     "function_groups": [
+      "GRAPH"
+     ],
+     "diff": {
+      "files": null,
+      "added": null,
+      "removed": null,
+      "note": "not recorded"
+     },
+     "installed_live": false,
+     "install_time": null,
+     "check_time": null,
+     "restart_time_replaced": null,
+     "measured_effect": "none recorded",
+     "source": "repos/vllm/kb/lessons.md:11",
+     "note": "Went to a restart in the replay because a plain code swap cannot rebuild Triton kernels. In-place Triton rebuild landed later (PR #108) and has not been re-run on this PR.",
+     "route": "forked restart"
+    },
+    {
+     "upstream_repo": "vllm-project/vllm",
+     "pr": 61213,
+     "title": "Triton kernel edit (title not recorded)",
+     "kind": null,
+     "function_groups": [
+      "GRAPH"
+     ],
+     "diff": {
+      "files": null,
+      "added": null,
+      "removed": null,
+      "note": "not recorded"
+     },
+     "installed_live": false,
+     "install_time": null,
+     "check_time": null,
+     "restart_time_replaced": null,
+     "measured_effect": "none recorded",
+     "source": "repos/vllm/kb/lessons.md:11",
+     "note": "Same as #58231.",
+     "route": "forked restart"
+    },
+    {
+     "upstream_repo": "vllm-project/vllm",
+     "pr": 62046,
+     "title": "Triton kernel edit (title not recorded)",
+     "kind": null,
+     "function_groups": [
+      "GRAPH"
+     ],
+     "diff": {
+      "files": null,
+      "added": null,
+      "removed": null,
+      "note": "not recorded"
+     },
+     "installed_live": false,
+     "install_time": null,
+     "check_time": null,
+     "restart_time_replaced": null,
+     "measured_effect": "none recorded",
+     "source": "repos/vllm/kb/lessons.md:11",
+     "note": "Same as #58231.",
+     "route": "forked restart"
+    },
+    {
+     "upstream_repo": "vllm-project/vllm",
+     "pr": 57951,
+     "title": "Scheduler hot patch + drain request/prefix queues",
+     "kind": "performance",
+     "function_groups": [
+      "OP",
+      "STATE"
+     ],
+     "diff": {
+      "files": null,
+      "added": null,
+      "removed": null,
+      "note": "not recorded"
+     },
+     "installed_live": true,
+     "install_time": "0.6 s",
+     "check_time": null,
+     "restart_time_replaced": "66.3 s",
+     "measured_effect": "none recorded",
+     "source": "repos/vllm/kb/mechanisms.md:7",
+     "note": "Example row from the earlier PR survey (prototype era), not from the v1 replay."
+    },
+    {
+     "upstream_repo": "vllm-project/vllm",
+     "pr": 57140,
+     "title": "GDN spec outputs into caller buffer",
+     "kind": "performance",
+     "function_groups": [
+      "GRAPH"
+     ],
+     "diff": {
+      "files": null,
+      "added": null,
+      "removed": null,
+      "note": "not recorded"
+     },
+     "installed_live": true,
+     "install_time": "2.4 s",
+     "check_time": null,
+     "restart_time_replaced": "70.6 s",
+     "measured_effect": "none recorded",
+     "source": "repos/vllm/kb/mechanisms.md:8",
+     "note": "Prototype-era example."
+    },
+    {
+     "upstream_repo": "vllm-project/vllm",
+     "pr": 49750,
+     "title": "fused add RMSNorm",
+     "kind": "performance",
+     "function_groups": [
+      "NATIVE"
+     ],
+     "diff": {
+      "files": null,
+      "added": null,
+      "removed": null,
+      "note": "not recorded"
+     },
+     "installed_live": true,
+     "install_time": "19.22 s V1 TP1 / 13.62 s V1 TP2 / 14.13 s V2 TP2 (V1 TP1: 17.12 s commit [17.09 s nvcc] + 0.83 s R1 + 1.27 s check; V1 TP2 parallel: flock 11.88 s commit [11.85 s build, 0.0 s cached peer] + 0.68 s R1 + 1.06 s check; V2 TP2 ModelCudaGraphManager: 12.22 s build + 0.82 s R1 [13.06 s edit-to-rebuilt] + 1.07 s check, 9.71 ms cascade undo) on B200 vLLM 0.33.0 Qwen3-8B; 28 s in earlier pre-repo prototype",
+     "check_time": "1.27 s V1 TP1 / 1.06 s V1 TP2 / 1.07 s V2 TP2 (live) vs 1.58 s / 1.48 s / 1.12 s (fresh)",
+     "restart_time_replaced": "49.47 s V1 TP1 / 46.97 s V1 TP2 / 47.67 s V2 TP2 (fresh restart + nvcc build + check on B200 vLLM 0.33.0 Qwen3-8B; 55.28 s serial baseline)",
+     "measured_effect": "non-contiguous residual accepted in live GPU check (max abs err 0.0156 vs reference)",
+     "source": "repos/vllm/kb/mechanisms.md:10; repos/vllm/kb/costs.md; repos/vllm/examples/live-edit-native/verify_native_pr49750.py",
+     "route": "in place (NATIVE versioned side library + R1 recapture, repos/vllm/livelab/adapter/native.py)",
+     "note": "Verified live on 1x B200 TP1 and 2x B200 TP2 across V1 GPUModelRunner and V2 ModelCudaGraphManager (`FULL_DECODE_ONLY` graphs): refused without rebuild=['R1'] in 0.022 s; pre-PR to PR #49750 installed live (17.12 s V1 TP1 / 11.88 s V1 TP2 / 12.22 s V2 TP2 w/ flock cached peer + 0.83 / 0.68 / 0.82 s R1 recapture, 576 live / 432 capture witness calls per rank, live == fresh with max |delta logprob| == 0.0, 6.55 / 8.94 / 9.71 ms cascade undo; V2 TP1 5-cycle recapture keeps 0.0 MiB reserved growth; 7-arm compile waterfall reaches 8.60 s on a thin single-kernel TU and 8.32 s BF16 floor); standalone GPU test confirms pre-PR rejects non-contiguous residual while PR #49750 matches reference."
     }
-  ],
-  "not_listed": {}
+   ],
+   "tagged_not_replayed": [
+    {
+     "upstream_repo": "vllm-project/vllm",
+     "pr": 62240,
+     "title": "DeepSelect top-k in the prefill indexer",
+     "kind": "performance",
+     "function_groups": [
+      "OP"
+     ],
+     "diff": {
+      "files": 1,
+      "added": 37,
+      "removed": 20,
+      "note": "counted from the patch file"
+     },
+     "blog_gain_at_32K": "+15.6%",
+     "status": "tagged, not replayed in this repo ('No receipts yet')",
+     "source": "repos/vllm/examples/dsv41-prefill/README.md:6-10,41"
+    },
+    {
+     "upstream_repo": "vllm-project/vllm",
+     "pr": 62359,
+     "title": "2 MB pages for shared Engram host tables",
+     "kind": "performance",
+     "function_groups": [
+      "RESOURCE",
+      "RANKS",
+      "STATE",
+      "OP",
+      "restart"
+     ],
+     "diff": {
+      "files": 6,
+      "added": 418,
+      "removed": 68,
+      "note": "counted from the patch file; the README says 5 files, 1 new, for non-test files"
+     },
+     "blog_gain_at_32K": "+2.8%",
+     "status": "tagged, not replayed in this repo",
+     "source": "repos/vllm/examples/dsv41-prefill/README.md:6-10; groups.md:22-36"
+    },
+    {
+     "upstream_repo": "vllm-project/vllm",
+     "pr": 59894,
+     "title": "Extend SWA bounded replay to layer 20",
+     "kind": "performance",
+     "function_groups": [
+      "STATE",
+      "GRAPH",
+      "RANKS"
+     ],
+     "diff": {
+      "files": 6,
+      "added": 219,
+      "removed": 75,
+      "note": "counted from the patch file; the README says 4 files for non-test files"
+     },
+     "blog_gain_at_32K": "+19.9%",
+     "status": "tagged, not replayed in this repo",
+     "source": "repos/vllm/examples/dsv41-prefill/README.md:6-10; groups.md:38-50"
+    }
+   ]
+  },
+  {
+   "engine": "Megatron-LM",
+   "aggregate": {
+    "what": "Standing replay of merged upstream Megatron-LM PRs",
+    "when": "2026-11-07",
+    "setup": "Qwen3-14B architecture, TP 2 with sequence parallel, 2 GB200; megatron-core 0.20 dev",
+    "attempted": 8,
+    "live_committed": 2,
+    "refused_then_code_restart": 2,
+    "need_manual_rebase": 2,
+    "do_not_apply": 2,
+    "live_pass_total_s": 218,
+    "install_s": "0.07-0.60",
+    "code_restart_s": "79-89",
+    "speed_effect": "none: none of these PRs is a speedup on this workload",
+    "source": "repos/megatron/examples/upstream-replay/README.md:29-69; repos/megatron/kb/costs.md:221-226"
+   },
+   "prs": [
+    {
+     "upstream_repo": "NVIDIA/Megatron-LM",
+     "pr": 8532,
+     "title": "fp32 token-scaling factors for low-precision grad buffers",
+     "kind": "functionality",
+     "function_groups": [
+      "OP"
+     ],
+     "diff": {
+      "files": null,
+      "added": null,
+      "removed": null,
+      "note": "not recorded"
+     },
+     "installed_live": true,
+     "install_time": "0.18 s (3 modules)",
+     "check_time": "one 4-step check (time per check not recorded)",
+     "restart_time_replaced": "79-89 s (code restart to lab ready)",
+     "measured_effect": "installed but not reached: witness 0 on all 3 `scale_gradients`; loss within 4.4e-5 of base",
+     "source": "repos/megatron/examples/upstream-replay/README.md:34",
+     "note": "bf16 buffers on this workload never call the changed code."
+    },
+    {
+     "upstream_repo": "NVIDIA/Megatron-LM",
+     "pr": 8844,
+     "title": "cache `get_start_time_from_progress_log`",
+     "kind": "performance",
+     "function_groups": [
+      "OP"
+     ],
+     "diff": {
+      "files": null,
+      "added": null,
+      "removed": null,
+      "note": "not recorded"
+     },
+     "installed_live": true,
+     "install_time": "0.37 s",
+     "check_time": "one 4-step check",
+     "restart_time_replaced": "79-89 s",
+     "measured_effect": "installed but not reached: witness 0 (start-up-only code); loss within 1.5e-4",
+     "source": "repos/megatron/examples/upstream-replay/README.md:35",
+     "note": "Kind inferred from the title; no speed effect was measured."
+    },
+    {
+     "upstream_repo": "NVIDIA/Megatron-LM",
+     "pr": 8579,
+     "title": "`math.isclose` for gradient-scaling asserts (DDP)",
+     "kind": "functionality",
+     "function_groups": [
+      "OP",
+      "STATE"
+     ],
+     "diff": {
+      "files": null,
+      "added": null,
+      "removed": null,
+      "note": "not recorded"
+     },
+     "installed_live": false,
+     "install_time": "refused in 0.07 s (`constructor_edit`), then code restart: 88.8 s to lab ready",
+     "check_time": "one 8-step check",
+     "restart_time_replaced": null,
+     "measured_effect": "runs, no regression: loss within 1.0e-3, grad norm within 2.6e-3 of base",
+     "source": "repos/megatron/examples/upstream-replay/README.md:33",
+     "note": "Via the zygote this PR took 148.7 s once (first fork, slow warm-up, unexplained).",
+     "route": "code restart"
+    },
+    {
+     "upstream_repo": "NVIDIA/Megatron-LM",
+     "pr": 7575,
+     "title": "partial activation offload fix",
+     "kind": "functionality",
+     "function_groups": [
+      "OP",
+      "STATE"
+     ],
+     "diff": {
+      "files": null,
+      "added": null,
+      "removed": null,
+      "note": "not recorded"
+     },
+     "installed_live": false,
+     "install_time": "refused in 0.60 s (`constructor_edit`, `new_fields`, `removed_definition`), then code restart: 78.8 s; 40.9 s from the zygote",
+     "check_time": "one 8-step check",
+     "restart_time_replaced": null,
+     "measured_effect": "runs, no regression: loss within 1.5e-3, grad norm 3.9e-3",
+     "source": "repos/megatron/examples/upstream-replay/README.md:36,45-48",
+     "note": "One hunk left out: its file is not in this tree.",
+     "route": "code restart"
+    }
+   ]
+  },
+  {
+   "engine": "FastVideo",
+   "aggregate": {
+    "what": "Standing replay of four real H3 PRs",
+    "when": "2026-11-07",
+    "setup": "1 GB200, a pinned FastVideo commit, MiniMax H3",
+    "attempted": 4,
+    "live_committed": 1,
+    "refused_then_warm_restart": 2,
+    "do_not_apply": 1,
+    "speed_effect": "none measurable on this text-to-video workload",
+    "source": "repos/fastvideo/examples/pr-replay/README.md:1-27; PR #85"
+   },
+   "prs": [
+    {
+     "upstream_repo": "hao-ai-lab/FastVideo",
+     "pr": 1882,
+     "title": "reuse cached VAE offload in H3 conditioning",
+     "kind": "performance",
+     "function_groups": [
+      "OP"
+     ],
+     "diff": {
+      "files": 1,
+      "added": null,
+      "removed": null,
+      "note": "one non-test module, 5 hunks; line counts not recorded"
+     },
+     "installed_live": true,
+     "install_time": "0.086 s in the lab; edit-to-run 0.81 s",
+     "check_time": "6.10 s base, 6.00 s edited, 6.01 s after undo (one video each)",
+     "restart_time_replaced": "107 s (warm restart to the end of the first video)",
+     "measured_effect": "witness 0: the changed code (keyframe / reference-image VAE encoding) is not reached by text-to-video, so this workload cannot measure it; output bit-exact",
+     "source": "repos/fastvideo/examples/pr-replay/README.md:22; PR #116",
+     "note": "Replayed in reverse (the PR is already in the pin). Kind inferred from the title."
+    },
+    {
+     "upstream_repo": "hao-ai-lab/FastVideo",
+     "pr": 1900,
+     "title": "fused VSA64 tile layout for SM100",
+     "kind": "performance",
+     "function_groups": [
+      "OP",
+      "STATE",
+      "restart"
+     ],
+     "diff": {
+      "files": null,
+      "added": null,
+      "removed": null,
+      "note": "not recorded"
+     },
+     "installed_live": false,
+     "install_time": "refused in 0.20 s (`removed_definition`, `outside_changes`)",
+     "check_time": "6.19 s warm video in a new process",
+     "restart_time_replaced": "107 s",
+     "measured_effect": "bit-exact; the generic VSA path is not used by H3, so no effect on this workload",
+     "source": "repos/fastvideo/examples/pr-replay/README.md:23; PR #116",
+     "note": "Replayed in reverse.",
+     "route": "warm restart in a new process"
+    },
+    {
+     "upstream_repo": "hao-ai-lab/FastVideo",
+     "pr": 2040,
+     "title": "decode eight VAE tiles per call by default",
+     "kind": "performance",
+     "function_groups": [
+      "OP",
+      "restart"
+     ],
+     "diff": {
+      "files": null,
+      "added": null,
+      "removed": null,
+      "note": "not recorded"
+     },
+     "installed_live": false,
+     "install_time": "refused in 0.18 s (`outside_changes`: an `envs.py` default and module-level code)",
+     "check_time": "6.13 s warm video in a new process",
+     "restart_time_replaced": "86 s",
+     "measured_effect": "bit-exact; the workload already sets the tile batch to 12, so the default does not matter here",
+     "source": "repos/fastvideo/examples/pr-replay/README.md:24; PR #116",
+     "route": "warm restart in a new process"
+    }
+   ]
+  }
+ ],
+ "not_listed": {
+  "Megatron-LM": 4,
+  "FastVideo": 1
+ }
 }
