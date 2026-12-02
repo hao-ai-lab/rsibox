@@ -732,12 +732,10 @@ class ModalAppStructure(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            (root / "repos/megatron/tools").mkdir(parents=True)
             steps = app_mod.build_core_steps(root, sys.executable, root / "res", HERE / "unittest_json.py")
             names = [s["name"] for s in steps]
             self.assertIn("core-kernel", names)
             self.assertIn("core-rsipod", names)
-            self.assertIn("megatron-tools", names)
             self.assertIn("sglang-services", names)
             self.assertNotIn("vllm-services", names)
             self.assertIn("core-rsipod", app_mod.CORE_SUITE_ORDER)
@@ -842,7 +840,6 @@ class ModalAppStructure(unittest.TestCase):
         )
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
-            (root / "repos/megatron/tools").mkdir(parents=True)
             core_step_names = [
                 step["name"]
                 for step in app_module.build_core_steps(

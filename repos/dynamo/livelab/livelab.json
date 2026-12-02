@@ -1,1 +1,0 @@
-{"toy": "adapter.toy_lab:ToyDynamoLab", "real": "adapter.lab:DynamoLab", "roles": ["frontend", "planner", "worker"], "capabilities": {"mode": "serving", "cuda_graph": false, "distributed": "gms"}}

@@ -12,8 +12,7 @@ import unittest
 from rsipod import diffs
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-MEGATRON_PATCH_DIR = REPO_ROOT / "repos" / "megatron" / "patches"
-FASTVIDEO_PATCH_DIR = REPO_ROOT / "repos" / "fastvideo" / "patches" / "h3-hillclimb"
+VLLM_PATCH_DIR = REPO_ROOT / "repos" / "vllm" / "examples" / "dsv41-prefill" / "patches"
 _HUNK = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
 
 
@@ -106,17 +105,18 @@ def _synthesize_base_and_expected(diff_text: str) -> tuple[dict[str, str], dict[
 
 
 class RealGitDiffCorpusTests(unittest.TestCase):
-    """Read-only coverage of real `git diff` patch files across Megatron and FastVideo."""
+    """Read-only coverage of real `git diff` patch files from the vLLM replay."""
 
-    def test_real_megatron_and_fastvideo_git_diff_patches(self):
-        megatron_patches = sorted(MEGATRON_PATCH_DIR.glob("*.patch"))
-        fastvideo_patches = sorted(FASTVIDEO_PATCH_DIR.glob("*.patch"))
-        self.assertGreaterEqual(len(megatron_patches), 4, megatron_patches)
-        self.assertGreaterEqual(len(fastvideo_patches), 20, fastvideo_patches)
+    def test_real_vllm_git_diff_patches(self):
+        # Patches that create files (`--- /dev/null`) have no base to synthesize; skip them.
+        vllm_patches = [
+            p for p in sorted(VLLM_PATCH_DIR.glob("*.patch"))
+            if "--- /dev/null" not in p.read_text(encoding="utf-8")
+        ]
+        self.assertGreaterEqual(len(vllm_patches), 2, vllm_patches)
 
         corpus = [
-            ("megatron.", megatron_patches),
-            ("fastvideo.", fastvideo_patches),
+            (("vllm.", "tests."), vllm_patches),
         ]
         saw_multi_file = False
         saw_multi_hunk = False

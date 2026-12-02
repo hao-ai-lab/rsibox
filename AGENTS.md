@@ -34,7 +34,7 @@ then the iteration on top of it. That way each framework rule points to the PR t
 
 - **Title:** `<type>(<scope>): <summary>`, for example `feat(vllm): replay PR 62240 in the live lab`.
   - Types: `feat`, `fix`, `perf`, `docs`, `test`, `ci`, `refactor`, `chore`.
-  - Scope says which part changed. An engine name (`vllm`, `fastvideo`) means artifact or loop
+  - Scope says which part changed. An engine name (`vllm`, `sglang`) means artifact or loop
     work. `core`, `livelab`, `ci`, `docs`, `process` mean framework work.
   - Add `!` before the colon for a breaking change, such as a new `INTERFACE.md` version:
     `feat(livelab)!: ...`.
