@@ -6,5 +6,5 @@ knowledge base, and its live-edit runtime.
 | Folder | Holds |
 |---|---|
 | [docs/](docs/README.md) | Process tree, restart boundaries, their costs, and how the RSIPod sandbox maps onto them |
-| [kb/](kb/README.md) | Costs, target workload F(x), lessons, and static-survey rules |
+| [kb/](kb/README.md) | Costs, target workload F(x), and lessons |
 | `livelab/` | Step-gap adapter (`adapter/`), decode graph recapture, and pre-warmed fork server (`services/`) |

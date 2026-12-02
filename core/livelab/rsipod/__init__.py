@@ -9,7 +9,7 @@ Provides shared, zero-dependency building blocks for rsipod live labs:
   and canonical `fail_apply` / `fail_commit` / `tamper` fault injection.
 - `diffs`: pure-stdlib + `git apply` unified-diff resolver (`apply`, `paths`, `module_of`).
 - `lab`: `BaseLab` (`LabUnderTest`), `RecaptureCoordinator`, and `RoleEndpoint`.
-- `cli`: unified engine-agnostic CLI (`rsipod list | conformance | survey | ctl | doctor`).
+- `cli`: unified engine-agnostic CLI (`rsipod list | conformance | ctl | doctor`).
 """
 import os
 import sys

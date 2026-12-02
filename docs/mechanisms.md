@@ -140,7 +140,6 @@ PYTHONPATH=core/livelab python3 -m rsipod doctor
 python3 -m unittest discover -s core/livelab/kernel -t core/livelab
 python3 -m unittest discover -s core/livelab/rsipod -t core/livelab
 python3 -m unittest discover -s core/livelab -p 'test_forksafe.py'
-python3 -m unittest discover -s core/livelab/survey -t core/livelab
 (cd core/livelab && python3 -m unittest discover -s conformance -t .)
 python3 -m unittest discover -s template/livelab/adapter -t template/livelab
 python3 -m unittest discover -s scripts -p 'test_*.py'

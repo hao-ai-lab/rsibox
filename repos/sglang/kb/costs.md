@@ -1,6 +1,6 @@
 # SGLang costs
 
-Prior measurements gathered before new runs, plus the static-survey baseline. Every number names
+Prior measurements gathered before new runs. Every number names
 its source and setup; anything we have not timed yet is listed under [Not measured yet](#not-measured-yet).
 
 ## rsipod v0 overhead and conformance (Qwen3-8B, 1 GPU, sampler edits)
@@ -33,54 +33,6 @@ Reading: a fresh engine start (~79 s) or crash recovery (~65 s) is roughly three
 magnitude slower than a sampler swap + undo + `flush_cache` (~97 ms). Batched greedy decoding
 varied even with no agent loaded, which is why the workload gates at `max_running_requests=1`
 (`workload.md`).
-
-## Static coverage survey (`rsipod-survey/1`)
-
-Source: `core/livelab/survey` (ruleset `1`) run against the `sgl-project/sglang` Python tree at
-snapshot `cf9845f8e` (`0.5.10.post2.dev438`), excluding test files (`kb/survey_rules.json`,
-version `sglang-1`). Command (from `core/livelab` in the survey worktree):
-
-```sh
-python3 -m survey scan --rules repos/sglang/kb/survey_rules.json \
-    --source <sglang>/python --repo . --date 2026-11-16 \
-    --out coverage_scan_sglang.json --summary
-```
-
-Totals across `<sglang>/python/sglang` (19,769 Python functions, 499,480 non-comment Python
-lines; 96 native C++/CUDA files with 20,521 lines; 1 unparsed file of 55 lines,
-`sglang/srt/models/qwen2_classification.py`, leading U+FEFF BOM):
-
-| Install class | Functions | Covered (with adapter + recapture + zygote) | Python lines | Covered lines |
-|---|---:|---:|---:|---:|
-| `swap` (`OP`) | 10,084 | 4,582 | 186,286 | 83,661 |
-| `swap_recapture` (`GRAPH` + `@triton.jit`) | 5,185 | 5,169 | 130,110 | 129,732 |
-| `rebuild` (`STATE` + `RESOURCE`) | 3,946 | 0 | 105,590 | 0 |
-| `respawn` (`RANKS` + CuteDSL/TileLang + `module_level`) | 290 | 290 | 66,238 | 47,336 |
-| `restart` (CLI, `ServerArgs`, `environ`, plugins) | 264 | - | 11,256 | - |
-| **Total Python** | **19,769** | **9,751 live (49.3%) + 290 respawn (1.5%)** | **499,480** | **213,393 live (42.7%) + 47,336 respawn (9.5%)** |
-| Native C++/CUDA (counted apart) | 96 files | 0 (restart) | 20,521 | 0 |
-
-Note on capability gating: `survey` marks a capability covered only when the evidence files in
-`survey_rules.json` exist in `--repo`. Before `adapter/{lab,agent,recapture}.py` land on disk
-(with only `services/zygote.py` present), live covered is `0 / 19,769` and respawn covered is
-`290 / 19,769` (`47,336` lines); once those three adapter files are present, the same rules file
-reports the `9,751` live-covered functions (`49.3%`) shown above.
-
-Where the 9,464 uncovered non-restart functions sit once the adapter is present:
-
-- **Out-of-scope subpackages (`sglang/multimodal_gen/*`, `sglang/lang/*`, benchmarks):** 4,612
-  functions live in `multimodal_gen` (diffusion/video generation, a separate runtime from `srt`).
-  Within `sglang/srt` alone (14,036 functions), **9,272 functions (66.1%)** are live-covered
-  (`4,117` `swap` + `5,155` `swap_recapture`) and `280` (`2.0%`) are respawn-covered.
-- **Constructors and start-time builders (`3,946` `rebuild` functions; `2,868` in `srt`, of
-  which `1,817` are `__init__`/`__post_init__`):** no in-place `rebuild` capability is wired yet.
-- **Unreached non-scheduler processes in `srt` (`1,452` `swap` functions):** `entrypoints/*`
-  (`400`), `debug_utils/*` (`448`), `function_call/*` (`181`), `TokenizerManager` /
-  `DetokenizerManager` / `DataParallelController` (`179`), and multimodal processors (`167`) run
-  outside the scheduler process where the participant lives.
-- **Firm vs heuristic share:** `2,780` functions (`14.1%`) are syntax-proved (`@triton.jit`
-  `236`, `@torch.compile` `40`, CuteDSL/TileLang `17`, constructors `2,487`); `16,989` (`85.9%`)
-  rest on path, name, or `default_op` heuristics.
 
 ## Zygote fork and overlap-scheduler drain (`Qwen3-8B`, TP=1, 1× B200, `2026-11-19`)
 

@@ -294,7 +294,6 @@ def cpu_suites(src: Path, py: str, res: Path):
         ut("core-kernel", "core/livelab/kernel", "core/livelab"),
         ut("core-forksafe", "core/livelab", p="test_forksafe.py"),
         ut("core-rsipod", "core/livelab/rsipod", "core/livelab"),
-        ut("core-survey", "core/livelab/survey", "core/livelab"),
         cmd("core-doctor", [py, "-m", "rsipod", "doctor"], env={"PYTHONPATH": str(src / "core/livelab")}),
         cmd("core-conformance-toylab", [py, "-m", "conformance", "--lab", "kernel.toy_lab:ToyLab"],
             cwd="core/livelab"),

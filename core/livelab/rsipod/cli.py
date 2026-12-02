@@ -158,7 +158,7 @@ def _call(a):
     return 0 if reply.get("ok") else 1
 
 
-_LAB_COMMANDS = frozenset(("list", "conformance", "survey", "ctl", "doctor"))
+_LAB_COMMANDS = frozenset(("list", "conformance", "ctl", "doctor"))
 
 
 def main(argv=None):
@@ -172,7 +172,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(
         prog="rsipod",
         description="A live lab as a service.",
-        epilog="Lab commands: list, conformance, survey, ctl, doctor, promote (run 'rsipod <cmd> --help').",
+        epilog="Lab commands: list, conformance, ctl, doctor, promote (run 'rsipod <cmd> --help').",
     )
     sub = ap.add_subparsers(dest="command", required=True)
 

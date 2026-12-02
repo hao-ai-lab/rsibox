@@ -7,8 +7,6 @@ Commands:
 - `rsipod conformance <target> [--toy | --real] [--only ...] [--receipts ...] [--json]`
     Runs `core/livelab/conformance` against a discovered engine name (`--toy` by default,
     `--real` for the real-engine conformance class) or any explicit `module:Class` spec.
-- `rsipod survey ...`
-    Delegates to `core/livelab/survey`.
 - `rsipod ctl (--sock PATH | --file-channel DIR | --mailbox DIR) <verb> [...]`
     Transport-agnostic JSON control client for any running live lab.
 - `rsipod doctor [--repo-root PATH] [--json]`
@@ -357,12 +355,6 @@ def _cmd_conformance(args, engine_args) -> int:
             sys.path.remove(extra_path)
 
 
-def _cmd_survey(rest: list[str]) -> int:
-    from survey import __main__ as survey_main
-
-    return int(survey_main.main(rest) or 0)
-
-
 def _cmd_ctl(args) -> int:
     try:
         req = json.loads(args.payload) if args.payload else {}
@@ -588,8 +580,6 @@ def _cmd_doctor(args) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     raw_argv = list(sys.argv[1:] if argv is None else argv)
-    if raw_argv and raw_argv[0] == "survey":
-        return _cmd_survey(raw_argv[1:])
 
     parser = argparse.ArgumentParser(
         prog="rsipod",
@@ -615,8 +605,6 @@ def main(argv: list[str] | None = None) -> int:
     p_conf.add_argument("--only", default="", help="comma-separated case names (e.g. c0_repeatable,c2_visible)")
     p_conf.add_argument("--receipts", default=None, help="JSONL path for transaction receipts")
     p_conf.add_argument("--json", action="store_true")
-
-    sub.add_parser("survey", help="run static live-editability survey (passes flags through)")
 
     p_ctl = sub.add_parser("ctl", help="send one JSON control command to a running lab")
     transport = p_ctl.add_mutually_exclusive_group(required=True)

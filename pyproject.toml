@@ -25,7 +25,7 @@ rsipod = "rsipod.cli:main"
 # files, not Python modules. Keeping `packages = []` with `include-package-data`
 # disabled and enumerating runtime modules in `py-modules` (each package's
 # `__init__.py` is auto-included) excludes all `test_*.py` / `*_test.py` files
-# and `survey/fixture/` from built wheels and sdists (`scripts/test_packaging.py`
+# from built wheels and sdists (`scripts/test_packaging.py`
 # verifies this list stays in sync with `core/livelab`).
 [tool.setuptools]
 package-dir = { "" = "core/livelab" }
@@ -76,10 +76,6 @@ py-modules = [
   "rsipod.warm.snapshot_contract",
   "rsipod.warm.types",
   "rsipod.warm.weight_store",
-  "survey.__main__",
-  "survey.history",
-  "survey.rules",
-  "survey.scan",
 ]
 
 [tool.ruff.lint.per-file-ignores]
