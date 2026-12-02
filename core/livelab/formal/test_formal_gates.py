@@ -141,7 +141,7 @@ class FormalGatesTest(unittest.TestCase):
         all_cases = run_formal.cases()
         names = {c["name"] for c in all_cases}
         for base in (
-            "pool", "coordinator", "swap", "shadow", "autoscaler",
+            "coordinator", "swap", "shadow",
             "snapshot", "forksafe",
             "transaction", "participant", "sequential-tx", "incarnation",
         ):

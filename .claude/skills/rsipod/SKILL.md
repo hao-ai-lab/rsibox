@@ -10,9 +10,9 @@ RSIPod keeps an ML engine's startup state, model weights, and compiled state war
 ## 1. Four-Layer Architecture
 
 ```
-  [ Agent / Conformance / SandboxPool ]  <-- INTERFACE v0 five verbs (install, check, reset, uninstall, status)
+  [ Agent / Conformance ]  <-- INTERFACE v0 five verbs (install, check, reset, uninstall, status)
                    │
-  Layer 1: Control Plane          core/livelab/rsipod/  (BaseLab, Box HTTP daemon, CLI, launchers, SandboxPool)
+  Layer 1: Control Plane          core/livelab/rsipod/  (BaseLab, Box HTTP daemon, CLI, launchers)
                    │
   Layer 2: Hot-Reload Kernel      core/livelab/kernel/  (pure-Python stdlib: swap, jit, reinit, journal, witness, Session)
                    │
@@ -21,7 +21,7 @@ RSIPod keeps an ML engine's startup state, model weights, and compiled state war
   Layer 4: Thin Engine Adapters   repos/<engine>/livelab/  (engine-specific hooks + services; zero cross-engine imports)
 ```
 
-- **Layer 1 — Control Plane ([`core/livelab/rsipod/`](../../../core/livelab/rsipod/README.md)):** Engine-agnostic `BaseLab`, `Box` HTTP daemon (`POST /v1/{install,check,reset,uninstall,close}`, `GET /v1/{status,source,info,events,receipts}`), `rsipod` CLI, container/Slurm/gVisor launchers, `doctor.py`, `SandboxPool` (`pool.py`), and `PoolAutoScaler` (`autoscaler.py`).
+- **Layer 1 — Control Plane ([`core/livelab/rsipod/`](../../../core/livelab/rsipod/README.md)):** Engine-agnostic `BaseLab`, `Box` HTTP daemon (`POST /v1/{install,check,reset,uninstall,close}`, `GET /v1/{status,source,info,events,receipts}`), `rsipod` CLI, container/Slurm/gVisor launchers, and `doctor.py`.
 - **Layer 2 — Hot-Reload Kernel ([`core/livelab/kernel/`](../../../core/livelab/kernel/README.md)):** Pure-Python stdlib transaction kernel importing zero ML frameworks:
   - AST target analysis & `R0` bytecode swap (`swap.py`), `@triton.jit` in-place rebuild & caller invalidation (`jit.py`), literal constructor reinit (`reinit.py`), GC heap locator (`locate.py`).
   - Reversible undo log (`journal.py`), two-ledger `live` vs. `capture` execution proof (`witness.py`), policy & findings (`findings.py`).
@@ -57,7 +57,7 @@ RSIPod keeps an ML engine's startup state, model weights, and compiled state war
 | [`core/livelab/forksafe.py`](../../../core/livelab/forksafe.py) | Pre-fork CUDA/NVML/Triton/CuTe DSL guards and bad-fork poison checks for engine zygote servers. |
 | [`repos/vllm/`](../../../repos/vllm/livelab/README.md) | vLLM live lab (`livelab/adapter/`, `livelab/services/`, `docs/`, `kb/`, `examples/`, `tools/`). |
 | [`repos/sglang/`](../../../repos/sglang/livelab/README.md) | SGLang live lab (`livelab/adapter/`, `livelab/services/`, `docs/`, `kb/`). |
-| [`docs/`](../../../docs/README.md) | Framework design docs (`concepts.md`, `engines.md`, `mechanisms.md`, `kernels-and-graphs.md`, `lessons.md`, `agent-teams-and-contention.md`, `process/`). |
+| [`docs/`](../../../docs/README.md) | Framework design docs (`concepts.md`, `engines.md`, `mechanisms.md`, `kernels-and-graphs.md`, `lessons.md`, `process/`). |
 | [`site/`](../../../site/README.md) | Static landing page (`landing/`), verified JSON facts (`facts/`), and `build.py`. |
 | [`scripts/`](../../../scripts/) | Fact and packaging validators (`verify_facts.py`, `plot_rsipod_dynamo_4bar.py`, `test_*.py`). |
 | [`template/`](../../../template/README.md) | Onboarding scaffold (`template/livelab/`) for adding a new engine under `repos/<new-engine>/`. |
@@ -104,7 +104,7 @@ python3 -m rsipod down --state /tmp/box1            # close sandbox and stop dae
 2. **Send full module text (or `--diff`):** `install` accepts full module texts (`--file MODULE=PATH` or JSON `{"files": {...}}`) or unified diffs (`--diff`), computes changed AST targets automatically, and never requires manual line numbers.
 3. **Prevent concurrent clobber:** Pass `"base": {"<module>": "<hash>"}` in `--patch` JSON when multiple writers share a box; `install` fails closed with `base_mismatch` if live code changed.
 4. **Verify execution proof:** A `check` result counts only when `ok: true`, `proven: true`, and `witness` shows non-zero live calls on every participant (`proven: null` means the lab is at `base`; `proven: false` with `zero_witness` means the edited path never ran).
-5. **Verify sandbox health & pool traces:** Confirm `state` (`base` or `edited`, never `poisoned`), `poison: []`, and (on `Session` / `BaseLab`) `recovery_required: false` in `status`. When sharing slots through `SandboxPool`, validate the SHA-256 hash-chained trace via `python3 -m rsipod verify-trace <trace.jsonl>`.
+5. **Verify sandbox health:** Confirm `state` (`base` or `edited`, never `poisoned`), `poison: []`, and (on `Session` / `BaseLab`) `recovery_required: false` in `status`.
 
 ### Function Groups & What `install` Refreshes
 

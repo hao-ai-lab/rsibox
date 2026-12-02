@@ -330,9 +330,9 @@ class SetuptoolsBuildTests(unittest.TestCase):
             }
             import_check = (
                 "import pathlib, kernel, kernel.toy, conformance, survey, "
-                "rsipod, rsipod.services, rsipod.services.memory, forksafe, livestream, ray_participants\n"
+                "rsipod, rsipod.services, rsipod.services.cache, forksafe, livestream, ray_participants\n"
                 f"site = pathlib.Path({str(site_dir)!r}).resolve()\n"
-                "for mod in (kernel, kernel.toy, conformance, survey, rsipod, rsipod.services, rsipod.services.memory, forksafe, livestream, ray_participants):\n"
+                "for mod in (kernel, kernel.toy, conformance, survey, rsipod, rsipod.services, rsipod.services.cache, forksafe, livestream, ray_participants):\n"
                 "    assert pathlib.Path(mod.__file__).resolve().is_relative_to(site), mod.__file__\n"
             )
             _run_python(import_check, cwd=tmp_path, env=clean_env)

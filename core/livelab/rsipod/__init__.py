@@ -9,14 +9,12 @@ Provides shared, zero-dependency building blocks for rsipod live labs:
   and canonical `fail_apply` / `fail_commit` / `tamper` fault injection.
 - `diffs`: pure-stdlib + `git apply` unified-diff resolver (`apply`, `paths`, `module_of`).
 - `lab`: `BaseLab` (`LabUnderTest`), `RecaptureCoordinator`, and `RoleEndpoint`.
-- `pool`: `SandboxPool` multi-agent FIFO scheduler with clean-slate isolation and failover.
 - `cli`: unified engine-agnostic CLI (`rsipod list | conformance | survey | ctl | doctor`).
 """
 import os
 import sys
 
-from . import diffs, doctor, op_guard, pool, promote, services, warm
-from .autoscaler import AutoScalerPolicy, PoolAutoScaler
+from . import diffs, doctor, op_guard, promote, services, warm
 from .diffs import apply as apply_diff, module_of as module_of_path, paths as diff_paths
 from .doctor import check_rlimit_nofile, run_preflight
 from .op_guard import op_redefine_guard
@@ -62,20 +60,6 @@ from .ipc import (
     unix_json_stream,
 )
 from .lab import BaseLab, RecaptureCoordinator, RoleEndpoint
-from .pool import (
-    AgentQuarantinedError, PoolClosedError, PoolError, PoolOverloadedError, PoolSlot, PoolTimeoutError,
-    SandboxPool, SlotLease, verify_trace,
-)
-from .services.kernel_service import (
-    GateTimeoutError,
-    KernelClosedError,
-    KernelService,
-    KernelServiceError,
-    RegionGate,
-    RegionTicket,
-    SlotNotFoundError,
-    SlotRegistration,
-)
 from .proc import (
     descendants,
     direct_children,
@@ -126,32 +110,14 @@ def bootstrap_livelab(
 
 __all__ = [
     "AfterImportHook",
-    "AgentQuarantinedError",
-    "AutoScalerPolicy",
     "BaseLab",
     "FileChannelServer",
-    "GateTimeoutError",
-    "KernelClosedError",
-    "KernelService",
-    "KernelServiceError",
     "MAX_SOCK_PATH",
     "MailboxServer",
     "OverlayFinder",
     "PackageOverlay",
-    "PoolAutoScaler",
-    "PoolClosedError",
-    "PoolError",
-    "PoolOverloadedError",
-    "PoolSlot",
-    "PoolTimeoutError",
     "RecaptureCoordinator",
-    "RegionGate",
-    "RegionTicket",
     "RoleEndpoint",
-    "SandboxPool",
-    "SlotLease",
-    "SlotNotFoundError",
-    "SlotRegistration",
     "SourceStack",
     "UnixJsonServer",
     "append_jsonl",
@@ -185,7 +151,6 @@ __all__ = [
     "pg_alive",
     "pid_alive",
     "plain_finding",
-    "pool",
     "port_in_use",
     "ppid_map",
     "promote",
@@ -208,6 +173,5 @@ __all__ = [
     "unix_json_call",
     "unix_json_stream",
     "verify_promotion_receipt",
-    "verify_trace",
     "warm",
 ]

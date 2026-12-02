@@ -67,7 +67,7 @@ jobs:
         run: python3 -m unittest discover -s core/livelab/survey -t core/livelab -v
       - name: Run the rsipod runtime kit, CLI, daemon, and launcher tests (IPC, process trees, hooks, overlays, BaseLab 11/11, HTTP box daemon, local/Docker/gVisor/Slurm launchers)
         run: python3 -W error::ResourceWarning -m unittest discover -s core/livelab/rsipod -t core/livelab -v
-      - name: Run formal TLA+ spec-to-code conformance tests (SandboxPool, Coordinator, Swap)
+      - name: Run formal TLA+ spec-to-code conformance tests (Coordinator, Swap, StandbyShadow, snapshot, forksafe)
         run: python3 -m unittest discover -s core/livelab/formal -t core/livelab -v
       - name: Run rsipod doctor (core health + all engine registrations without eager GPU/torch imports)
         env:

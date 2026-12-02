@@ -20,9 +20,7 @@ from kernel import receipt as R
 from kernel import swap as S
 from kernel import toy
 from kernel import witness as W
-from rsipod.autoscaler import AutoScalerPolicy, PoolAutoScaler
 from rsipod.lab import BaseLab
-from rsipod.pool import PoolError, PoolSlot, PoolTimeoutError, SandboxPool
 from rsipod.services import ForkPoisonedError, ZygoteProfile, ZygoteService
 from rsipod.warm import (
     AsyncShadowReplenisher,
@@ -35,86 +33,9 @@ from rsipod.warm import (
 )
 
 
-class _TrackingLab:
-    def __init__(self, entered: threading.Event | None = None, release: threading.Event | None = None):
-        self.closed = 0
-        self._entered = entered
-        self._release = release
-
-    def status(self):
-        return {"ok": True, "state": "base", "txns": []}
-
-    def check(self, *_args):
-        if self._entered is not None:
-            self._entered.set()
-        if self._release is not None:
-            self._release.wait(timeout=5.0)
-        return {"ok": True}
-
-    def reset(self, _kind="state"):
-        return {"ok": True, "state": "base"}
-
-    def uninstall(self, _txn):
-        return {"ok": True, "state": "base"}
-
-    def close(self):
-        self.closed += 1
-
-
 class TlaConformanceTests(unittest.TestCase):
     """Verify real core modules uphold the invariants proved in core/livelab/formal/*.tla."""
 
-    def test_sandbox_pool_tla_undrained_close_and_caller_ownership(self) -> None:
-        entered, release = threading.Event(), threading.Event()
-        lab = _TrackingLab(entered=entered, release=release)
-        pool = SandboxPool([PoolSlot("s0", lab)], drain_timeout_s=0.05, close_labs=True)
-        lease = pool.acquire("agent-a")
-
-        in_flight = threading.Thread(target=lease.lab.check)
-        in_flight.start()
-        self.assertTrue(entered.wait(timeout=2.0))
-
-        # Release times out waiting for the active call -> slot quarantined, close deferred.
-        lease.release()
-        self.assertEqual(lab.closed, 0)  # NeverCloseLabWhileCallActive
-        with self.assertRaises(PoolError):
-            pool.heal_slot("s0")  # NeverHealWhileCallActive
-
-        pool.close(close_labs=True)
-        self.assertEqual(lab.closed, 0)  # NeverCloseLabWhileCallActive
-
-        release.set()
-        in_flight.join(timeout=2.0)
-        self.assertEqual(lab.closed, 1)  # DeferredCloseCompletes
-
-        # Caller ownership invariant on aborted heal_slot (PR #256 contract).
-        lab2 = _TrackingLab()
-        lab2.status = lambda: {"ok": True, "state": "poisoned", "txns": []}  # type: ignore[method-assign]
-        lab2.reset = lambda _k="state": {"ok": False, "error": "down"}  # type: ignore[method-assign]
-        rep = _TrackingLab()
-        rep_entered, rep_release = threading.Event(), threading.Event()
-        rep.reset = lambda _k="state": (  # type: ignore[method-assign]
-            rep_entered.set(), rep_release.wait(timeout=5.0), {"ok": True, "state": "base"}
-        )[2]
-        pool2 = SandboxPool([PoolSlot("s1", lab2)], close_labs=False)
-        self.addCleanup(pool2.close)
-        pool2.run_isolated("a", lambda _l, _ls: {"ok": True})
-        h_res: list[dict] = []
-        th = threading.Thread(target=lambda: h_res.append(pool2.heal_slot("s1", lab=rep)))
-        th.start()
-        self.assertTrue(rep_entered.wait(timeout=2.0))
-        d_res: list[dict] = []
-        td = threading.Thread(target=lambda: d_res.append(pool2.drain_slot("s1", timeout_s=5.0, close_lab=True)))
-        td.start()
-        deadline = time.monotonic() + 2.0
-        while "s1" not in pool2.metrics()["draining_slots"] and time.monotonic() < deadline:
-            time.sleep(0.005)
-        rep_release.set()
-        th.join(timeout=2.0)
-        td.join(timeout=2.0)
-        self.assertFalse(h_res[0]["healed"])
-        self.assertTrue(d_res[0]["drained"])
-        self.assertEqual(rep.closed, 0)  # Replacement remains caller-owned and reusable.
 
     def test_coordinator_tla_indoubt_latches_recovery_and_incarnation_fence(self) -> None:
         with tempfile.TemporaryDirectory() as td:
@@ -293,80 +214,6 @@ class TlaConformanceTests(unittest.TestCase):
         self.assertEqual(res["driver"], "default_respawn")
         self.assertEqual(rep_calls[0], 1)
 
-    def test_autoscaler_tla_undrained_replace_retry_and_start_stop_lock(self) -> None:
-        entered, release = threading.Event(), threading.Event()
-        self.addCleanup(release.set)
-        lab = _TrackingLab(entered=entered, release=release)
-        pool = SandboxPool([PoolSlot("s0", lab)], drain_timeout_s=0.05, close_labs=True)
-        self.addCleanup(pool.close)
-
-        lease = pool.acquire("agent-a")
-        t_call = threading.Thread(target=lease.lab.check)
-        t_call.start()
-        self.assertTrue(entered.wait(timeout=2.0))
-        lease.release()
-
-        now = [0.0]
-        fail_respawn = [True]
-        orig_reset = lab.reset
-
-        def _reset(kind="state"):
-            if kind == "respawn" and fail_respawn[0]:
-                return {"ok": False, "error": "down"}
-            return orig_reset(kind)
-
-        lab.status = lambda: {"ok": True, "state": "poisoned", "txns": []}  # type: ignore[method-assign]
-        lab.reset = _reset  # type: ignore[method-assign]
-        orig_drain = pool.drain_slot
-        fail_drain = [True]
-
-        def _drain(slot_id, **kw):
-            if fail_drain[0]:
-                raise PoolTimeoutError("transient drain timeout")
-            return orig_drain(slot_id, **kw)
-
-        pool.drain_slot = _drain  # type: ignore[method-assign]
-        scaler = PoolAutoScaler(
-            pool,
-            lambda sid, role: PoolSlot(sid, _TrackingLab(), role=role),
-            policy=AutoScalerPolicy(
-                min_slots=1, max_slots=1, max_heal_attempts=2,
-                heal_backoff_s=4.0, replace_on_heal_exhausted=True,
-                poll_interval_s=0.01,
-            ),
-            clock=lambda: now[0],
-        )
-        self.addCleanup(scaler.stop)
-
-        # UndrainedNeverExhaustsDirectly: undrained PoolError backs off with heals_attempted == 0.
-        self.assertEqual(scaler.reconcile_once()["action"], "noop")
-        self.assertEqual(scaler.status()["heals_attempted"], 0)
-        self.assertEqual(scaler.status()["exhausted_slots"], [])
-
-        # Once active call exits, 2 heal failures exhaust -> drain_slot fails -> retries replace without re-healing.
-        release.set()
-        t_call.join(timeout=2.0)
-        now[0] = 5.0
-        self.assertEqual(scaler.reconcile_once()["action"], "heal_failed")
-        now[0] = 10.0
-        self.assertEqual(scaler.reconcile_once()["action"], "replace_failed")
-        self.assertEqual(scaler.status()["heals_attempted"], 2)
-        self.assertEqual(scaler.status()["exhausted_slots"], ["s0"])
-
-        fail_drain[0] = False
-        now[0] = 15.0
-        self.assertEqual(scaler.reconcile_once()["action"], "replace")
-        self.assertEqual(scaler.status()["heals_attempted"], 2)
-        self.assertEqual(scaler.status()["exhausted_slots"], [])  # RemovedClearsTracking
-
-        # Concurrent start()/stop() lock ordering never leaves running thread after stop().
-        for _ in range(15):
-            scaler.start()
-            scaler.stop(timeout_s=2.0)
-            self.assertFalse(scaler.status()["running"])
-
-        pool.close(close_labs=True)
-        self.assertEqual(scaler.reconcile_once()["action"], "noop")  # ClosedYieldsNoop
 
     def test_snapshot_lifecycle_tla_fail_closed_sentinels(self) -> None:
         class _Hooks:
