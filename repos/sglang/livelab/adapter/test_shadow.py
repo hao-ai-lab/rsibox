@@ -422,10 +422,10 @@ class SglangShadowPromoterTests(unittest.TestCase):
             shadow.close()
 
     def test_non_main_thread_respawn_does_not_raise_signal_value_error(self) -> None:
-        """Golden regression: `SandboxPool` calls `lab.reset('respawn')` from worker threads.
+        """Golden regression: `lab.reset('respawn')` may be called from a worker thread.
         `SglangLab._start_engine()` must guard `signal.signal(SIGQUIT, SIG_IGN)` with a main-thread
-        check so multi-agent worker-thread fallback respawns do not fail with
-        `ValueError: signal only works in main thread of the main interpreter` and quarantine the slot."""
+        check so worker-thread respawns do not fail with
+        `ValueError: signal only works in main thread of the main interpreter`."""
         lab = ToySglangLab(tp_size=1)
         try:
             lab.session.fault("participant_failed", "simulated worker-thread crash", "clean")
@@ -456,7 +456,7 @@ class SglangShadowPromoterTests(unittest.TestCase):
         """Golden Linux regression: SGLang scheduler/detokenizer children call
         `prctl(PR_SET_PDEATHSIG, SIGKILL)`, which Linux binds to the spawning OS thread (TID).
         Spawning through `SglangLab._start_engine()` -> `_run_on_persistent_spawner` ensures
-        children survive after the transient `SandboxPool` worker thread exits, and each
+        children survive after a transient worker thread exits, and each
         worker-thread respawn gets a fresh asyncio event loop."""
         import asyncio
         import subprocess

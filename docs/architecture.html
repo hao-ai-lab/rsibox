@@ -133,22 +133,16 @@
     { id: "kernel", name: "Layer 2: Hot-Reload Kernel", sub: "Stdlib-only 2PC, bytecode/Triton swap, proof & undo", color: "var(--l2)" },
     { id: "warm", name: "Layer 3: Warm Recovery & Process Substrate", sub: "Forksafe guards, IPC, Zygote & Dynamo GMS / CRIU", color: "var(--l3)" },
     { id: "adapters", name: "Layer 4: Thin Engine Adapters", sub: "Engine-specific hooks behind LabUnderTest", color: "var(--l4)" },
-    { id: "crosscut", name: "Cross-Cutting Plane", sub: "TLA+ protocol/pool specs, conformance suite & PR/CI gates", color: "var(--l5)" }
+    { id: "crosscut", name: "Cross-Cutting Plane", sub: "TLA+ protocol specs, conformance suite & PR/CI gates", color: "var(--l5)" }
   ];
 
   const NODES = {
     cli: { layer: "control", name: "rsipod CLI & HTTP Daemon", badge: "User & Agent Entrypoint",
-      owns: "CLI verbs (`up`, `down`, `install`, `check`, `reset`, `uninstall`, `verify-trace`), local/docker/gvisor/slurm launchers, bearer-authenticated HTTP Box server and `box.json` lifecycle.",
+      owns: "CLI verbs (`up`, `down`, `install`, `check`, `reset`, `uninstall`), local/docker/gvisor/slurm launchers, bearer-authenticated HTTP Box server and `box.json` lifecycle.",
       notOwns: "AST/bytecode patching, CUDA graph capture, or GPU memory ownership.",
       codePath: "`core/livelab/rsipod/{cli.py, server.py, box.py, launch.py}`",
       boundary: "Process/HTTP boundary; routes requests to a single `LabUnderTest` instance.",
       verifiedBy: "`core/livelab/rsipod/test_rsipod.py`, `test_launch.py`, `test_lab_cli.py`" },
-    pool: { layer: "control", name: "SandboxPool & PoolAutoScaler", badge: "Multi-Agent Multiplexer",
-      owns: "Priority + aging scheduling, elastic role borrowing, fenced `SlotLease`, per-agent circuit breaker, hash-chained JSONL trace audit, and self-healing slot replacement.",
-      notOwns: "Two-phase transaction internals inside a worker rank or Triton kernel compilation.",
-      codePath: "`core/livelab/rsipod/{pool.py, autoscaler.py}`",
-      boundary: "Slot-lease boundary across warm Lab/Box workers; drains and heals slots online.",
-      verifiedBy: "`test_pool.py`, `test_autoscaler.py`, `SandboxPool.tla`, `PoolAutoScaler.tla`" },
     baselab: { layer: "control", name: "BaseLab / LabUnderTest", badge: "5-Verb Engine Contract",
       owns: "Shared `LabUnderTest` protocol (`install`, `check`, `reset`, `uninstall`, `status`), `BaseLab` live_text stack, `RecaptureCoordinator`, `RoleEndpoint` dispatch, and poison-on-fault latching.",
       notOwns: "Engine model loaders, CUDA graph dispatchers, or low-level kernel journal entries.",
@@ -199,7 +193,7 @@
       verifiedBy: "`core/livelab/rsipod/warm/test_warm.py`, `StandbyShadow.tla`, B200 GMS+CRIU receipts" },
     vllm: { layer: "adapters", name: "vLLM", badge: "Serving Adapter (V1/V2)",
       owns: "vLLM worker hooks, Tier-A `cuGraphExecKernelNodeSetParams` pointer swap, `GraphReplayGuard` (`code_epoch`), Tier-C selective recapture, and C++/CUDA `.cu` side-library reload.",
-      notOwns: "Generic 2PC protocol, `Journal` implementation, or `SandboxPool` queueing.",
+      notOwns: "Generic 2PC protocol or `Journal` implementation.",
       codePath: "`repos/vllm/livelab/{adapter/pointer_swap.py, adapter/graph_guard.py, adapter/recapture.py, services/}`",
       boundary: "Supports R0 (ms), Tier-A/R1 selective CG (~0.1-3.7 s), `.cu` reload, zygote, GMS Shadow & CRIU.",
       verifiedBy: "CPU tests + B200 sandbox verification suite; GMS/R0/R1 scaling 1.5 GB - 491.1 GiB TP4" },
@@ -209,10 +203,10 @@
       codePath: "`repos/sglang/livelab/{adapter/, services/}`",
       boundary: "Supports R0 (~60 ms), selective R1 (0.85-1.23 s), fork server, GMS Shadow & CRIU.",
       verifiedBy: "CPU tests + B200/GB200 sandbox verification suite; GMS/R0/R1 scaling 0.6B - 65.5 GB" },
-    tla: { layer: "crosscut", name: "TLA+ Protocol & Pool Models", badge: "Bounded Formal Verification",
-      owns: "TLC model-checked specs for `SandboxPool`, `Coordinator`, `SwapLifecycle`, `StandbyShadow`, `PoolAutoScaler`, plus kernel protocol specs (`Transaction`, `Participant`, `SequentialTx`, `Incarnation`) and trace-replay conformance.",
+    tla: { layer: "crosscut", name: "TLA+ Protocol Models", badge: "Bounded Formal Verification",
+      owns: "TLC model-checked specs for `Coordinator`, `SwapLifecycle`, `StandbyShadow`, `SnapshotLifecycle`, `ForksafeLockOrder`, plus kernel protocol specs (`Transaction`, `Participant`, `SequentialTx`, `Incarnation`) and trace-replay conformance.",
       notOwns: "Numerical equivalence of GPU kernels or OS/GIL memory-model proofs.",
-      codePath: "`core/livelab/formal/{pool,coordinator,swap,shadow,autoscaler}/*.tla`, `core/livelab/kernel/formal/*.tla`",
+      codePath: "`core/livelab/formal/{coordinator,swap,shadow,snapshot,forksafe}/*.tla`, `core/livelab/kernel/formal/*.tla`",
       boundary: "Verifies bounded protocol transitions & safety invariants on every PR via TLC + unittest.",
       verifiedBy: "`.github/workflows/formal-tla.yml`, `test_tla_conformance.py`, `test_formal_protocol.py`" },
     conformance: { layer: "crosscut", name: "Conformance Suite (c0-c10)", badge: "Sandbox Verification Contract",
@@ -271,16 +265,6 @@
         detail: "If any rank throws, times out, or leaves a partial undo during rollback, `Coordinator` cannot guarantee clean state and rejects further edits." },
       { title: "Latch recovery_required until respawn", actors: "Coordinator -> BaseLab.reset('respawn')", nodes: ["coord", "baselab", "gms", "tla"],
         detail: "Coordinator latches `_recovery_required = True` (`RollbackFreeze` in `Transaction.tla`; `InDoubtUndoLatchesRecovery` in `Coordinator.tla`). All `install`/`undo` calls refuse until `reset('respawn')` increments incarnation." }
-    ]},
-    { name: "5. SandboxPool Scheduling & Circuit Breaker", summary: "Multi-agent slot multiplexing, fault isolation & self-healing", steps: [
-      { title: "Priority queue & role routing", actors: "Agents -> SandboxPool.acquire()", nodes: ["pool", "cli"],
-        detail: "Concurrent agents request slots by role; `SandboxPool` orders waiters by priority + aging (FIFO tie-break), evicts lowest-priority on `max_waiters`, and allows elastic role borrowing." },
-      { title: "Fenced SlotLease & hash-chained trace", actors: "SandboxPool -> BaseLab", nodes: ["pool", "baselab"],
-        detail: "Winner receives a fenced `SlotLease` bound to a single slot epoch; each completed lease appends a SHA-256 hash-chained summary record to the JSONL audit log." },
-      { title: "Agent fault & circuit breaker", actors: "SandboxPool._record_agent_fault_locked", nodes: ["pool", "tla"],
-        detail: "Repeated slot faults (`_max_agent_faults`) trip the per-agent circuit breaker (`AgentQuarantinedError`), isolating rogue agents, whereas `max_slots_per_agent` queues excess concurrent requests (`PoolTimeoutError` / `PoolOverloadedError` when exhausted)." },
-      { title: "Online heal & elastic autoscaling", actors: "PoolAutoScaler -> heal_slot / drain_slot", nodes: ["pool", "gms", "tla"],
-        detail: "`PoolAutoScaler` prioritizes rehabilitating quarantined slots via `heal_slot()` (exponential backoff + replacement), then scales slots up/down within `[min_slots, max_slots]` without aborting active leases." }
     ]}
   ];
 

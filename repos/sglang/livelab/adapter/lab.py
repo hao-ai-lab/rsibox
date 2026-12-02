@@ -22,7 +22,7 @@ def _run_on_persistent_spawner(fn, *, fresh_event_loop=False):
 
     Linux binds `PR_SET_PDEATHSIG` (used by SGLang scheduler/detokenizer subprocesses) to the
     spawning OS thread rather than the process. Spawning `sglang.Engine` directly from a transient
-    worker thread (e.g. a `SandboxPool` executor thread) causes the kernel to SIGKILL the live
+    worker thread causes the kernel to SIGKILL the live
     engine as soon as that worker thread exits. Dispatching non-main-thread spawns onto a single
     persistent daemon thread keeps `PR_SET_PDEATHSIG` anchored for the lifetime of the process
     while still terminating children if the parent process itself exits.

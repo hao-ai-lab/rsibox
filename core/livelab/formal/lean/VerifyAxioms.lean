@@ -4,5 +4,4 @@ import RsipodFormal
 #print axioms RsipodFormal.incarnation_monotone_after_k
 #print axioms RsipodFormal.two_phase_no_split_commit
 #print axioms RsipodFormal.rollback_or_recovery_latched
-#print axioms RsipodFormal.sandbox_pool_capacity_conservation
 #print axioms RsipodFormal.standby_shadow_single_flight

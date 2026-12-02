@@ -11,7 +11,7 @@
 
 | Layer | What It Owns | Code Path | Key Boundary |
 |---|---|---|---|
-| **1. Control Plane** | CLI/HTTP Box, `SandboxPool` scheduling & circuit breaker, `PoolAutoScaler`, `BaseLab` | `core/livelab/rsipod/` | Routes agent calls to warm slots via `LabUnderTest` |
+| **1. Control Plane** | CLI/HTTP Box, `BaseLab` | `core/livelab/rsipod/` | Routes agent calls to warm slots via `LabUnderTest` |
 | **2. Hot-Reload Kernel** | 2PC `Coordinator` & `Session`, `swap`/`jit`, `witness` & `Journal`, `findings`/`identity` | `core/livelab/kernel/` | Pure stdlib; step-gap in-place swap & exact LIFO undo |
 | **3. Warm Recovery & Substrate** | `forksafe`, JSON IPC, Zygote + CUDA IPC holder, Dynamo GMS Shadow & CRIU hooks | `core/livelab/rsipod/warm/`, `core/livelab/forksafe.py` | Process-boundary failover while keeping GPU weights resident |
 | **4. Thin Engine Adapters** | Engine-specific graph/worker hooks for 10 serving, training, video, and RL engines | `repos/<engine>/livelab/` | Implements `LabUnderTest` (plus optional `QuiesceHooks`); zero cross-engine imports |
@@ -58,10 +58,6 @@ Every engine adapter must pass the sandbox verification suite ([`core/livelab/co
 - **Execution & fresh parity (`c1`–`c3`, `c10`):** Edits execute on every rank, match a fresh process started from the edited files, and report `zero_witness` when code never runs.
 - **Safe refusal & rollback (`c4`–`c7`, `c9`):** Unsupported or mid-fault edits refuse or roll back cleanly, and repeated install/undo cycles restore exact base code identity.
 - **Fault detection & recovery (`c8`):** Crashed, hung, lost, or tampered workers mark the sandbox `poisoned` and block edits until respawned.
-
-## Multi-Agent GPU Pool
-
-When multiple coding agents share a small GPU budget, `SandboxPool` multiplexes concurrent workers across warm slots with priority scheduling, elastic role borrowing, per-agent fault isolation, and hash-chained trace logs (`114/114` verified traces; see [`docs/agent-teams-and-contention.md`](agent-teams-and-contention.md)).
 
 ## Where to Go Next
 

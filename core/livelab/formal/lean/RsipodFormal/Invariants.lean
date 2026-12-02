@@ -92,54 +92,6 @@ theorem rollback_or_recovery_latched (applyOk undoOk : Bool) :
       (runPhase2 applyOk undoOk).outcome = .recoveryLatched) := by
   cases applyOk <;> cases undoOk <;> simp [runPhase2]
 
-/-- Sandbox pool slot count accounting across all lifecycle buckets. -/
-structure PoolState where
-  cap : Nat
-  active : Nat
-  standby : Nat
-  healing : Nat
-  closed : Nat
-  deriving DecidableEq, Repr
-
-/-- Capacity conservation invariant across unbounded pool sizes. -/
-def poolConserved (s : PoolState) : Prop :=
-  s.active + s.standby + s.healing + s.closed = s.cap
-
-def poolAcquire (s : PoolState) : PoolState :=
-  if s.standby ≥ 1 then { s with active := s.active + 1, standby := s.standby - 1 } else s
-
-def poolRelease (s : PoolState) : PoolState :=
-  if s.active ≥ 1 then { s with active := s.active - 1, standby := s.standby + 1 } else s
-
-def poolHealStart (s : PoolState) : PoolState :=
-  if s.standby ≥ 1 then { s with standby := s.standby - 1, healing := s.healing + 1 } else s
-
-def poolHealFinish (s : PoolState) : PoolState :=
-  if s.healing ≥ 1 then { s with healing := s.healing - 1, standby := s.standby + 1 } else s
-
-def poolCloseSlot (s : PoolState) : PoolState :=
-  if s.standby ≥ 1 then { s with standby := s.standby - 1, closed := s.closed + 1 } else s
-
-/-- 5. Every pool lifecycle transition preserves total slot capacity conservation. -/
-theorem sandbox_pool_capacity_conservation
-    (cap active standby healing closed : Nat)
-    (h : active + standby + healing + closed = cap) :
-    let s : PoolState := ⟨cap, active, standby, healing, closed⟩
-    poolConserved (poolAcquire s) ∧
-    poolConserved (poolRelease s) ∧
-    poolConserved (poolHealStart s) ∧
-    poolConserved (poolHealFinish s) ∧
-    poolConserved (poolCloseSlot s) := by
-  intro s
-  unfold poolConserved poolAcquire poolRelease poolHealStart poolHealFinish poolCloseSlot
-  dsimp only [s]
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · by_cases hg : standby ≥ 1 <;> simp [hg] <;> omega
-  · by_cases hg : active ≥ 1 <;> simp [hg] <;> omega
-  · by_cases hg : standby ≥ 1 <;> simp [hg] <;> omega
-  · by_cases hg : healing ≥ 1 <;> simp [hg] <;> omega
-  · by_cases hg : standby ≥ 1 <;> simp [hg] <;> omega
-
 /-- Standby shadow promotion state. -/
 structure ShadowState where
   promoting : Bool
@@ -154,7 +106,7 @@ def canPromote (s : ShadowState) : Bool :=
 def startPromote (s : ShadowState) : ShadowState :=
   if canPromote s then { promoting := true, standby := s.standby - 1 } else s
 
-/-- 6. Shadow promotion is single-flight: sets `promoting = true`, decrements `standby`,
+/-- 5. Shadow promotion is single-flight: sets `promoting = true`, decrements `standby`,
     and forces any concurrent second promote to fail closed. -/
 theorem standby_shadow_single_flight (s : ShadowState)
     (hReady : s.promoting = false ∧ s.standby ≥ 1) :

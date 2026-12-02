@@ -21,11 +21,9 @@ JAR_SHA256 = "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88"
 URL = f"https://github.com/tlaplus/tlaplus/releases/download/v{VERSION}/tla2tools.jar"
 
 FORMAL_MODELS = [
-    ("pool", ROOT / "pool" / "SandboxPool.tla", ROOT / "pool" / "SandboxPool.cfg", "NeverRemoved"),
     ("coordinator", ROOT / "coordinator" / "Coordinator.tla", ROOT / "coordinator" / "Coordinator.cfg", "NeverSuperseded"),
     ("swap", ROOT / "swap" / "SwapLifecycle.tla", ROOT / "swap" / "SwapLifecycle.cfg", "NeverRolledBack"),
     ("shadow", ROOT / "shadow" / "StandbyShadow.tla", ROOT / "shadow" / "StandbyShadow.cfg", "NeverClosed"),
-    ("autoscaler", ROOT / "autoscaler" / "PoolAutoScaler.tla", ROOT / "autoscaler" / "PoolAutoScaler.cfg", "NeverScaleDown"),
     ("snapshot", ROOT / "snapshot" / "SnapshotLifecycle.tla", ROOT / "snapshot" / "SnapshotLifecycle.cfg", "NeverReady"),
     ("forksafe", ROOT / "forksafe" / "ForksafeLockOrder.tla", ROOT / "forksafe" / "ForksafeLockOrder.cfg", "NeverChildReady"),
 ]

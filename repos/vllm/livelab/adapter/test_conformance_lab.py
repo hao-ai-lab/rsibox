@@ -793,40 +793,6 @@ class VllmLabMultiInstanceAndCloseTest(unittest.TestCase):
             self.assertNotIn(old_key, CL.VllmLab._shared_servers)
             self.assertIs(CL.VllmLab._shared_servers[lab.server_key], shadow)
 
-    def test_sandbox_pool_drain_and_close_stop_unshared_vllm_labs(self):
-        from rsipod.pool import PoolSlot, SandboxPool
-
-        with tempfile.TemporaryDirectory() as tmp:
-            site = self._make_fake_site(tmp)
-            started = []
-            with (mock.patch.object(CL, "_site_packages", return_value=site),
-                  mock.patch.object(CL.VllmLab, "_start_server", self._make_stub_start(started)),
-                  mock.patch.object(CL.VllmLab, "_ctl", return_value={"ok": True}),
-                  mock.patch.object(CL.VllmLab, "status", return_value={"state": "base"})):
-                with mock.patch.dict(os.environ, {
-                    "RSIPOD_VLLM_MODEL": "m",
-                    "RSIPOD_VLLM_PORT": "18630",
-                    "RSIPOD_VLLM_WORK": os.path.join(tmp, "p0"),
-                    "CUDA_VISIBLE_DEVICES": "2",
-                }):
-                    lab0 = CL.VllmLab(shared=False)
-                with mock.patch.dict(os.environ, {
-                    "RSIPOD_VLLM_MODEL": "m",
-                    "RSIPOD_VLLM_PORT": "18631",
-                    "RSIPOD_VLLM_WORK": os.path.join(tmp, "p1"),
-                    "CUDA_VISIBLE_DEVICES": "3",
-                }):
-                    lab1 = CL.VllmLab(shared=False)
-                pool = SandboxPool([PoolSlot("s0", lab0), PoolSlot("s1", lab1)], close_labs=True)
-                drained = pool.drain_slot("s1", close_lab=True)
-                self.assertTrue(drained["ok"])
-                self.assertTrue(lab0.server.alive())
-                self.assertFalse(lab1.server.alive())
-                self.assertEqual(lab1.server.state["stops"], 1)
-                pool.close()
-                self.assertFalse(lab0.server.alive())
-                self.assertEqual(lab0.server.state["stops"], 1)
-
 
 if __name__ == "__main__":
     unittest.main()

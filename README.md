@@ -124,15 +124,14 @@ See [`core/livelab/rsipod/README.md`](core/livelab/rsipod/README.md) for launche
 
 - **Keep GPU weights and states warm while swapping only what changed:** RSIPod applies each edit at the lowest safe tier — runtime flags, Python functions, `@triton.jit` kernels, selective CUDA graphs, or `.cu` side-libraries — with pre-warmed fork server and NVIDIA Dynamo GMS & Snapshot fallback when an edit crosses a process boundary or crashes a worker.
 - **Atomic commit with live execution checks and rollback:** Edits stage while the engine runs, commit atomically across all GPU ranks between steps, record per-rank call counts (`witness`) to prove the new code executed, and reverse via journaling (`~0.05 s` undo).
-- **Formally verified protocols & sandbox verification suite:** Core swap, multi-rank coordinator, pool, standby shadow, and autoscaler protocols are specified in TLA+ ([`core/livelab/formal/`](core/livelab/formal/)) and validated against the growing **sandbox verification suite** (`rsipod conformance`, [`core/livelab/conformance/README.md`](core/livelab/conformance/README.md)).
-- **Multi-agent GPU pool (`SandboxPool`):** Concurrent coding agents share warm GPUs via priority scheduling, anti-starvation aging, elastic role borrowing, per-agent fault isolation, and **`114/114`** verified tamper-evident traces (`43.7×–54.4×` faster than restarting; [study](docs/agent-teams-and-contention.md)).
+- **Formally verified protocols & sandbox verification suite:** Core swap, multi-rank coordinator, and standby shadow protocols are specified in TLA+ ([`core/livelab/formal/`](core/livelab/formal/)) and validated against the growing **sandbox verification suite** (`rsipod conformance`, [`core/livelab/conformance/README.md`](core/livelab/conformance/README.md)).
 
 Explore the interactive map in [`docs/architecture.html`](docs/architecture.html) or read the layer breakdown in [`docs/concepts.md`](docs/concepts.md):
 
 ```text
 +---------------------------------------------------------------------------------------------------+
 | Layer 1 · Control Plane               core/livelab/rsipod/                                        |
-|   rsipod CLI & HTTP Box (cli/server) · SandboxPool & PoolAutoScaler · BaseLab / LabUnderTest      |
+|   rsipod CLI & HTTP Box (cli/server) · BaseLab / LabUnderTest                                     |
 +---------------------------------------------------------------------------------------------------+
 | Layer 2 · Hot-Reload Kernel (stdlib)  core/livelab/kernel/                                        |
 |   Coordinator & Session (2PC) · swap & jit (R0 / Triton) · witness & Journal · findings/identity  |
@@ -175,7 +174,7 @@ Every live edit is guarded against silent no-ops, stale CUDA graphs, and state d
 | **[Journaled rollback](docs/mechanisms.md)** | Logs every mutation's inverse; `uninstall` restores exact code objects and verifies base identity. |
 | **[Explicit restart boundaries](docs/kernels-and-graphs.md)** | Refuses unsafe edits before touching state and names the cheapest warm tier (Triton, CUDA graph recapture, `.cu` reload, or pre-warmed fork server + CUDA IPC). |
 | **[Sandbox verification suite](core/livelab/conformance/README.md)** | Verifies repeatability, parity with fresh restart, crash/hang fault handling, and repeated undo stability. |
-| **[TLA+ formal verification](core/livelab/formal/)** | Model-checks swap lifecycle, 2PC multi-rank commit, `SandboxPool`, standby shadow, autoscaler, snapshot, and fork-safe lock order with trace conformance against the runtime. |
+| **[TLA+ formal verification](core/livelab/formal/)** | Model-checks swap lifecycle, 2PC multi-rank commit, standby shadow, snapshot, and fork-safe lock order with trace conformance against the runtime. |
 
 See [`docs/mechanisms.md`](docs/mechanisms.md) for all restart boundaries and CPU tests, and [`core/agents/`](core/agents/) for ready-to-use agent prompts.
 
@@ -190,8 +189,7 @@ See [`docs/mechanisms.md`](docs/mechanisms.md) for all restart boundaries and CP
 See **[`docs/concepts.md`](docs/concepts.md)** for core concepts, **[`docs/mechanisms.md`](docs/mechanisms.md)** for restart boundaries and Dynamo benchmarks, and **[`docs/engines.md`](docs/engines.md)** for full engine tables and per-tier costs.
 
 <!-- Some more features: 
-- **Composes with NVIDIA Dynamo (`GMS` + `Snapshot`):** Keeps multi-GPU weights warm in VRAM for fast crash recovery (`9.3–15.4 s` on `151–491 GiB` frontier models, or `0.1–1.9 s` with Standby Shadow) while RSIPod applies live code edits in `~50–100 ms` ([details](docs/mechanisms.md)).
-- **Multi-agent GPU sharing (`SandboxPool`):** Concurrent coding agents share warm GPUs with per-agent fault isolation—`44–54×` faster than restarting, with zero blast radius on sibling workers when an edit crashes ([study](docs/agent-teams-and-contention.md)). -->
+- **Composes with NVIDIA Dynamo (`GMS` + `Snapshot`):** Keeps multi-GPU weights warm in VRAM for fast crash recovery (`9.3–15.4 s` on `151–491 GiB` frontier models, or `0.1–1.9 s` with Standby Shadow) while RSIPod applies live code edits in `~50–100 ms` ([details](docs/mechanisms.md)). -->
 
 
 
@@ -203,13 +201,11 @@ See **[`docs/concepts.md`](docs/concepts.md)** for core concepts, **[`docs/mecha
 - **[`docs/engines.md`](docs/engines.md)** — Full engine summary, measured speedups, and repository layout.
 - **[`docs/mechanisms.md`](docs/mechanisms.md)** — Restart-boundary table, NVIDIA Dynamo GMS & Snapshot alignment benchmarks, and CPU tests.
 - **[`docs/kernels-and-graphs.md`](docs/kernels-and-graphs.md)** — Deep dive into Python bytecode swaps, Triton `@jit` rebuilds, and CUDA graph replay / `Tier-A` patching.
-- **[`docs/agent-teams-and-contention.md`](docs/agent-teams-and-contention.md)** — Multi-agent `SandboxPool` contention, Standby Shadow failover, rogue isolation, and elastic scaling study.
 - **[`core/livelab/conformance/README.md`](core/livelab/conformance/README.md)** — The sandbox verification suite (`rsipod conformance`) and CPU toy lab guide.
 - **[`CONTRIBUTING.md`](CONTRIBUTING.md)** & **[`.agents/plugins/rstack/README.md`](.agents/plugins/rstack/README.md)** — Contributor guidelines and deterministic `rstack` workflow gates.
 
 ## Next Steps & Road map
 
-- 👀 Robust integration of multi-tenant GPU sharing in modern serverless / microvm frameworks (preview `SandboxPool` for sandbox-level concurrency control)
 - 🚧 Zero-recapture CUDA graph patching: Generalizing in-place kernel parameter updates inside live CUDA graphs without recapture.
 - 🚧 Cluster & Kubernetes deployment: Native Kubernetes launcher (`--launcher k8s`) and multi-node warm recovery for training & RL.
 - 🚧 Agent knowledge base & Toolsmith refactor: Reorganized per-engine knowledge bases and streamlined Toolsmith onboarding workflows.
