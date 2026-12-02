@@ -13,7 +13,7 @@ Route every non-trivial RSIPod task into the matching SOP playbook and enforce e
 3. `gpu-oracle-honesty`: CPU tests only prove protocol shape; state `Not verified` gaps honestly.
 4. `witness-before-victory`: GPU claims require real witness outputs (anti-zero) across `>= 2` shapes.
 5. `cold-warm-separation`: Never merge JIT/compile cold startup with warm steady-state speedups.
-6. `formal-tla-first`: Pool/coordinator/swap/autoscaler changes require `.tla` + conformance + TLC pass.
+6. `kernel-protocol-specs`: Coordinator/transaction changes keep `core/livelab/kernel/formal/*.tla` in sync and pass `test_formal_protocol.py`.
 7. `deterministic-gate-over-prose`: Prefer blocking CLI exit codes over prose reminders (`pre_push.py`).
 8. `zero-trust-trajectory`: Audit `transcript.jsonl` via `trajectory_audit.py` before accepting worker claims.
 9. `no-slop-or-cryptic-abbrev`: Reject dead stubs, cryptic naming, or hidden fallbacks.
@@ -34,4 +34,3 @@ Route every non-trivial RSIPod task into the matching SOP playbook and enforce e
 - `/distill`: mine active conversation lessons into `rstack` skill updates or deterministic gates.
 - `/report`: format substantive code/doc changes with 1-line file summaries and verbatim `Before -> After` excerpts inline.
 - `/polish`: keep public docs plain-English and aligned with `docs_lint.py` + `facts_sync.py`.
-- `/formal`: run TLC model checking, mutant/witness checks, spec pin/anchor/assumption gates, and Mermaid trace rendering.

@@ -1,7 +1,7 @@
 """AST-based architecture and boundary guards for RSIPod.
 
 Pure AST + stdlib static checks (zero runtime imports of engine code or torch):
-1. `core/livelab/` (excluding `survey/fixture`) never imports `repos` or engine-private adapters.
+1. `core/livelab/` never imports `repos` or engine-private adapters.
 2. `core/livelab/kernel/` non-test runtime modules never import `rsipod`.
 3. `core/livelab/kernel/` leaf modules never import orchestrator modules.
 4. `repos/<engine>/` adapters never import `repos.<other>`.
@@ -97,7 +97,7 @@ def _docstring_node_ids(tree: ast.Module) -> set[int]:
 
 class ArchitectureGuardsTests(unittest.TestCase):
     def test_core_never_imports_repos(self) -> None:
-        """`core/livelab/` (excluding `survey/fixture`) never imports `repos` or engine adapters."""
+        """`core/livelab/` never imports `repos` or engine adapters."""
         for rel_str in _CORE_TEST_IMPORT_ALLOWLIST:
             self.assertTrue(_is_test_file(REPO_ROOT / rel_str), f"Runtime allowlist forbidden: {rel_str}")
 

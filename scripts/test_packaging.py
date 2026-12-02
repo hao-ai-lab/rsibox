@@ -2,7 +2,7 @@
 
 Verifies PEP 621 metadata, `rsipod = "rsipod.cli:main"` entry point,
 complete coverage of `core/livelab` runtime modules, exclusion of all
-`test_*.py` / `*_test.py` files and survey fixtures from built artifacts,
+`test_*.py` / `*_test.py` files from built artifacts,
 and clean isolated execution of the unpacked wheel.
 
 Run from the repository root:
@@ -27,8 +27,8 @@ PYPROJECT_PATH = REPO_ROOT / "pyproject.toml"
 LIVELAB_DIR = REPO_ROOT / "core" / "livelab"
 
 RUNTIME_ROOT_MODULES = ("forksafe", "livestream", "ray_participants")
-RUNTIME_ROOT_PACKAGES = ("conformance", "kernel", "rsipod", "survey")
-EXPECTED_PACKAGES = ("conformance", "kernel", "kernel.toy", "rsipod", "rsipod.services", "rsipod.warm", "survey")
+RUNTIME_ROOT_PACKAGES = ("conformance", "kernel", "rsipod")
+EXPECTED_PACKAGES = ("conformance", "kernel", "kernel.toy", "rsipod", "rsipod.services", "rsipod.warm")
 EXPECTED_TOP_LEVEL = sorted((*RUNTIME_ROOT_MODULES, *RUNTIME_ROOT_PACKAGES))
 
 _HAS_SETUPTOOLS = importlib.util.find_spec("setuptools") is not None
@@ -329,10 +329,10 @@ class SetuptoolsBuildTests(unittest.TestCase):
                 "CUDA_VISIBLE_DEVICES": "",
             }
             import_check = (
-                "import pathlib, kernel, kernel.toy, conformance, survey, "
+                "import pathlib, kernel, kernel.toy, conformance, "
                 "rsipod, rsipod.services, rsipod.services.cache, forksafe, livestream, ray_participants\n"
                 f"site = pathlib.Path({str(site_dir)!r}).resolve()\n"
-                "for mod in (kernel, kernel.toy, conformance, survey, rsipod, rsipod.services, rsipod.services.cache, forksafe, livestream, ray_participants):\n"
+                "for mod in (kernel, kernel.toy, conformance, rsipod, rsipod.services, rsipod.services.cache, forksafe, livestream, ray_participants):\n"
                 "    assert pathlib.Path(mod.__file__).resolve().is_relative_to(site), mod.__file__\n"
             )
             _run_python(import_check, cwd=tmp_path, env=clean_env)

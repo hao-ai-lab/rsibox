@@ -22,9 +22,6 @@ engine: `template/`.
   standalone files loaded without a `sys.modules` entry.
 - `livestream.py`: automated cross-checking (`PricedBrief`, `cross_check_step_record`) and
   read-only run dashboard summaries (`build_dashboard_summary`).
-- `survey/`: the static live-editability survey: classifies every function of an engine's
-  upstream tree by function group and install class, and reads from the lab's files which of
-  those paths the lab has; a history mode gives coverage per lab commit. See `survey/README.md`.
 - `forksafe.py`: the pre-fork guards an engine zygote installs before its imports, so the
   processes it forks can still use CUDA: capability and current device from NVML
   (`install`), device properties from a probe process (`install_properties`), Triton's GPU
@@ -39,7 +36,6 @@ python3 -m unittest discover -s conformance -t . -v     # the cases fail labs th
 python3 -m unittest discover -s kernel -t . -v          # kernel golden tests on the toy engine
 python3 -m unittest discover -s rsipod -t . -v         # stdlib runtime kit, BaseLab 11/11, HTTP box daemon, CLI
 python3 -m unittest discover -s . -p 'test_forksafe.py' -v
-python3 -m unittest discover -s survey -t . -v          # survey golden tests on the fixture tree
 python3 -m rsipod list                                 # discover toy, template, and repo labs
 python3 -m rsipod conformance toy                      # c0-c10 on the toy lab
 ```

@@ -7,7 +7,7 @@ The shared live-lab transaction kernel (`core/livelab/kernel/`), stdlib runtime 
 (`core/livelab/rsipod/`: `BaseLab`, `RecaptureCoordinator`, `RoleEndpoint`, IPC, process-tree,
 import hooks, package overlays, fault injectors, and the `rsipod` CLI), Ray actor participant
 helpers (`core/livelab/ray_participants.py`), pre-fork CUDA guards (`core/livelab/forksafe.py`),
-static coverage survey (`core/livelab/survey/`), and conformance suite (`core/livelab/conformance/`)
+and conformance suite (`core/livelab/conformance/`)
 live in `core/livelab/` and must **never** be copied into `repos/<new-engine>/`. Instead, each
 engine's live lab (`repos/<new-engine>/livelab/`) imports them directly from `core/livelab/`.
 
@@ -21,7 +21,6 @@ repos/<new-engine>/
 ├── kb/
 │   ├── costs.md               Measured cold/warm start and restart ladder costs.
 │   ├── lessons.md             Engine-specific lessons and failure modes.
-│   ├── survey_rules.json      Static coverage declarations (`rsipod-survey-rules/1`).
 │   └── workload.md            Representative benchmark workload and invariants.
 └── livelab/
     ├── README.md              How to start the lab and run conformance cases c0–c10.
@@ -75,4 +74,4 @@ budget and reuses `core/livelab/` rather than duplicating runtime machinery:
 | `livelab/adapter/lab.py` | `repos/<engine>` | `<fill>` | `<fill>` | `Session`, `ReceiptWriter`, `LabUnderTest` (`c0`–`c10`) |
 | `livelab/adapter/toy_lab.py` | `repos/<engine>` | `<fill>` | `<fill>` | CPU stand-in driving the real adapter (`11/11`) |
 | **Adapter boundary total** | **`repos/<engine>/livelab/adapter/`** | **`<= 600`** | **`<fill>`** | **`0` cross-`repos/` imports; `0` duplicated kernel files** |
-| Shared runtime (reused, 0 new LOC) | `core/livelab/` | `0` (shared) | `0` (shared) | `kernel/*`, `ray_participants.py`, `forksafe.py`, `conformance/*`, `survey/*` |
+| Shared runtime (reused, 0 new LOC) | `core/livelab/` | `0` (shared) | `0` (shared) | `kernel/*`, `ray_participants.py`, `forksafe.py`, `conformance/*` |

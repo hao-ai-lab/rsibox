@@ -13,7 +13,7 @@ Each engine adapter under `repos/<engine>/` implements the shared [`core/livelab
 ## Repository layout
 
 ```
-core/livelab/        shared stdlib runtime (kernel/, rsipod/, conformance/, survey/, forksafe.py, INTERFACE.md)
+core/livelab/        shared stdlib runtime (kernel/, rsipod/, conformance/, forksafe.py, INTERFACE.md)
 core/agents/         prompts for coding agents (livelab_overview, developer, orchestrator, toolsmith)
 repos/<engine>/      vllm, fastvideo, megatron, verl, sglang, miles, transformers, trtllm, torchtitan, nemo-rl, isaac-lab, sglang-omni, dynamo, kernel, vllm-omni (docs/, kb/, livelab/, examples/)
 docs/                design notes on engines, restart mechanisms, kernels/CUDA graphs, and CI

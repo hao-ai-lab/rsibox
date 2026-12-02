@@ -1,7 +1,0 @@
-import RsipodFormal
-
-#print axioms RsipodFormal.incarnation_stale_rejected
-#print axioms RsipodFormal.incarnation_monotone_after_k
-#print axioms RsipodFormal.two_phase_no_split_commit
-#print axioms RsipodFormal.rollback_or_recovery_latched
-#print axioms RsipodFormal.standby_shadow_single_flight

@@ -8,7 +8,6 @@
 
 <p align="center">
   <a href="#quick-start"><img alt="Quick Start" src="https://img.shields.io/badge/Quick%20Start-Guide-0f766e.svg"></a>
-  <a href="core/livelab/formal/"><img alt="TLA+ Verified" src="https://img.shields.io/badge/Protocol-TLA%2B%20Verified-1d4ed8.svg"></a>
   <a href="pyproject.toml"><img alt="Python 3.11+" src="https://img.shields.io/badge/Python-3.11%2B-3776ab.svg"></a>
   <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/License-Apache%202.0-green.svg"></a>
 </p>
@@ -124,7 +123,7 @@ See [`core/livelab/rsipod/README.md`](core/livelab/rsipod/README.md) for launche
 
 - **Keep GPU weights and states warm while swapping only what changed:** RSIPod applies each edit at the lowest safe tier — runtime flags, Python functions, `@triton.jit` kernels, selective CUDA graphs, or `.cu` side-libraries — with pre-warmed fork server and NVIDIA Dynamo GMS & Snapshot fallback when an edit crosses a process boundary or crashes a worker.
 - **Atomic commit with live execution checks and rollback:** Edits stage while the engine runs, commit atomically across all GPU ranks between steps, record per-rank call counts (`witness`) to prove the new code executed, and reverse via journaling (`~0.05 s` undo).
-- **Formally verified protocols & sandbox verification suite:** Core swap, multi-rank coordinator, and standby shadow protocols are specified in TLA+ ([`core/livelab/formal/`](core/livelab/formal/)) and validated against the growing **sandbox verification suite** (`rsipod conformance`, [`core/livelab/conformance/README.md`](core/livelab/conformance/README.md)).
+- **Sandbox verification suite:** Every lab is validated against the growing **sandbox verification suite** (`rsipod conformance`, [`core/livelab/conformance/README.md`](core/livelab/conformance/README.md)).
 
 Explore the interactive map in [`docs/architecture.html`](docs/architecture.html) or read the layer breakdown in [`docs/concepts.md`](docs/concepts.md):
 
@@ -142,8 +141,8 @@ Explore the interactive map in [`docs/architecture.html`](docs/architecture.html
 | Layer 4 · Thin Engine Adapters        repos/<engine>/livelab/ (2 engines)                         |
 |   vLLM · SGLang                                                                                   |
 +===================================================================================================+
-| Cross-Cutting Plane · core/livelab/{formal,conformance}/ & .agents/plugins/rstack/                |
-|   TLA+ Protocol & Pool Models · Sandbox Verification Suite (c0-c10) · rstack PR & CI Gates        |
+| Cross-Cutting Plane · core/livelab/conformance/ & .agents/plugins/rstack/                         |
+|   Sandbox Verification Suite (c0-c10) · rstack PR & CI Gates                                      |
 +---------------------------------------------------------------------------------------------------+
 ```
 
@@ -174,7 +173,6 @@ Every live edit is guarded against silent no-ops, stale CUDA graphs, and state d
 | **[Journaled rollback](docs/mechanisms.md)** | Logs every mutation's inverse; `uninstall` restores exact code objects and verifies base identity. |
 | **[Explicit restart boundaries](docs/kernels-and-graphs.md)** | Refuses unsafe edits before touching state and names the cheapest warm tier (Triton, CUDA graph recapture, `.cu` reload, or pre-warmed fork server + CUDA IPC). |
 | **[Sandbox verification suite](core/livelab/conformance/README.md)** | Verifies repeatability, parity with fresh restart, crash/hang fault handling, and repeated undo stability. |
-| **[TLA+ formal verification](core/livelab/formal/)** | Model-checks swap lifecycle, 2PC multi-rank commit, standby shadow, snapshot, and fork-safe lock order with trace conformance against the runtime. |
 
 See [`docs/mechanisms.md`](docs/mechanisms.md) for all restart boundaries and CPU tests, and [`core/agents/`](core/agents/) for ready-to-use agent prompts.
 
