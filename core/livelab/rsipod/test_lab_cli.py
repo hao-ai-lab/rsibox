@@ -559,13 +559,11 @@ class CliTests(unittest.TestCase):
             d for d in os.listdir(repos_dir)
             if not d.startswith(".") and os.path.isdir(os.path.join(repos_dir, d))
         )
-        self.assertGreaterEqual(len(expected_engines), 6)
+        self.assertGreaterEqual(len(expected_engines), 2)
         self.assertEqual(sorted(doc["engines"]), expected_engines)
         self.assertEqual(doc["summary"]["engines_ok"], len(expected_engines))
         self.assertEqual(doc["summary"]["gpu_import_violations"], 0)
         by_name = {item["name"]: item for item in doc["labs"]}
-        self.assertEqual(by_name["miles"]["real_spec"], "adapter.conformance_lab:MilesConformanceLab")
-        self.assertTrue(by_name["miles"]["cli_launch"])
         self.assertTrue(by_name["sglang"]["cli_launch"])
 
         buf_txt = io.StringIO()
@@ -819,7 +817,7 @@ class CliTests(unittest.TestCase):
             self.assertIn("invalid JSON", err_ctl.getvalue())
 
     def test_real_engines_support_real_help_without_gpu_imports(self):
-        """Input: `rsipod conformance <engine> --real -- --help` for all 7 real GPU engines.
+        """Input: `rsipod conformance <engine> --real -- --help` for every real GPU engine.
         Expected: exits 0, prints engine-specific help text, and leaves GPU runtime libraries
         (`torch`, etc.) unimported."""
         repo_root = os.path.dirname(os.path.dirname(LIVELAB))
@@ -837,7 +835,7 @@ class CliTests(unittest.TestCase):
             "raise SystemExit(rc)\n"
         )
         env = {**os.environ, "PYTHONPATH": LIVELAB}
-        for engine in ("vllm", "fastvideo", "megatron", "verl", "sglang", "miles", "transformers"):
+        for engine in ("vllm", "sglang"):
             with self.subTest(engine=engine):
                 proc = subprocess.run(
                     [sys.executable, "-c", probe, engine, repo_root, ",".join(cli._GPU_RUNTIME_LIBS)],
@@ -845,30 +843,6 @@ class CliTests(unittest.TestCase):
                 )
                 self.assertEqual(proc.returncode, 0, f"{engine}: stdout={proc.stdout} stderr={proc.stderr}")
                 self.assertIn(f"rsipod conformance {engine} --real", proc.stdout)
-
-    def test_megatron_launch_environment_strips_leading_separator_and_maps_opts(self):
-        """Input: `MegatronLab.launch_environment` with leading `--`, `--steps`, `--check-timeout`,
-        and trailing `-- --foo`. Expected: strips single leading `--`, sets `RSIPOD_CHECK_STEPS`
-        and `RSIPOD_CHECK_TIMEOUT`, and forwards `--foo` to `pretrain_gpt.py`."""
-        megatron_livelab = os.path.join(
-            os.path.dirname(os.path.dirname(LIVELAB)), "repos", "megatron", "livelab"
-        )
-        sys.path.insert(0, megatron_livelab)
-        try:
-            from rsipod_megatron.conformance_lab import MegatronLab
-
-            env = MegatronLab.launch_environment([
-                "--", "--root", "/tmp/mg", "--nproc", "4", "--steps", "3",
-                "--check-timeout", "180", "--", "--foo",
-            ])
-        finally:
-            if megatron_livelab in sys.path:
-                sys.path.remove(megatron_livelab)
-        self.assertEqual(env["RSIPOD_MG_ROOT"], os.path.abspath("/tmp/mg"))
-        self.assertEqual(env["RSIPOD_CHECK_STEPS"], "3")
-        self.assertEqual(env["RSIPOD_CHECK_TIMEOUT"], "180.0")
-        self.assertIn("--nproc-per-node 4", env["RSIPOD_MG_CMD"])
-        self.assertTrue(env["RSIPOD_MG_CMD"].endswith("--foo"))
 
     def test_livelab_json_roles_and_capabilities_validation(self):
         """Input: synthetic repo with valid and invalid `roles` / `capabilities` in `livelab.json`.
@@ -978,14 +952,11 @@ class CliTests(unittest.TestCase):
             self.assertIn("invalid livelab.json: 'capabilities'", err.getvalue())
 
     def test_repo_manifests_exist_and_parse_cleanly(self):
-        """Input: all 10 `repos/<engine>/livelab/livelab.json` manifests in the repository.
+        """Input: all `repos/<engine>/livelab/livelab.json` manifests in the repository.
         Expected: every manifest file exists, parses via `_discover_livelab_dir` with zero
         `manifest_errors`, and exposes non-empty `roles` and `capabilities`."""
         repo_root = os.path.dirname(os.path.dirname(LIVELAB))
-        expected_engines = (
-            "fastvideo", "megatron", "miles", "nemo-rl", "sglang",
-            "torchtitan", "transformers", "trtllm", "verl", "vllm",
-        )
+        expected_engines = ("sglang", "vllm")
         discovered = {item["name"]: item for item in cli.discover_labs(repo_root)}
         for engine in expected_engines:
             with self.subTest(engine=engine):

@@ -12,7 +12,7 @@ A clear description of what went wrong.
 ## Environment
 
 - OS / Python version:
-- Engine & version (if applicable, e.g., vLLM, SGLang, Megatron-LM, FastVideo, veRL, miles):
+- Engine & version (if applicable, e.g., vLLM, SGLang):
 - GPU / CUDA version (if applicable):
 
 ## Reproduction

@@ -379,7 +379,7 @@ class DoctorEnginePreflightTests(unittest.TestCase):
         )
         self.assertIn("toy", all_rep["engines_checked"])
         self.assertIn("vllm", all_rep["engines_checked"])
-        self.assertGreaterEqual(len(all_rep["engines_checked"]), 7)
+        self.assertIn("sglang", all_rep["engines_checked"])
 
 
 if __name__ == "__main__":

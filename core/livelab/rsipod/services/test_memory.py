@@ -295,8 +295,8 @@ class MemoryServiceTests(unittest.TestCase):
         svc = MemoryService()
         for kind in (MemoryPoolKind.RO_WEIGHTS, MemoryPoolKind.RO_AUX_WEIGHTS):
             with self.assertRaises(PoolAccessError):
-                svc.register_region(kind, "verl", "reference", gpus=(0,), size_bytes=1024, read_only=False)
-            handle = svc.register_region(kind, "verl", "reference", gpus=(0,), size_bytes=1024)
+                svc.register_region(kind, "vllm", "reference", gpus=(0,), size_bytes=1024, read_only=False)
+            handle = svc.register_region(kind, "vllm", "reference", gpus=(0,), size_bytes=1024)
             self.assertTrue(handle.read_only)
             with self.assertRaises(PoolAccessError):
                 svc.acquire_lease(handle.handle_id, "worker-1", writable=True)
@@ -316,7 +316,7 @@ class MemoryServiceTests(unittest.TestCase):
         svc = MemoryService()
         s0_stamp = {"files": {"trainer.py": "v1"}, "weights": {}, "env": {}, "extra": None}
         h_s0 = svc.register_region(
-            MemoryPoolKind.COW_S0_SNAPSHOT, "torchtitan", "trainer", gpus=(0, 1), size_bytes=4096, stamp=s0_stamp
+            MemoryPoolKind.COW_S0_SNAPSHOT, "sglang", "trainer", gpus=(0, 1), size_bytes=4096, stamp=s0_stamp
         )
         self.assertFalse(h_s0.read_only)
 
@@ -374,7 +374,7 @@ class MemoryServiceTests(unittest.TestCase):
         svc = MemoryService()
         stamp = {"files": {"actor.py": "h1"}, "weights": {"ckpt": [512, 1]}, "env": {}, "extra": "step10"}
         h_actor = svc.register_region(
-            MemoryPoolKind.ACTOR_ROLLOUT_SHARED, "verl", "actor", gpus=(0, 1, 2, 3),
+            MemoryPoolKind.ACTOR_ROLLOUT_SHARED, "vllm", "actor", gpus=(0, 1, 2, 3),
             size_bytes=16384, stamp=stamp, ipc_token="ipc://actor-weights-step10",
             read_only=False, incarnation=4,
         )
@@ -428,7 +428,7 @@ class MemoryServiceTests(unittest.TestCase):
         h_owned = svc.attach_store(MemoryPoolKind.RO_WEIGHTS, owned_store, engine="vllm", role="weights", own_store=True)
         h_owned_alias = svc.share_handle(h_owned.handle_id, "rollout")
         h_foreign = svc.attach_store(MemoryPoolKind.RO_WEIGHTS, foreign_store, engine="vllm", role="ref", own_store=False)
-        h_s0 = svc.register_region(MemoryPoolKind.COW_S0_SNAPSHOT, "miles", "trainer", gpus=(0,), size_bytes=1024)
+        h_s0 = svc.register_region(MemoryPoolKind.COW_S0_SNAPSHOT, "sglang", "trainer", gpus=(0,), size_bytes=1024)
 
         l_ro = svc.acquire_lease(h_owned.handle_id, "dead-worker", writable=False)
         l_w = svc.acquire_lease(h_s0.handle_id, "dead-worker", writable=True)
@@ -469,7 +469,7 @@ class MemoryServiceTests(unittest.TestCase):
     def test_concurrent_readers_and_writers_on_same_s0_handle_and_alias(self) -> None:
         svc = MemoryService()
         h_s0 = svc.register_region(
-            MemoryPoolKind.COW_S0_SNAPSHOT, "torchtitan", "trainer", gpus=(0,), size_bytes=4096
+            MemoryPoolKind.COW_S0_SNAPSHOT, "sglang", "trainer", gpus=(0,), size_bytes=4096
         )
         h_s0_ro = svc.share_handle(h_s0.handle_id, "observer")
 

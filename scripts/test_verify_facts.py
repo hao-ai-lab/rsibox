@@ -243,7 +243,7 @@ class VerifyFactsTests(unittest.TestCase):
         rep = VF.verify_repo(REPO_ROOT)
         self.assertTrue(rep["schema_ok"], rep["findings"])
         self.assertEqual(rep["summary"]["errors"], 0)
-        self.assertGreaterEqual(len(rep["engines"]), 6)
+        self.assertGreaterEqual(len(rep["engines"]), 2)
         self.assertEqual(rep["summary"]["drifts"], 0, rep["findings"])
         self.assertTrue(rep["ok"], rep["findings"])
         buf_strict = io.StringIO()

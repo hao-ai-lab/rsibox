@@ -2,7 +2,7 @@
 
 Coordinates pre-fork CUDA guard installation, optional module preloading, heap GC
 freezing, and `AF_UNIX` + `SCM_RIGHTS` (`socket.send_fds` / `socket.recv_fds`)
-child spawning across all ten RSIPod engines without importing `torch` or engine code.
+child spawning across all RSIPod engines without importing `torch` or engine code.
 """
 from __future__ import annotations
 
@@ -58,20 +58,11 @@ _BASE_ENV: dict[str, str] = {"OMP_NUM_THREADS": "1", "TOKENIZERS_PARALLELISM": "
 _PROFILES: tuple[ZygoteProfile, ...] = tuple(
     ZygoteProfile(eng, mods, {**_BASE_ENV, **extra}) for eng, mods, extra in (
         ("vllm", ("torch", "vllm"), {"VLLM_WORKER_MULTIPROC_METHOD": "fork"}),
-        ("sglang", ("torch", "sglang.srt.server_args"), {}), ("trtllm", ("torch", "tensorrt_llm"), {}),
-        ("megatron", ("torch", "megatron.core"), {"TORCHINDUCTOR_COMPILE_THREADS": "1"}),
-        ("torchtitan", ("torch", "torchtitan"), {"TORCHINDUCTOR_COMPILE_THREADS": "1"}),
-        ("verl", ("torch", "verl"), {}), ("fastvideo", ("torch", "fastvideo"), {}),
-        ("transformers", ("torch", "transformers"), {}), ("miles", ("torch", "miles"), {}), ("nemo-rl", ("torch", "nemo_rl"), {}),
+        ("sglang", ("torch", "sglang.srt.server_args"), {}),
     )
 )
 _PROFILE_MAP = {p.engine: p for p in _PROFILES}
-_ENGINE_ALIASES: dict[str, str] = {
-    "trt-llm": "trtllm", "tensorrt-llm": "trtllm", "tensorrtllm": "trtllm",
-    "megatron-lm": "megatron", "megatronlm": "megatron", "rsipod-megatron": "megatron",
-    "torch-titan": "torchtitan", "fast-video": "fastvideo",
-    "hf-transformers": "transformers", "huggingface-transformers": "transformers", "nemorl": "nemo-rl",
-}
+_ENGINE_ALIASES: dict[str, str] = {}
 _ERROR_MAP: dict[str, type[ZygoteError]] = {
     "ForkPoisonedError": ForkPoisonedError, "ZygoteClosedError": ZygoteClosedError,
     "SpawnError": SpawnError, "ZygoteError": ZygoteError,
@@ -80,14 +71,14 @@ _LIVE_SERVICES: weakref.WeakSet[ZygoteService] = weakref.WeakSet()
 if hasattr(os, "register_at_fork"): os.register_at_fork(after_in_child=lambda: [s._on_fork_child() for s in list(_LIVE_SERVICES)])
 def _copy_profile(profile: ZygoteProfile) -> ZygoteProfile: return replace(profile, env_defaults=dict(profile.env_defaults))
 def profile_for_engine(engine: str) -> ZygoteProfile:
-    """Return the canonical `ZygoteProfile` for any of the 10 RSIPod engines or aliases."""
+    """Return the canonical `ZygoteProfile` for any RSIPod engine or aliases."""
     if not isinstance(engine, str) or not engine.strip(): raise ValueError(f"engine must be a non-empty string, got {engine!r}")
     token = engine.strip().lower().replace("_", "-").replace(" ", "-")
     canonical = token if token in _PROFILE_MAP else (_ENGINE_ALIASES.get(token) or _ENGINE_ALIASES.get(token.replace("-", "")))
     if canonical is None: raise ValueError(f"unknown RSIPod engine: {engine!r}")
     return _copy_profile(_PROFILE_MAP[canonical])
 def list_profiles() -> tuple[ZygoteProfile, ...]:
-    """Return copies of all 10 canonical RSIPod engine `ZygoteProfile` definitions."""
+    """Return copies of all canonical RSIPod engine `ZygoteProfile` definitions."""
     return tuple(_copy_profile(p) for p in _PROFILES)
 def _close_fds(fds: Iterable[int]) -> None:
     for fd in fds:

@@ -16,7 +16,7 @@ without disturbing active engine loops.
 1. **Between engine waves, never mid-loop.** Run only when the participating engine loops are at a
    clean checkpoint on `main` with standing upstream PR replays green.
 2. **Rule of two real engines.** Extract a mechanism only after at least two `repos/<engine>/`
-   loops (for example `repos/vllm/`, `repos/megatron/`, `repos/fastvideo/`) have solved the same
+   loops (for example `repos/vllm/`, `repos/sglang/`) have solved the same
    concrete problem on real upstream PRs. A mechanism used by one engine stays in that engine's
    `repos/<engine>/livelab/` or `repos/<engine>/tools/`.
 3. **Shrink total code and surface area.** A distillation that replaces two 40-line per-repo

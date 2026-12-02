@@ -27,7 +27,7 @@ RSIPod keeps an ML engine's startup state, model weights, and compiled state war
   - Reversible undo log (`journal.py`), two-ledger `live` vs. `capture` execution proof (`witness.py`), policy & findings (`findings.py`).
   - Two-phase step-gap coordinator (`coordinator.py`), `Session` state machine (`session.py`), deterministic SHA-256 identity (`identity.py`), and `ReceiptWriter` (`receipt.py`).
 - **Layer 3 — Warm Recovery & Process Substrate ([`core/livelab/rsipod/warm/`](../../../core/livelab/rsipod/warm/README.md) & [`core/livelab/forksafe.py`](../../../core/livelab/forksafe.py)):** Separates sub-second live edits from weight residency and crash recovery via `WeightStore` (`DiskStore`, `DynamoGmsStore`), `RecoveryDriver` (`DefaultRespawnDriver`, `StandbyShadowDriver`, `DynamoK8sSnapshotDriver`), and pre-fork NVML, Triton, and CuTe DSL CUDA guards (`forksafe.py`).
-- **Layer 4 — Thin Engine Adapters ([`repos/`](../../../repos/README.md)):** Per-engine `LabUnderTest` adapters (`repos/<engine>/livelab/adapter/` or `rsipod_megatron/`) and optional restart/weight services (`services/`). Engine code must never import from another `repos/<other>/`.
+- **Layer 4 — Thin Engine Adapters ([`repos/`](../../../repos/README.md)):** Per-engine `LabUnderTest` adapters (`repos/<engine>/livelab/adapter/`) and optional restart/weight services (`services/`). Engine code must never import from another `repos/<other>/`.
 - **Cross-Cutting Verification & Gates:**
   - Formal TLA+ state-machine specs & spec-to-code conformance tests in [`core/livelab/formal/`](../../../core/livelab/formal/) and [`core/livelab/kernel/formal/`](../../../core/livelab/kernel/formal/README.md).
   - **The sandbox verification suite** in [`core/livelab/conformance/`](../../../core/livelab/conformance/README.md) (`c0`–`c10` cases driving `LabUnderTest`).
@@ -57,14 +57,6 @@ RSIPod keeps an ML engine's startup state, model weights, and compiled state war
 | [`core/livelab/forksafe.py`](../../../core/livelab/forksafe.py) | Pre-fork CUDA/NVML/Triton/CuTe DSL guards and bad-fork poison checks for engine zygote servers. |
 | [`repos/vllm/`](../../../repos/vllm/livelab/README.md) | vLLM live lab (`livelab/adapter/`, `livelab/services/`, `docs/`, `kb/`, `examples/`, `tools/`). |
 | [`repos/sglang/`](../../../repos/sglang/livelab/README.md) | SGLang live lab (`livelab/adapter/`, `livelab/services/`, `docs/`, `kb/`). |
-| [`repos/trtllm/`](../../../repos/trtllm/livelab/README.md) | TensorRT-LLM PyTorch live lab (`livelab/adapter/`, `docs/`, `kb/`). |
-| [`repos/transformers/`](../../../repos/transformers/) | HuggingFace Transformers live lab (`livelab/adapter/`, `docs/`, `kb/`). |
-| [`repos/megatron/`](../../../repos/megatron/livelab/README.md) | Megatron-LM live lab (`livelab/rsipod_megatron/`, `kb/`, `examples/`, `patches/`, `tools/`). |
-| [`repos/fastvideo/`](../../../repos/fastvideo/livelab/README.md) | FastVideo live lab (`livelab/adapter/`, `livelab/services/`, `docs/`, `kb/`, `examples/`, `patches/`, `tools/`). |
-| [`repos/verl/`](../../../repos/verl/livelab/README.md) | veRL Ray/FSDP live lab (`livelab/adapter/`, `docs/`, `kb/`, `examples/`, `tools/`). |
-| [`repos/miles/`](../../../repos/miles/livelab/README.md) | miles live lab (`livelab/adapter/`, `docs/`, `kb/`). |
-| [`repos/torchtitan/`](../../../repos/torchtitan/) | TorchTitan FSDP2 live lab (`livelab/adapter/`, `docs/`, `kb/`, `examples/`). |
-| [`repos/nemo-rl/`](../../../repos/nemo-rl/) | NeMo-RL multi-participant live lab (`livelab/adapter/`, `docs/`, `kb/`). |
 | [`docs/`](../../../docs/README.md) | Framework design docs (`concepts.md`, `engines.md`, `mechanisms.md`, `kernels-and-graphs.md`, `lessons.md`, `agent-teams-and-contention.md`, `process/`). |
 | [`site/`](../../../site/README.md) | Static landing page (`landing/`), verified JSON facts (`facts/`), and `build.py`. |
 | [`scripts/`](../../../scripts/) | Fact and packaging validators (`verify_facts.py`, `plot_rsipod_dynamo_4bar.py`, `test_*.py`). |

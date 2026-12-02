@@ -31,7 +31,7 @@ RSIPod eliminates this bottleneck while keeping shared GPU state safe and isolat
 Agents hot-swap Python code, Triton/C++/CUDA kernels, and CUDA graphs directly into a warm engine, with live execution checks, instant rollback, and crash recovery in seconds.
 On vLLM, this cuts edit turnaround from 228 s down to as low as ~100 ms across most of the codebase.
 
-RSIPod works out of the box with existing serving (vLLM, SGLang), training (Megatron-LM), and RL (veRL, Miles) engines. You can deploy RSIPod locally or on Docker, gVisor (runsc), and Slurm, and drive it from any coding agent over an authenticated HTTP API. 
+RSIPod works out of the box with existing serving engines (vLLM, SGLang). You can deploy RSIPod locally or on Docker, gVisor (runsc), and Slurm, and drive it from any coding agent over an authenticated HTTP API. 
 We also provide a set of agents to (toolsmiths) to transfer existing codebase into live-editable ones without intrusive code changes. 
 
 
@@ -58,7 +58,7 @@ ln -sf "$(pwd)/rsipod/core/agents/livelab_overview.md" ~/.claude/skills/rsipod/S
 
 ### Manual
 
-Requires Python 3.11+ and an active GPU engine environment (e.g., `vllm`, `sglang`, `megatron`, `verl`, or `miles`):
+Requires Python 3.11+ and an active GPU engine environment (`vllm` or `sglang`):
 
 ```bash
 git clone https://github.com/hao-ai-lab/rsipod.git && cd rsipod
@@ -140,8 +140,8 @@ Explore the interactive map in [`docs/architecture.html`](docs/architecture.html
 | Layer 3 · Warm Recovery & Substrate   core/livelab/rsipod/warm/, forksafe.py                      |
 |   forksafe & IPC · Zygote + CUDA IPC Holder · Dynamo GMS Standby Shadow & CRIU Snapshot           |
 +---------------------------------------------------------------------------------------------------+
-| Layer 4 · Thin Engine Adapters        repos/<engine>/livelab/ (10 engines)                        |
-|   vLLM · SGLang · TRT-LLM · Transformers · Megatron-LM · FastVideo · veRL/miles/NeMo-RL/TorchTitan|
+| Layer 4 · Thin Engine Adapters        repos/<engine>/livelab/ (2 engines)                         |
+|   vLLM · SGLang                                                                                   |
 +===================================================================================================+
 | Cross-Cutting Plane · core/livelab/{formal,conformance}/ & .agents/plugins/rstack/                |
 |   TLA+ Protocol & Pool Models · Sandbox Verification Suite (c0-c10) · rstack PR & CI Gates        |
@@ -150,7 +150,7 @@ Explore the interactive map in [`docs/architecture.html`](docs/architecture.html
 
 ### Hot-Reload & Recovery Mechanism
 
-RSIPod routes each edit to the cheapest tier for recovery (weighted by the time to recovery). It falls back to warm recovery only when an edit crosses a process boundary or faults. Here we demonstrate some example mechanisms and the time to edit supported in vLLM / Megatron:
+RSIPod routes each edit to the cheapest tier for recovery (weighted by the time to recovery). It falls back to warm recovery only when an edit crosses a process boundary or faults. Here we demonstrate some example mechanisms and the time to edit supported in vLLM:
 
 | Hot-Reload / Recovery Tier | What Changes | Typical Latency |
 | :--- | :--- | ---: |
@@ -186,12 +186,8 @@ See [`docs/mechanisms.md`](docs/mechanisms.md) for all restart boundaries and CP
 | :--- | :--- | :--- | ---: | ---: | ---: |
 | **`vLLM`** | Serving | Python, Triton, selective CUDA graphs, `.cu`, live reconfig, Dynamo GMS/Snapshot & Shadow | 228 s | 0.08 ~ 2.4 s | **up to 95×** |
 | **`SGLang`** | Serving | Python, Triton, CUDA graphs, warm fork server, CUDA IPC, Dynamo GMS/Snapshot & Shadow | 66.4 s | 0.38 ~ 1.77 s | **up to 176×** |
-| **`Megatron-LM`** | Training | Multi-GPU parallel live swaps, pre-warmed fork server | 57.5 ~ 266.7 s | 0.50 ~ 17.0 s | **up to 115×** |
-| **`FastVideo`** | Video Gen | Sequence-parallel live swaps, FlashInfer preload, IPC weight holder | 206 s | 2.3 ~ 6.4 s | **up to 92×** |
-| **`veRL`** | RL Post-Training | 21 Ray actors (eager & FSDP CUDA graphs) + coupled state reset | 298 s | 36.4 s | **8.2×** |
-| **`miles`** | RL Post-Training | Ray rollout + trainer actors + coupled state reset | 82.4 s | 0.89 s | **up to 93×** |
 
-On `Megatron-LM`, an autonomous agent ran an **82-iteration** live hill-climb with **zero restarts** and found **+5.1% tokens/s/GPU** ([walkthrough](repos/megatron/examples/codex-hillclimb/README.md)). See **[`docs/concepts.md`](docs/concepts.md)** for core concepts, **[`docs/mechanisms.md`](docs/mechanisms.md)** for restart boundaries and Dynamo benchmarks, and **[`docs/engines.md`](docs/engines.md)** for full engine tables and per-tier costs.
+See **[`docs/concepts.md`](docs/concepts.md)** for core concepts, **[`docs/mechanisms.md`](docs/mechanisms.md)** for restart boundaries and Dynamo benchmarks, and **[`docs/engines.md`](docs/engines.md)** for full engine tables and per-tier costs.
 
 <!-- Some more features: 
 - **Composes with NVIDIA Dynamo (`GMS` + `Snapshot`):** Keeps multi-GPU weights warm in VRAM for fast crash recovery (`9.3–15.4 s` on `151–491 GiB` frontier models, or `0.1–1.9 s` with Standby Shadow) while RSIPod applies live code edits in `~50–100 ms` ([details](docs/mechanisms.md)).
@@ -199,25 +195,12 @@ On `Megatron-LM`, an autonomous agent ran an **82-iteration** live hill-climb wi
 
 
 
-<details>
-<summary><b>Preview Support</b></summary>
-
-| Engine | Category | Supported Hot-Reload | Restart | `RSIPod` | Speedup |
-| :--- | :--- | :--- | ---: | ---: | ---: |
-| **`TRT-LLM`** | Serving | PyTorch backend live Python swaps, KV-cache quiesce/resume | 12.4 ~ 26.7 s | 0.06 ~ 0.11 s | **up to 249×** |
-| **`Transformers`** | Inference | Persistent worker multi-module swaps, pinned-CPU weight quiesce/resume | 7.75 s | 0.61 s | **12.8×** |
-| **`TorchTitan`** | Training (FSDP2) | PyTorch FSDP2 (1 & 2 GPU NCCL), state & RNG reset | 2.69 ~ 5.52 s | 0.08 ~ 0.26 s | **up to 32.5×** |
-| **`NeMo-RL`** | RL Post-Training | AutoModel FSDP2 + SGLang GRPO (1×/2× B200 Ray actors + coupled state reset) | 151.5 ~ 186.8 s | 19.0 ~ 34.7 s | **up to 9.8×** |
-| **`Kernel` (Triton / CUDA)** | Kernel Dev | Standalone `@triton.jit` & `.cu` live-edit + region-granular GPU exclusivity | 2.96 ~ 4.64 s | 0.04 ~ 0.95 s | **up to 116×** |
-| **`Isaac Lab`** | Robotics Sim | GPU physics/RL sim live swaps (`4096` envs) | 6.79 ~ 9.66 s | 0.30 ~ 0.40 s | **up to 24×** |
-</details>
-
 
 
 
 ## Documentation Map
 - **[`docs/concepts.md`](docs/concepts.md)** — Plain-English overview of `rsipod`, hot-reload tiers, live execution checks (`witness`), and journaled rollback.
-- **[`docs/engines.md`](docs/engines.md)** — Full 10-engine summary, measured speedups, and repository layout.
+- **[`docs/engines.md`](docs/engines.md)** — Full engine summary, measured speedups, and repository layout.
 - **[`docs/mechanisms.md`](docs/mechanisms.md)** — Restart-boundary table, NVIDIA Dynamo GMS & Snapshot alignment benchmarks, and CPU tests.
 - **[`docs/kernels-and-graphs.md`](docs/kernels-and-graphs.md)** — Deep dive into Python bytecode swaps, Triton `@jit` rebuilds, and CUDA graph replay / `Tier-A` patching.
 - **[`docs/agent-teams-and-contention.md`](docs/agent-teams-and-contention.md)** — Multi-agent `SandboxPool` contention, Standby Shadow failover, rogue isolation, and elastic scaling study.
@@ -230,7 +213,6 @@ On `Megatron-LM`, an autonomous agent ran an **82-iteration** live hill-climb wi
 - 🚧 Zero-recapture CUDA graph patching: Generalizing in-place kernel parameter updates inside live CUDA graphs without recapture.
 - 🚧 Cluster & Kubernetes deployment: Native Kubernetes launcher (`--launcher k8s`) and multi-node warm recovery for training & RL.
 - 🚧 Agent knowledge base & Toolsmith refactor: Reorganized per-engine knowledge bases and streamlined Toolsmith onboarding workflows.
-- 🚧 Robotics & scientific domains: Deeper live-edit support for Isaac Lab and other non-LLM GPU simulation stacks.
 
 👀 = in preview, 🚧 = in progress, 💭 = just an idea
 

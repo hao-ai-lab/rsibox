@@ -1,798 +1,344 @@
 {
- "shared_kernel": {
-  "what": "All ten engine labs share one pure-stdlib runtime (core/livelab): transaction kernel (locate, swap, journal, witness, findings, jit, reinit, coordinator, session), shared helpers (rsipod BaseLab/cli/diffs/ipc/proc/harness, forksafe, ray_participants), and the 11-case conformance suite.",
-  "conformance": "11 cases c0-c10 (core/livelab/conformance/README.md:11-23)",
-  "gpu_fix_receipt": "PR #136 (B200, TP=2)",
-  "source": "core/livelab/kernel/README.md; core/livelab/rsipod/; PR #136"
- },
- "engines": [
-  {
-   "engine": "vLLM",
-   "upstream": "vllm-project/vllm",
-   "folder": "repos/vllm",
-   "mechanisms": [
+  "shared_kernel": {
+    "what": "All ten engine labs share one pure-stdlib runtime (core/livelab): transaction kernel (locate, swap, journal, witness, findings, jit, reinit, coordinator, session), shared helpers (rsipod BaseLab/cli/diffs/ipc/proc/harness, forksafe, ray_participants), and the 11-case conformance suite.",
+    "conformance": "11 cases c0-c10 (core/livelab/conformance/README.md:11-23)",
+    "gpu_fix_receipt": "PR #136 (B200, TP=2)",
+    "source": "core/livelab/kernel/README.md; core/livelab/rsipod/; PR #136"
+  },
+  "engines": [
     {
-     "name": "Live code swap (transaction kernel + vLLM adapter)",
-     "what": "Replaces changed function bodies on every worker rank and in the engine core between the same two engine steps, with an undo journal and a witness that the new code ran.",
-     "startup_cost_removed": "The whole restart (imports, weight load, profile run, JIT warm-up, CUDA graph capture).",
-     "measured_saving": {
-      "before": "43-231 (warm plain restart)",
-      "after": "0.38-1.94 (edit-to-run, 8 of 19 replayed upstream PRs)",
-      "unit": "s",
-      "setup": "GB200, Qwen3-8B and Qwen3.5-35B-A3B-FP8, TP1 and TP2, eager and CUDA graphs, 2026-11-06/07"
-     },
-     "status": "merged_gpu_verified",
-     "source": "docs/lessons.md:67-70; repos/vllm/livelab/adapter/README.md:114-128; PR #136",
-     "note": "PR #136 GPU receipt (B200, Qwen3-8B, TP=2): edit to committed 0.187 s, edit to first execution 0.190 s. VllmLab passed 11/11 conformance on 1x B200 eager (c9 install median 0.1004-0.1102 s, undo 0.0690-0.0693 s), 2x B200 TP=2 V1 (0.1110 s / 0.0744 s), 1x B200 V2 FULL_DECODE_ONLY CUDA graphs (0.1052 s / 0.0691 s), and 2x B200 TP=2 V2 FULL_DECODE_ONLY CUDA graphs (BATCH_INVARIANT=1, 113 receipts, c9 install median 0.0857 s / undo 0.0440 s, c8 respawns 36.36-38.01 s, 0 MiB exit, re-verified via the unified rsipod CLI). After consolidating shared HTTP, health, log-phase, tensor, and subprocess helpers across livelab/services/ (-265 net non-test LOC), B200 GPU verification (CUDA_VISIBLE_DEVICES=4,5, -W error::ResourceWarning, 0 MiB exit) passed 134/134 livelab/services tests (52/52 real-GPU E2E), 72/72 adapter + live-edit-qwen3 tests, 241/241 Linux core/livelab (156/156 unittest), and 8/8 rsipod doctor. Data parallel > 1 is refused (repos/vllm/livelab/adapter/README.md).",
-     "extra_receipts": [
-      {
-       "metric": "edit to committed",
-       "value": 0.187,
-       "unit": "s",
-       "setup": "B200, vLLM 0.15.1, Qwen3-8B, TP=2",
-       "source": "PR #136"
-      }
-     ]
+      "engine": "vLLM",
+      "upstream": "vllm-project/vllm",
+      "folder": "repos/vllm",
+      "mechanisms": [
+        {
+          "name": "Live code swap (transaction kernel + vLLM adapter)",
+          "what": "Replaces changed function bodies on every worker rank and in the engine core between the same two engine steps, with an undo journal and a witness that the new code ran.",
+          "startup_cost_removed": "The whole restart (imports, weight load, profile run, JIT warm-up, CUDA graph capture).",
+          "measured_saving": {
+            "before": "43-231 (warm plain restart)",
+            "after": "0.38-1.94 (edit-to-run, 8 of 19 replayed upstream PRs)",
+            "unit": "s",
+            "setup": "GB200, Qwen3-8B and Qwen3.5-35B-A3B-FP8, TP1 and TP2, eager and CUDA graphs, 2026-11-06/07"
+          },
+          "status": "merged_gpu_verified",
+          "source": "docs/lessons.md:67-70; repos/vllm/livelab/adapter/README.md:114-128; PR #136",
+          "note": "PR #136 GPU receipt (B200, Qwen3-8B, TP=2): edit to committed 0.187 s, edit to first execution 0.190 s. VllmLab passed 11/11 conformance on 1x B200 eager (c9 install median 0.1004-0.1102 s, undo 0.0690-0.0693 s), 2x B200 TP=2 V1 (0.1110 s / 0.0744 s), 1x B200 V2 FULL_DECODE_ONLY CUDA graphs (0.1052 s / 0.0691 s), and 2x B200 TP=2 V2 FULL_DECODE_ONLY CUDA graphs (BATCH_INVARIANT=1, 113 receipts, c9 install median 0.0857 s / undo 0.0440 s, c8 respawns 36.36-38.01 s, 0 MiB exit, re-verified via the unified rsipod CLI). After consolidating shared HTTP, health, log-phase, tensor, and subprocess helpers across livelab/services/ (-265 net non-test LOC), B200 GPU verification (CUDA_VISIBLE_DEVICES=4,5, -W error::ResourceWarning, 0 MiB exit) passed 134/134 livelab/services tests (52/52 real-GPU E2E), 72/72 adapter + live-edit-qwen3 tests, 241/241 Linux core/livelab (156/156 unittest), and 8/8 rsipod doctor. Data parallel > 1 is refused (repos/vllm/livelab/adapter/README.md).",
+          "extra_receipts": [
+            {
+              "metric": "edit to committed",
+              "value": 0.187,
+              "unit": "s",
+              "setup": "B200, vLLM 0.15.1, Qwen3-8B, TP=2",
+              "source": "PR #136"
+            }
+          ]
+        },
+        {
+          "name": "Constructor fresh-field re-initialization (kernel/reinit.py, PR #156)",
+          "what": "Re-initializes pure fresh-field additions in `__init__` and `__post_init__` on existing heap instances at `live-T0` without restarting or forking the engine.",
+          "startup_cost_removed": "Forked or warm engine restart for pure-field constructor additions (`#62872`).",
+          "measured_saving": {
+            "before": "42.93 s (forked restart, CUDA graphs) / 17.17 s (eager)",
+            "after": "1.41 s (CUDA graphs, 30.4x) / 1.81 s (eager, 9.5x); undo 1.58 ms",
+            "unit": "s",
+            "setup": "1x B200, Qwen3-8B TP1, N=3"
+          },
+          "status": "merged_gpu_verified",
+          "source": "PR #156; core/livelab/kernel/reinit.py",
+          "note": "Verified on upstream vLLM PR #62872 (`Scheduler.__init__` pure-field addition `set() -> {}`): 1.410 s with CUDA graphs (30.4x vs 42.93 s forked restart) and 1.806 s eager (9.5x vs 17.17 s forked restart), undo 1.58 ms (23,440x)."
+        },
+        {
+          "name": "C++/CUDA native side library (NATIVE route, adapter/native.py)",
+          "what": "Compiles edited .cu translation units plus a versioned registration unit under node-local flock, loads without dlclose, rebinds torch.ops._C via torch.library.Library in the step gap with R1 CUDA graph recapture, and undoes via lib._destroy().",
+          "startup_cost_removed": "Full extension rebuild and cold engine restart for single-unit C++/CUDA kernel edits (#49750).",
+          "measured_saving": {
+            "before": "49.47 (TP1) / 46.97 (TP2 V1, 47.67 s TP2 V2) fresh cold restart + nvcc build + check",
+            "after": "19.22 (TP1 V1 serial) / 13.62 (TP2 V1 parallel) / 14.13 (TP2 V2 parallel)",
+            "unit": "s",
+            "setup": "1x and 2x B200, vLLM 0.33.0 V1 and V2 FULL_DECODE_ONLY graphs, Qwen3-8B TP1/TP2, layernorm_kernels.cu (#49750 and eps=0.25f perturbation), 2026-11-19"
+          },
+          "status": "merged_gpu_verified",
+          "source": "repos/vllm/kb/mechanisms.md:10; repos/vllm/kb/costs.md; repos/vllm/livelab/adapter/native.py",
+          "note": "Both PR #49750 (1x TP1 V1 serial: 17.12 s commit, 0.83 s R1 recapture, 19.22 s total vs 49.47 s restart, 6.55 ms cascade undo; 2x TP2 V1 parallel native.py: flock 11.85 s uncached / 0.0 s cached peer, 0.68 s R1, 13.62 s total vs 46.97 s restart, 8.94 ms cascade undo, 576 live / 432 capture witness calls per rank, max |delta logprob| == 0.0; 2x TP2 V2 parallel: live_boot 36.544 s, 14.13 s total incl. check, 9.71 ms cascade undo vs 47.67 s fresh) and a visible epsilon perturbation (18.87 s TP1 V1 / 13.28 s TP2 V1 / 13.73 s TP2 V2) match fresh restarts bit-for-bit on B200. With _stage_csrc_overlay (1.62-1.90 ms vs 12.40 ms copytree, 6.5-7.7x, 0 csrc mutation, 70/70 Linux GPU adapter pytest), 3 distinct CUDA kernel families are verified end-to-end on TP=2 FULL_DECODE_ONLY B200 (0 MiB exit, max |delta logprob| == 0.0 vs fresh, 0.022 s R1 refusal): layernorm_kernels.cu fused_add_rms_norm PR #49750 (13.81 s total vs 48.11 s fresh, 7.03 ms cascade undo), pos_encoding_kernels.cu rotary_embedding edits overlay (5.24 s build, 0.98 s R1, 7.29 s total vs 41.18 s fresh [5.65x], 288 live / 216 capture witness, 3.20 ms undo), and activation_kernels.cu silu_and_mul edits overlay (8.55 s build, 0.73 s R1, 10.36 s total vs 46.29 s fresh [4.47x], 288 live / 216 capture witness, 5.26 ms undo). Standalone 7-arm compile-phase waterfall on B200 GPU 0 reaches 11.99 s with parallel reg.cpp + split=16 and 8.60 s on a thin single-kernel TU (8.32 s BF16 floor). Host PCH caching (_pch/reg.hpp.gch) cut PCH lookup from 1.18-1.67 s to 0.138 ms and reg.cpp compile 2.19x (0.668 -> 0.305 s), 2-TU --threads=8 (pos_encoding + activation) built in 8.34-8.49 s (1.65x vs 13.79 s sequential, 9.06 s edit-to-rebuilt), and detailed compile/load/recapture timings are forwarded inside 2PC prepare receipts (max |delta logprob| == 0.0, 3.10-3.42 ms warm undo)."
+        },
+        {
+          "name": "Triton kernel rebuild in place",
+          "what": "Rebuilds an edited @triton.jit kernel inside the running process and counts its launches as the witness, instead of restarting to recompile it.",
+          "startup_cost_removed": "Process restart for a GPU-kernel edit.",
+          "measured_saving": {
+            "before": 13.26,
+            "after": "0.257 warm / 0.430 cold (edit to verified output)",
+            "unit": "s",
+            "setup": "1x B200, vLLM 0.33.0, Qwen3-8B, eager; baseline is a warm model load"
+          },
+          "status": "merged_gpu_verified",
+          "source": "PR #108; PR #136",
+          "note": "Install 78-80 ms. repos/vllm/docs/architecture.md:99-100 also records 0.07 s vs a 61.5 s restart. PR #136 re-verified the launch witness at TP=2 (1692/1692)."
+        },
+        {
+          "name": "Selective CUDA graph recapture",
+          "what": "After a commit, recaptures only the CUDA graphs the edit touches, in the same step gap, and keeps the old graphs for an instant undo.",
+          "startup_cost_removed": "Full CUDA graph capture at start-up (and the restart around it).",
+          "measured_saving": {
+            "before": 35.8,
+            "after": 0.41,
+            "unit": "s",
+            "setup": "1x B200, Qwen3-8B TP1, 166 graphs; 1-bucket recapture 0.369 s; full 166-graph recapture 5.48-6.09 s; undo 1.2-2 ms"
+          },
+          "status": "merged_gpu_verified",
+          "source": "PR #110",
+          "note": "Verified on V1 GPUModelRunner (`VLLM_USE_V2_MODEL_RUNNER=0`) at TP1 (re-verified on 1x B200 2026-11-19: size-1 recapture 0.321 s, 11 CUDA graph launches, undo 2.62 ms, bit-exact tokens) and on V2 ModelCudaGraphManager (`VLLM_USE_V2_MODEL_RUNNER=1`) on 1x B200 FULL_DECODE_ONLY (29.29 s live boot, 0.299 s selective R1 [1], 0.360 s recapture_extend [2, 4], 2.93 ms undo, 5 consecutive R1 cycles with 0.0 MiB reserved growth, max |delta logprob| == 0.0; plus TP2 V2 NATIVE PR #49750 0.82 s R1 recapture). GB200 is not covered by selective recapture."
+        },
+        {
+          "name": "Tier-A surgical CUDA graph kernel-node pointer swap (`pointer_swap.py`, PR #240)",
+          "what": "Patches rebuilt `@triton.jit` `CUfunction` pointers directly inside already-instantiated `CUgraphExec` and template `CUgraph` nodes via `cuGraphExecKernelNodeSetParams` (with `keep_graph=True` + auto-`instantiate()`, strict ABI validation, generation-matched `GraphReplayGuard` witness crediting, and fail-closed fallback to Tier-C R1 recapture) with zero dummy model forwards.",
+          "startup_cost_removed": "Dummy forward passes and stream re-capture across all 83+ captured batch-size buckets for ABI-preserving `@triton.jit` edits.",
+          "measured_saving": {
+            "before": "5.550 (Qwen3-0.6B Tier-C R1) / 8.041 (Qwen3-8B Tier-C R1)",
+            "after": "0.102-0.113 (0.6B, 49x-54x vs R1) / 0.135 (8B warm, 60x vs R1; 8.31-11.93 ms node patch)",
+            "unit": "s",
+            "setup": "1x NVIDIA B200, vLLM 0.33.0, TRITON_ATTN FULL_AND_PIECEWISE (83 FULL + 83 PIECEWISE graphs: 2,324 nodes on Qwen3-0.6B, 2,988 nodes on Qwen3-8B), 2026-11-24"
+          },
+          "status": "merged_gpu_verified",
+          "source": "docs/kernels-and-graphs.md:500-567; repos/vllm/livelab/adapter/pointer_swap.py; PR #240",
+          "note": "Measured on 1x B200 (2026-11-24): Qwen3-0.6B (`kernel_unified_attention` 5 specs: 9.28 ms patch, 0.113 s total, 10.82 ms undo = 49.1x vs 5.550 s R1; `reshape_and_cache_kernel_flash` 1 spec: 8.31 ms patch, 0.102 s total, 10.52 ms undo = 54.4x); Qwen3-8B (`reshape_and_cache_kernel_flash` 1 spec: 10.70 ms patch, 0.135 s total, 13.28 ms undo = 59.6x vs 8.041 s R1; `kernel_unified_attention` cold compile: 11.93 ms patch, 1.769 s total, 14.20 ms undo), with post-undo diff == 0.0."
+        },
+        {
+          "name": "NVIDIA Dynamo GMS Standby Shadow & `AsyncShadowReplenisher` (`StandbyShadowDriver`, PR #209/#211/#244/#247)",
+          "what": "Pre-parks Scratch-KV RO standby workers sharing resident GPU weights via Dynamo GMS VMM, promotes ready shadows in sub-second time via `VllmShadowPromoter` with multi-shadow `ready_count_fn` early wake (`PR #244/#247`), and replenishes shadows off the critical path via `AsyncShadowReplenisher` (`PR #211`).",
+          "startup_cost_removed": "Full cold/warm engine restart and weight reload on worker crash (`SIGKILL`), fault poisoning, or restart-tier edits.",
+          "measured_saving": {
+            "before": "36.27-39.98 (vLLM SIGKILL GMS RO respawn)",
+            "after": "0.677-0.752 (N=4..8 SIGKILL, 53.2x-53.6x; 0.312-1.861 s across 0.6B-151.5 GiB TP4)",
+            "unit": "s",
+            "setup": "1x-4x NVIDIA B200, vLLM 0.33.0, Qwen3-0.6B..Qwen3-Next-80B TP4, Scratch-KV StandbyShadowDriver + VllmShadowPromoter, 2026-11-24"
+          },
+          "status": "merged_gpu_verified",
+          "source": "docs/mechanisms.md:21-88; docs/agent-teams-and-contention.md:110-133,356-370; PR #209; PR #211; PR #244; PR #247",
+          "note": "EXP-C (Qwen3-8B, C=1): 0.752 s (N=4, 53.20x) and 0.677 s (N=8, 53.59x) vs 36.27-39.98 s GMS RO respawn. EXP-E1: 3 consecutive SIGKILL crashes recovered in 0.803 / 0.726 / 0.647 s (154.69 edits/min, 0 GMS errors). EXP-G2b (PR #244/#247 multi-shadow guard fix): Restart #2 drops 30.60x (36.533 -> 1.194 s), mean queue wait 8.78x (13.309 -> 1.516 s), p95 wait 13.22x (38.256 -> 2.895 s), with max_abs_logprob_diff == 0.0."
+        },
+        {
+          "name": "Zygote (fork server) with module refresh",
+          "what": "Imports vLLM and its libraries once, then forks each `vllm serve` from that state; modules edited since are re-imported in the fork.",
+          "startup_cost_removed": "Python and library imports (8,631 modules, 12.7 s).",
+          "measured_saving": {
+            "before": 20.9,
+            "after": 10.9,
+            "unit": "s",
+            "setup": "1x B200, Qwen3-8B TP1 eager, launch to /health, 2026-11-06; leaf edit 10.2 s, core edit 12.4-13.7 s"
+          },
+          "status": "merged_gpu_verified",
+          "source": "repos/vllm/kb/costs.md:69-97; PR #15"
+        },
+        {
+          "name": "Weight holder over CUDA IPC (`weights.py`, `vllm preload` daemon)",
+          "what": "A daemon keeps the processed weights on the GPU; a restarted engine maps them instead of reading the checkpoint.",
+          "startup_cost_removed": "Weight load from disk.",
+          "measured_saving": {
+            "before": 6.82,
+            "after": 2.24,
+            "unit": "s",
+            "setup": "load_model step, 1x GB200, Qwen3-8B TP1 eager (51.85 -> 46.80 s); also verified on 2x B200 TP2 with CUDA graphs on (43.58 s disk / 43.61 s weights-only / 34.51 -> 29.49 s zygote+weights+kvplan reuse, max |delta logprob| == 0.0)"
+          },
+          "status": "merged_gpu_verified",
+          "source": "repos/vllm/kb/costs.md; PR #30",
+          "note": "Verified on both TP=1 eager (GB200) and TP=2 with CUDA graphs enabled (2x B200, preload 22.01 s, kvplan reuse 0.003 s, max |delta logprob| == 0.0, 0 MiB cleanup). Note: engine.py zygote must also pass --kvplan so RSIPOD_KVPLAN_DIR matches the start env."
+        },
+        {
+          "name": "KV-cache plan reuse (`kvplan.py`)",
+          "what": "Saves the measured KV-cache memory plan and restores it on the next start, skipping the profiling forward pass.",
+          "startup_cost_removed": "The memory-profile run that sizes the KV cache.",
+          "measured_saving": {
+            "before": "1.33-2.10",
+            "after": "0.005-0.006",
+            "unit": "s",
+            "setup": "1x GB200, Qwen3-8B TP1 eager; time to healthy 51.85 -> 43.97 s; cold cache root profile run 62.27 s (PR #30)"
+          },
+          "status": "merged_gpu_verified",
+          "source": "repos/vllm/kb/costs.md:107-110; PR #30"
+        },
+        {
+          "name": "Launcher with all three holders (zygote + IPC weights + KV plan)",
+          "what": "One CLI (`engine.py start`) that starts a server from the zygote with resident weights and a reused KV plan.",
+          "startup_cost_removed": "Imports, weight read and profile run together.",
+          "measured_saving": {
+            "before": 51.85,
+            "after": 7.37,
+            "unit": "s",
+            "setup": "1x GB200, Qwen3-8B TP1 eager, 2026-11-07; 7.0x; greedy output bit-identical"
+          },
+          "status": "merged_gpu_verified",
+          "source": "repos/vllm/kb/costs.md:104-111,220-280",
+          "note": "Drain-aware stop_engine (SIGTERM to API server only) cuts stop under load from 10.10 s (SIGKILL) to 0.36-1.18 s (0 SIGKILL escalations, port closed in 0.18-0.30 s), and kvplan.fits() reuses saved KV plans even when a second holder shares the GPU (repos/vllm/kb/costs.md:220-280)."
+        },
+        {
+          "name": "Weight lease, NCCL seeder and standby pool",
+          "what": "K engines on a GPU share one weight copy; a holder on another GPU is filled by an NCCL copy instead of a checkpoint read; a router fails over to a standby engine.",
+          "startup_cost_removed": "Weight read and per-engine weight memory; recovery time after a crash or a bad patch.",
+          "measured_saving": {
+            "before": 3.56,
+            "after": 1.23,
+            "unit": "s",
+            "setup": "weight attach, 1 node of B200 GPUs, Qwen3-8B TP1, vLLM 0.33.0 fork; MoE model 12.87 -> 2.10 s; engine weight memory 15.27 GiB -> 0.0 GiB"
+          },
+          "status": "merged_gpu_verified",
+          "source": "PR #135",
+          "note": "The PR says plainly that start-up savings are small: time to healthy 32.31 -> 29.80 s. Other numbers: NCCL seed 31.5 ms for 16.4 GB; failover 29.8-66.1 ms from fault to first token (Qwen3-8B). Weight patches only; TP>1, EP and cross-node not run. Replaces the PR #125 version, which was a simulation."
+        },
+        {
+          "name": "Live reconfigure of scheduler limits and policy",
+          "what": "Changes `max_num_seqs`, `max_num_batched_tokens`, and `scheduling_policy` (`fcfs` <-> `priority`, with HTTP priority validation in `GenerateBaseServing._get_priority`) in the running engine between two steps and reads the value back before recording it.",
+          "startup_cost_removed": "A restart to change a launch flag.",
+          "measured_saving": {
+            "before": "27.6 (1.0 s stop + 26.6 s to healthy)",
+            "after": "0.0022 (round trip; 0.027 ms max_num_seqs / 0.218-0.374 ms scheduling_policy in the engine loop)",
+            "unit": "s",
+            "setup": "1x B200, Qwen3-8B: `--max-num-seqs 4` (vLLM 0.15.1, PR #137) and `--scheduling-policy` fcfs <-> priority (vLLM 0.33.0 eager, 2026-11-19)"
+          },
+          "status": "merged_gpu_verified",
+          "source": "PR #137; repos/vllm/kb/costs.md:282-370; repos/vllm/kb/reconfiguration_matrix.md:25,28",
+          "note": "`max_num_seqs` (PR #137), `scheduling_policy` (2026-11-19 B200: fcfs -> priority 0.218 ms core / 2.266 ms launcher, priority -> fcfs 0.374 ms / 6.487 ms, HTTP 400 under FCFS and exact -1/5/10 ordering under priority, token-identical to cold servers), and `max_num_batched_tokens` (2026-11-19 B200 CUDA graphs ON: 4096 -> 512 -> 4096 in 0.035 / 0.022 ms core apply, bit-exact to fresh 512 with max |delta logprob| == 0.0, simultaneous 3-knob update in 0.229 ms, boot-cap refusal at 8192 > 4096) are verified live on GPU. With `services/core_hook.py` unifying the EngineCoreProc patch and channel mux across `adapter.host` and `services.live_reconfig`, B200 Qwen3-8B co-existence confirmed pre-swap reconfig (0.191 / 0.219 ms core apply, HTTP 400 -> 200 -> 400), live worker+core swap (0.0792 s install, 31/29 witness calls, 0.0381 s undo), and post-swap reconfig (0.260 / 0.245 ms apply, HTTP 200) inside one EngineCoreProc process with zero hook errors and 0 MiB cleanup. Every other non-reshard flag restarts the engine."
+        },
+        {
+          "name": "KV-cache snapshot and replay",
+          "what": "Saves the KV blocks and RNG state of a running batch per KV-cache group and restores them, so the same steps can be replayed.",
+          "startup_cost_removed": "Re-prefilling a long context before each candidate step.",
+          "measured_saving": {
+            "before": null,
+            "after": null,
+            "unit": "ms",
+            "setup": "B200, gemma-3-1b-it (7 KV groups), 3.41 MB snapshot; 16/16 replayed steps token-identical",
+            "capture_ms": 5.5,
+            "restore_ms": 1.6
+          },
+          "status": "merged_gpu_verified",
+          "source": "PR #137; PR #129",
+          "note": "No before/after start-up saving is recorded for the earlier quarantined V1 runner helper (PR #129 was CPU-only; it covers the model runner only and nothing in the measured V1 path uses it). On 1x B200 (vllm 0.33.0, Qwen2.5-1.5B-Instruct), V2 GPUModelRunner snapshot replay is verified end-to-end: 16/16 replayed steps token-identical and logprob-equal (fresh[\"finals\"] == replay[\"finals\"], restore_ms=1.47 ms, 0 MiB exit; Linux pytest 137 passed / 4 skipped, core/livelab 248 passed / 2 skipped)."
+        },
+        {
+          "name": "Parallelism resharder (TP/DP/EP, `reshard_live.py`)",
+          "what": "Re-slices resident GPU weights between TP2 and TP2+EP2 via holder-to-holder CUDA IPC (`reshard_live.py`) while the running engine serves, with `linear <-> round_robin` expert-placement transpose and drain-aware cutover.",
+          "startup_cost_removed": "Weight reload from disk and cold-restart downtime when toggling expert parallelism.",
+          "measured_saving": {
+            "before": "72.7-77.1 (plain reshard switch, drain-aware stop) / 82.5 (cold EP2 load)",
+            "after": "49.4-52.8 (client-observed switch with --zygote --kvplan reused; 1.0-2.8 s write, 0.36-0.41 s stop)",
+            "unit": "s",
+            "setup": "2x B200, Qwen3.5-35B-A3B, TP2 <-> TP2+EP2 via engine.py reconfigure, 2026-11-19"
+          },
+          "status": "merged_gpu_verified",
+          "source": "repos/vllm/kb/costs.md:190-280; repos/vllm/kb/reconfiguration_matrix.md:68; PR #130",
+          "note": "Byte-equal to disk-loaded groups (1308/1308 EP2 tensors, 1228/1228 TP2 tensors, buffers included); greedy completions match cold servers with max |delta logprob| == 0.0. Also verified linear <-> round_robin expert placement transpose on 2x B200 (1.53 s, matched: true). TP/PP/DP world-size changes remain refused unless --weights-accept-reconfig."
+        },
+        {
+          "name": "Fork-safety guards, NUMA affinity and thread clamping (`core/livelab/forksafe.py`)",
+          "what": "Answers import-time GPU queries from NVML so the zygote never initializes CUDA, binds forked workers to their GPU's CPU socket and clamps thread pools.",
+          "startup_cost_removed": "Lets a fork server exist at all; no direct start-up saving recorded.",
+          "measured_saving": null,
+          "status": "merged_cpu_only",
+          "source": "PR #128",
+          "note": "PR #128 records no GPU overhead numbers. The no-CUDA-in-zygote guard itself is exercised by every GPU zygote run above."
+        },
+        {
+          "name": "Autotune config reuse",
+          "what": "Reuse the kernel autotuner's saved configuration instead of re-tuning at start.",
+          "startup_cost_removed": "Kernel autotune at start-up.",
+          "measured_saving": {
+            "before": 228,
+            "after": 157,
+            "unit": "s",
+            "setup": "one-line scheduler edit check on 1 GB200, warm on-disk caches (earlier measurement)"
+          },
+          "status": "measured_not_in_repo",
+          "source": "repos/vllm/kb/costs.md:5-21",
+          "note": "A row of the earlier cost ladder; no module on main implements it. On DeepSeek-V4.1-Flash TP4, autotune took 627.2 s warm and was re-run despite saved configs (repos/vllm/kb/costs.md:33-37)."
+        },
+        {
+          "name": "Keep CUDA graphs across a check",
+          "what": "Keep captured CUDA graphs instead of recapturing them.",
+          "startup_cost_removed": "CUDA graph capture.",
+          "measured_saving": {
+            "before": 100,
+            "after": 58,
+            "unit": "s",
+            "setup": "same earlier ladder, 1 GB200"
+          },
+          "status": "measured_not_in_repo",
+          "source": "repos/vllm/kb/costs.md:10-18",
+          "note": "Ladder row from the earlier measurement. On main the equivalent is the live process plus selective recapture."
+        },
+        {
+          "name": "Component restart (worker group, engine core, API server)",
+          "what": "Restart only the process that owns the invalidated state, against holders that outlive it.",
+          "startup_cost_removed": "Most of a warm engine restart.",
+          "measured_saving": null,
+          "status": "planned",
+          "source": "repos/vllm/docs/architecture.md:155-162",
+          "note": "Not built; its 2-10 s cost is an estimate."
+        },
+        {
+          "name": "KV memory holder",
+          "what": "A holder process that owns the KV pool so an engine-core restart keeps the prefix cache.",
+          "startup_cost_removed": "KV allocation and re-prefill.",
+          "measured_saving": null,
+          "status": "planned",
+          "source": "repos/vllm/docs/architecture.md:112,158"
+        }
+      ]
     },
     {
-     "name": "Constructor fresh-field re-initialization (kernel/reinit.py, PR #156)",
-     "what": "Re-initializes pure fresh-field additions in `__init__` and `__post_init__` on existing heap instances at `live-T0` without restarting or forking the engine.",
-     "startup_cost_removed": "Forked or warm engine restart for pure-field constructor additions (`#62872`).",
-     "measured_saving": {
-      "before": "42.93 s (forked restart, CUDA graphs) / 17.17 s (eager)",
-      "after": "1.41 s (CUDA graphs, 30.4x) / 1.81 s (eager, 9.5x); undo 1.58 ms",
-      "unit": "s",
-      "setup": "1x B200, Qwen3-8B TP1, N=3"
-     },
-     "status": "merged_gpu_verified",
-     "source": "PR #156; core/livelab/kernel/reinit.py",
-     "note": "Verified on upstream vLLM PR #62872 (`Scheduler.__init__` pure-field addition `set() -> {}`): 1.410 s with CUDA graphs (30.4x vs 42.93 s forked restart) and 1.806 s eager (9.5x vs 17.17 s forked restart), undo 1.58 ms (23,440x)."
-    },
-    {
-     "name": "C++/CUDA native side library (NATIVE route, adapter/native.py)",
-     "what": "Compiles edited .cu translation units plus a versioned registration unit under node-local flock, loads without dlclose, rebinds torch.ops._C via torch.library.Library in the step gap with R1 CUDA graph recapture, and undoes via lib._destroy().",
-     "startup_cost_removed": "Full extension rebuild and cold engine restart for single-unit C++/CUDA kernel edits (#49750).",
-     "measured_saving": {
-      "before": "49.47 (TP1) / 46.97 (TP2 V1, 47.67 s TP2 V2) fresh cold restart + nvcc build + check",
-      "after": "19.22 (TP1 V1 serial) / 13.62 (TP2 V1 parallel) / 14.13 (TP2 V2 parallel)",
-      "unit": "s",
-      "setup": "1x and 2x B200, vLLM 0.33.0 V1 and V2 FULL_DECODE_ONLY graphs, Qwen3-8B TP1/TP2, layernorm_kernels.cu (#49750 and eps=0.25f perturbation), 2026-11-19"
-     },
-     "status": "merged_gpu_verified",
-     "source": "repos/vllm/kb/mechanisms.md:10; repos/vllm/kb/costs.md; repos/vllm/livelab/adapter/native.py",
-     "note": "Both PR #49750 (1x TP1 V1 serial: 17.12 s commit, 0.83 s R1 recapture, 19.22 s total vs 49.47 s restart, 6.55 ms cascade undo; 2x TP2 V1 parallel native.py: flock 11.85 s uncached / 0.0 s cached peer, 0.68 s R1, 13.62 s total vs 46.97 s restart, 8.94 ms cascade undo, 576 live / 432 capture witness calls per rank, max |delta logprob| == 0.0; 2x TP2 V2 parallel: live_boot 36.544 s, 14.13 s total incl. check, 9.71 ms cascade undo vs 47.67 s fresh) and a visible epsilon perturbation (18.87 s TP1 V1 / 13.28 s TP2 V1 / 13.73 s TP2 V2) match fresh restarts bit-for-bit on B200. With _stage_csrc_overlay (1.62-1.90 ms vs 12.40 ms copytree, 6.5-7.7x, 0 csrc mutation, 70/70 Linux GPU adapter pytest), 3 distinct CUDA kernel families are verified end-to-end on TP=2 FULL_DECODE_ONLY B200 (0 MiB exit, max |delta logprob| == 0.0 vs fresh, 0.022 s R1 refusal): layernorm_kernels.cu fused_add_rms_norm PR #49750 (13.81 s total vs 48.11 s fresh, 7.03 ms cascade undo), pos_encoding_kernels.cu rotary_embedding edits overlay (5.24 s build, 0.98 s R1, 7.29 s total vs 41.18 s fresh [5.65x], 288 live / 216 capture witness, 3.20 ms undo), and activation_kernels.cu silu_and_mul edits overlay (8.55 s build, 0.73 s R1, 10.36 s total vs 46.29 s fresh [4.47x], 288 live / 216 capture witness, 5.26 ms undo). Standalone 7-arm compile-phase waterfall on B200 GPU 0 reaches 11.99 s with parallel reg.cpp + split=16 and 8.60 s on a thin single-kernel TU (8.32 s BF16 floor). Host PCH caching (_pch/reg.hpp.gch) cut PCH lookup from 1.18-1.67 s to 0.138 ms and reg.cpp compile 2.19x (0.668 -> 0.305 s), 2-TU --threads=8 (pos_encoding + activation) built in 8.34-8.49 s (1.65x vs 13.79 s sequential, 9.06 s edit-to-rebuilt), and detailed compile/load/recapture timings are forwarded inside 2PC prepare receipts (max |delta logprob| == 0.0, 3.10-3.42 ms warm undo)."
-    },
-    {
-     "name": "Triton kernel rebuild in place",
-     "what": "Rebuilds an edited @triton.jit kernel inside the running process and counts its launches as the witness, instead of restarting to recompile it.",
-     "startup_cost_removed": "Process restart for a GPU-kernel edit.",
-     "measured_saving": {
-      "before": 13.26,
-      "after": "0.257 warm / 0.430 cold (edit to verified output)",
-      "unit": "s",
-      "setup": "1x B200, vLLM 0.33.0, Qwen3-8B, eager; baseline is a warm model load"
-     },
-     "status": "merged_gpu_verified",
-     "source": "PR #108; PR #136",
-     "note": "Install 78-80 ms. repos/vllm/docs/architecture.md:99-100 also records 0.07 s vs a 61.5 s restart. PR #136 re-verified the launch witness at TP=2 (1692/1692)."
-    },
-    {
-     "name": "Selective CUDA graph recapture",
-     "what": "After a commit, recaptures only the CUDA graphs the edit touches, in the same step gap, and keeps the old graphs for an instant undo.",
-     "startup_cost_removed": "Full CUDA graph capture at start-up (and the restart around it).",
-     "measured_saving": {
-      "before": 35.8,
-      "after": 0.41,
-      "unit": "s",
-      "setup": "1x B200, Qwen3-8B TP1, 166 graphs; 1-bucket recapture 0.369 s; full 166-graph recapture 5.48-6.09 s; undo 1.2-2 ms"
-     },
-     "status": "merged_gpu_verified",
-     "source": "PR #110",
-     "note": "Verified on V1 GPUModelRunner (`VLLM_USE_V2_MODEL_RUNNER=0`) at TP1 (re-verified on 1x B200 2026-11-19: size-1 recapture 0.321 s, 11 CUDA graph launches, undo 2.62 ms, bit-exact tokens) and on V2 ModelCudaGraphManager (`VLLM_USE_V2_MODEL_RUNNER=1`) on 1x B200 FULL_DECODE_ONLY (29.29 s live boot, 0.299 s selective R1 [1], 0.360 s recapture_extend [2, 4], 2.93 ms undo, 5 consecutive R1 cycles with 0.0 MiB reserved growth, max |delta logprob| == 0.0; plus TP2 V2 NATIVE PR #49750 0.82 s R1 recapture). GB200 is not covered by selective recapture."
-    },
-    {
-     "name": "Tier-A surgical CUDA graph kernel-node pointer swap (`pointer_swap.py`, PR #240)",
-     "what": "Patches rebuilt `@triton.jit` `CUfunction` pointers directly inside already-instantiated `CUgraphExec` and template `CUgraph` nodes via `cuGraphExecKernelNodeSetParams` (with `keep_graph=True` + auto-`instantiate()`, strict ABI validation, generation-matched `GraphReplayGuard` witness crediting, and fail-closed fallback to Tier-C R1 recapture) with zero dummy model forwards.",
-     "startup_cost_removed": "Dummy forward passes and stream re-capture across all 83+ captured batch-size buckets for ABI-preserving `@triton.jit` edits.",
-     "measured_saving": {
-      "before": "5.550 (Qwen3-0.6B Tier-C R1) / 8.041 (Qwen3-8B Tier-C R1)",
-      "after": "0.102-0.113 (0.6B, 49x-54x vs R1) / 0.135 (8B warm, 60x vs R1; 8.31-11.93 ms node patch)",
-      "unit": "s",
-      "setup": "1x NVIDIA B200, vLLM 0.33.0, TRITON_ATTN FULL_AND_PIECEWISE (83 FULL + 83 PIECEWISE graphs: 2,324 nodes on Qwen3-0.6B, 2,988 nodes on Qwen3-8B), 2026-11-24"
-     },
-     "status": "merged_gpu_verified",
-     "source": "docs/kernels-and-graphs.md:500-567; repos/vllm/livelab/adapter/pointer_swap.py; PR #240",
-     "note": "Measured on 1x B200 (2026-11-24): Qwen3-0.6B (`kernel_unified_attention` 5 specs: 9.28 ms patch, 0.113 s total, 10.82 ms undo = 49.1x vs 5.550 s R1; `reshape_and_cache_kernel_flash` 1 spec: 8.31 ms patch, 0.102 s total, 10.52 ms undo = 54.4x); Qwen3-8B (`reshape_and_cache_kernel_flash` 1 spec: 10.70 ms patch, 0.135 s total, 13.28 ms undo = 59.6x vs 8.041 s R1; `kernel_unified_attention` cold compile: 11.93 ms patch, 1.769 s total, 14.20 ms undo), with post-undo diff == 0.0."
-    },
-    {
-     "name": "NVIDIA Dynamo GMS Standby Shadow & `AsyncShadowReplenisher` (`StandbyShadowDriver`, PR #209/#211/#244/#247)",
-     "what": "Pre-parks Scratch-KV RO standby workers sharing resident GPU weights via Dynamo GMS VMM, promotes ready shadows in sub-second time via `VllmShadowPromoter` with multi-shadow `ready_count_fn` early wake (`PR #244/#247`), and replenishes shadows off the critical path via `AsyncShadowReplenisher` (`PR #211`).",
-     "startup_cost_removed": "Full cold/warm engine restart and weight reload on worker crash (`SIGKILL`), fault poisoning, or restart-tier edits.",
-     "measured_saving": {
-      "before": "36.27-39.98 (vLLM SIGKILL GMS RO respawn)",
-      "after": "0.677-0.752 (N=4..8 SIGKILL, 53.2x-53.6x; 0.312-1.861 s across 0.6B-151.5 GiB TP4)",
-      "unit": "s",
-      "setup": "1x-4x NVIDIA B200, vLLM 0.33.0, Qwen3-0.6B..Qwen3-Next-80B TP4, Scratch-KV StandbyShadowDriver + VllmShadowPromoter, 2026-11-24"
-     },
-     "status": "merged_gpu_verified",
-     "source": "docs/mechanisms.md:21-88; docs/agent-teams-and-contention.md:110-133,356-370; PR #209; PR #211; PR #244; PR #247",
-     "note": "EXP-C (Qwen3-8B, C=1): 0.752 s (N=4, 53.20x) and 0.677 s (N=8, 53.59x) vs 36.27-39.98 s GMS RO respawn. EXP-E1: 3 consecutive SIGKILL crashes recovered in 0.803 / 0.726 / 0.647 s (154.69 edits/min, 0 GMS errors). EXP-G2b (PR #244/#247 multi-shadow guard fix): Restart #2 drops 30.60x (36.533 -> 1.194 s), mean queue wait 8.78x (13.309 -> 1.516 s), p95 wait 13.22x (38.256 -> 2.895 s), with max_abs_logprob_diff == 0.0."
-    },
-    {
-     "name": "Zygote (fork server) with module refresh",
-     "what": "Imports vLLM and its libraries once, then forks each `vllm serve` from that state; modules edited since are re-imported in the fork.",
-     "startup_cost_removed": "Python and library imports (8,631 modules, 12.7 s).",
-     "measured_saving": {
-      "before": 20.9,
-      "after": 10.9,
-      "unit": "s",
-      "setup": "1x B200, Qwen3-8B TP1 eager, launch to /health, 2026-11-06; leaf edit 10.2 s, core edit 12.4-13.7 s"
-     },
-     "status": "merged_gpu_verified",
-     "source": "repos/vllm/kb/costs.md:69-97; PR #15"
-    },
-    {
-     "name": "Weight holder over CUDA IPC (`weights.py`, `vllm preload` daemon)",
-     "what": "A daemon keeps the processed weights on the GPU; a restarted engine maps them instead of reading the checkpoint.",
-     "startup_cost_removed": "Weight load from disk.",
-     "measured_saving": {
-      "before": 6.82,
-      "after": 2.24,
-      "unit": "s",
-      "setup": "load_model step, 1x GB200, Qwen3-8B TP1 eager (51.85 -> 46.80 s); also verified on 2x B200 TP2 with CUDA graphs on (43.58 s disk / 43.61 s weights-only / 34.51 -> 29.49 s zygote+weights+kvplan reuse, max |delta logprob| == 0.0)"
-     },
-     "status": "merged_gpu_verified",
-     "source": "repos/vllm/kb/costs.md; PR #30",
-     "note": "Verified on both TP=1 eager (GB200) and TP=2 with CUDA graphs enabled (2x B200, preload 22.01 s, kvplan reuse 0.003 s, max |delta logprob| == 0.0, 0 MiB cleanup). Note: engine.py zygote must also pass --kvplan so RSIPOD_KVPLAN_DIR matches the start env."
-    },
-    {
-     "name": "KV-cache plan reuse (`kvplan.py`)",
-     "what": "Saves the measured KV-cache memory plan and restores it on the next start, skipping the profiling forward pass.",
-     "startup_cost_removed": "The memory-profile run that sizes the KV cache.",
-     "measured_saving": {
-      "before": "1.33-2.10",
-      "after": "0.005-0.006",
-      "unit": "s",
-      "setup": "1x GB200, Qwen3-8B TP1 eager; time to healthy 51.85 -> 43.97 s; cold cache root profile run 62.27 s (PR #30)"
-     },
-     "status": "merged_gpu_verified",
-     "source": "repos/vllm/kb/costs.md:107-110; PR #30"
-    },
-    {
-     "name": "Launcher with all three holders (zygote + IPC weights + KV plan)",
-     "what": "One CLI (`engine.py start`) that starts a server from the zygote with resident weights and a reused KV plan.",
-     "startup_cost_removed": "Imports, weight read and profile run together.",
-     "measured_saving": {
-      "before": 51.85,
-      "after": 7.37,
-      "unit": "s",
-      "setup": "1x GB200, Qwen3-8B TP1 eager, 2026-11-07; 7.0x; greedy output bit-identical"
-     },
-     "status": "merged_gpu_verified",
-     "source": "repos/vllm/kb/costs.md:104-111,220-280",
-     "note": "Drain-aware stop_engine (SIGTERM to API server only) cuts stop under load from 10.10 s (SIGKILL) to 0.36-1.18 s (0 SIGKILL escalations, port closed in 0.18-0.30 s), and kvplan.fits() reuses saved KV plans even when a second holder shares the GPU (repos/vllm/kb/costs.md:220-280)."
-    },
-    {
-     "name": "Weight lease, NCCL seeder and standby pool",
-     "what": "K engines on a GPU share one weight copy; a holder on another GPU is filled by an NCCL copy instead of a checkpoint read; a router fails over to a standby engine.",
-     "startup_cost_removed": "Weight read and per-engine weight memory; recovery time after a crash or a bad patch.",
-     "measured_saving": {
-      "before": 3.56,
-      "after": 1.23,
-      "unit": "s",
-      "setup": "weight attach, 1 node of B200 GPUs, Qwen3-8B TP1, vLLM 0.33.0 fork; MoE model 12.87 -> 2.10 s; engine weight memory 15.27 GiB -> 0.0 GiB"
-     },
-     "status": "merged_gpu_verified",
-     "source": "PR #135",
-     "note": "The PR says plainly that start-up savings are small: time to healthy 32.31 -> 29.80 s. Other numbers: NCCL seed 31.5 ms for 16.4 GB; failover 29.8-66.1 ms from fault to first token (Qwen3-8B). Weight patches only; TP>1, EP and cross-node not run. Replaces the PR #125 version, which was a simulation."
-    },
-    {
-     "name": "Live reconfigure of scheduler limits and policy",
-     "what": "Changes `max_num_seqs`, `max_num_batched_tokens`, and `scheduling_policy` (`fcfs` <-> `priority`, with HTTP priority validation in `GenerateBaseServing._get_priority`) in the running engine between two steps and reads the value back before recording it.",
-     "startup_cost_removed": "A restart to change a launch flag.",
-     "measured_saving": {
-      "before": "27.6 (1.0 s stop + 26.6 s to healthy)",
-      "after": "0.0022 (round trip; 0.027 ms max_num_seqs / 0.218-0.374 ms scheduling_policy in the engine loop)",
-      "unit": "s",
-      "setup": "1x B200, Qwen3-8B: `--max-num-seqs 4` (vLLM 0.15.1, PR #137) and `--scheduling-policy` fcfs <-> priority (vLLM 0.33.0 eager, 2026-11-19)"
-     },
-     "status": "merged_gpu_verified",
-     "source": "PR #137; repos/vllm/kb/costs.md:282-370; repos/vllm/kb/reconfiguration_matrix.md:25,28",
-     "note": "`max_num_seqs` (PR #137), `scheduling_policy` (2026-11-19 B200: fcfs -> priority 0.218 ms core / 2.266 ms launcher, priority -> fcfs 0.374 ms / 6.487 ms, HTTP 400 under FCFS and exact -1/5/10 ordering under priority, token-identical to cold servers), and `max_num_batched_tokens` (2026-11-19 B200 CUDA graphs ON: 4096 -> 512 -> 4096 in 0.035 / 0.022 ms core apply, bit-exact to fresh 512 with max |delta logprob| == 0.0, simultaneous 3-knob update in 0.229 ms, boot-cap refusal at 8192 > 4096) are verified live on GPU. With `services/core_hook.py` unifying the EngineCoreProc patch and channel mux across `adapter.host` and `services.live_reconfig`, B200 Qwen3-8B co-existence confirmed pre-swap reconfig (0.191 / 0.219 ms core apply, HTTP 400 -> 200 -> 400), live worker+core swap (0.0792 s install, 31/29 witness calls, 0.0381 s undo), and post-swap reconfig (0.260 / 0.245 ms apply, HTTP 200) inside one EngineCoreProc process with zero hook errors and 0 MiB cleanup. Every other non-reshard flag restarts the engine."
-    },
-    {
-     "name": "KV-cache snapshot and replay",
-     "what": "Saves the KV blocks and RNG state of a running batch per KV-cache group and restores them, so the same steps can be replayed.",
-     "startup_cost_removed": "Re-prefilling a long context before each candidate step.",
-     "measured_saving": {
-      "before": null,
-      "after": null,
-      "unit": "ms",
-      "setup": "B200, gemma-3-1b-it (7 KV groups), 3.41 MB snapshot; 16/16 replayed steps token-identical",
-      "capture_ms": 5.5,
-      "restore_ms": 1.6
-     },
-     "status": "merged_gpu_verified",
-     "source": "PR #137; PR #129",
-     "note": "No before/after start-up saving is recorded for the earlier quarantined V1 runner helper (PR #129 was CPU-only; it covers the model runner only and nothing in the measured V1 path uses it). On 1x B200 (vllm 0.33.0, Qwen2.5-1.5B-Instruct), V2 GPUModelRunner snapshot replay is verified end-to-end: 16/16 replayed steps token-identical and logprob-equal (fresh[\"finals\"] == replay[\"finals\"], restore_ms=1.47 ms, 0 MiB exit; Linux pytest 137 passed / 4 skipped, core/livelab 248 passed / 2 skipped)."
-    },
-    {
-     "name": "Parallelism resharder (TP/DP/EP, `reshard_live.py`)",
-     "what": "Re-slices resident GPU weights between TP2 and TP2+EP2 via holder-to-holder CUDA IPC (`reshard_live.py`) while the running engine serves, with `linear <-> round_robin` expert-placement transpose and drain-aware cutover.",
-     "startup_cost_removed": "Weight reload from disk and cold-restart downtime when toggling expert parallelism.",
-     "measured_saving": {
-      "before": "72.7-77.1 (plain reshard switch, drain-aware stop) / 82.5 (cold EP2 load)",
-      "after": "49.4-52.8 (client-observed switch with --zygote --kvplan reused; 1.0-2.8 s write, 0.36-0.41 s stop)",
-      "unit": "s",
-      "setup": "2x B200, Qwen3.5-35B-A3B, TP2 <-> TP2+EP2 via engine.py reconfigure, 2026-11-19"
-     },
-     "status": "merged_gpu_verified",
-     "source": "repos/vllm/kb/costs.md:190-280; repos/vllm/kb/reconfiguration_matrix.md:68; PR #130",
-     "note": "Byte-equal to disk-loaded groups (1308/1308 EP2 tensors, 1228/1228 TP2 tensors, buffers included); greedy completions match cold servers with max |delta logprob| == 0.0. Also verified linear <-> round_robin expert placement transpose on 2x B200 (1.53 s, matched: true). TP/PP/DP world-size changes remain refused unless --weights-accept-reconfig."
-    },
-    {
-     "name": "Fork-safety guards, NUMA affinity and thread clamping (`core/livelab/forksafe.py`)",
-     "what": "Answers import-time GPU queries from NVML so the zygote never initializes CUDA, binds forked workers to their GPU's CPU socket and clamps thread pools.",
-     "startup_cost_removed": "Lets a fork server exist at all; no direct start-up saving recorded.",
-     "measured_saving": null,
-     "status": "merged_cpu_only",
-     "source": "PR #128",
-     "note": "PR #128 records no GPU overhead numbers. The no-CUDA-in-zygote guard itself is exercised by every GPU zygote run above."
-    },
-    {
-     "name": "Autotune config reuse",
-     "what": "Reuse the kernel autotuner's saved configuration instead of re-tuning at start.",
-     "startup_cost_removed": "Kernel autotune at start-up.",
-     "measured_saving": {
-      "before": 228,
-      "after": 157,
-      "unit": "s",
-      "setup": "one-line scheduler edit check on 1 GB200, warm on-disk caches (earlier measurement)"
-     },
-     "status": "measured_not_in_repo",
-     "source": "repos/vllm/kb/costs.md:5-21",
-     "note": "A row of the earlier cost ladder; no module on main implements it. On DeepSeek-V4.1-Flash TP4, autotune took 627.2 s warm and was re-run despite saved configs (repos/vllm/kb/costs.md:33-37)."
-    },
-    {
-     "name": "Keep CUDA graphs across a check",
-     "what": "Keep captured CUDA graphs instead of recapturing them.",
-     "startup_cost_removed": "CUDA graph capture.",
-     "measured_saving": {
-      "before": 100,
-      "after": 58,
-      "unit": "s",
-      "setup": "same earlier ladder, 1 GB200"
-     },
-     "status": "measured_not_in_repo",
-     "source": "repos/vllm/kb/costs.md:10-18",
-     "note": "Ladder row from the earlier measurement. On main the equivalent is the live process plus selective recapture."
-    },
-    {
-     "name": "Component restart (worker group, engine core, API server)",
-     "what": "Restart only the process that owns the invalidated state, against holders that outlive it.",
-     "startup_cost_removed": "Most of a warm engine restart.",
-     "measured_saving": null,
-     "status": "planned",
-     "source": "repos/vllm/docs/architecture.md:155-162",
-     "note": "Not built; its 2-10 s cost is an estimate."
-    },
-    {
-     "name": "KV memory holder",
-     "what": "A holder process that owns the KV pool so an engine-core restart keeps the prefix cache.",
-     "startup_cost_removed": "KV allocation and re-prefill.",
-     "measured_saving": null,
-     "status": "planned",
-     "source": "repos/vllm/docs/architecture.md:112,158"
+      "engine": "SGLang",
+      "upstream": "sgl-project/sglang",
+      "folder": "repos/sglang",
+      "mechanisms": [
+        {
+          "name": "Multi-rank live swap and decode CUDA graph recapture (`SglangConformanceLab`)",
+          "what": "Two-phase coordinator across TP Scheduler processes in the inter-batch gap, with selective `R1` decode CUDA graph recapture on `@captured_target` commits and rollback.",
+          "startup_cost_removed": "Full engine cold load and CUDA graph capture across TP ranks.",
+          "measured_saving": {
+            "before": "24.97 (2x GB200 Qwen3-0.6B cold load) / 66.39 cold / 26.46 warm (1x B200 Qwen3-8B + 16x64 check)",
+            "after": "0.091 (2x GB200 c9 install) / 0.785 (R1 decode graph recapture) / 1.766 (1x B200 Qwen3-8B live swap + 16x64 check, 0.0595 s install; 0.377 s targeted 2x16 probe)",
+            "unit": "s",
+            "setup": "2x GB200 (TP=2, Qwen3-0.6B; SglangConformanceLab 11/11) and 1x B200 (TP=1, Qwen3-8B, decode CUDA graphs [1, 2, 4], prefill graphs off, 2026-11-20)"
+          },
+          "status": "merged_gpu_verified",
+          "source": "PR #163; PR #164; repos/sglang/kb/costs.md",
+          "note": "SglangConformanceLab passed 11/11 conformance via rsipod conformance sglang --real on 2x GB200 TP=2 Qwen3-0.6B (c9 install median 0.091 s / uninstall 0.008 s, R1 decode graph recapture 0.839 s vs 24.97 s cold load [29.8x]), 1x B200 TP=1 Qwen3-8B (c9 install 0.0589 s / undo 0.0107 s, c8 respawns 15.82-16.42 s, 0 MiB), and 2x B200 TP=2 Qwen3-8B (c9 install 0.1056 s / undo 0.0182 s, c8 respawns 16.89-17.27 s, 0 MiB x 2). On 1x B200 Qwen3-8B TP=1 (2026-11-20 unified cold/warm/zygote/live dissection), cold container start + 16x64 check took 66.387 s (20.011 s parent imports, 8.023 s mp.spawn child re-import, 2.070 s weights, 25.153 s cold graph/first-batch JIT delta, 3.116 s decode graphs, 5.203 s scheduler init, 0.627 s first-step delta, 2.185 s check), warm restart took 26.456 s (2.5x; 7.292 s imports), SglangZygote fork_clean took 19.487 s in-worker (3.4x; 21.765 s incl. 2.278 s fork dispatch/teardown, cutting parent imports to 0 while exposing 8.609 s mp.spawn child re-import), live Sampler.forward swap + 16x64 check took 1.766 s (59.5 ms install + 1.706 s check; check 2: 2.104 s; 11.1 ms undo; 37.6x vs cold, bit-exact digest vs fresh restart), targeted 2x16 probe took 0.377 s (176.3x vs cold), and Qwen3DecoderLayer.forward R1 selective decode-graph recapture took 0.785 s edit-to-rebuilt (0.745 s recapture). Overlap-scheduler step-gap drain under active 6-request load measured 0.076 ms (retract: pause 0.059 ms + continue 0.017 ms, all 6 completed) and 0.192 ms (in_place: pause 0.161 ms + continue 0.031 ms, 3.09x shorter batch wall than retract); idle 5x pause/continue was 0.006-0.050 ms. Two-stage 1x B200 TP=1 Qwen3-8B ladder (2026-11-21): 96.35 s cold (128x512 decode) -> 57.31 s warm -> 40.25 s SglangZygote -> Stage 1 live Sampler.forward swap + 128x512 full check 10.34 s (9.3x: 0.0663 s install + 10.28 s check, bit-exact) -> Stage 2 8x192 targeted probe 1.07 s (89.7x: 0.0663 s install + 1.01 s probe, bit-exact), with R1 selective [1,2,4,8] recapture in 1.20 s (1.16 s recapture)."
+        },
+        {
+          "name": "Zygote fork server (`SglangZygote`)",
+          "what": "Pre-imports SGLang and dependencies before CUDA init and forks TP worker groups on respawn, refreshing only edited modules in the fork.",
+          "startup_cost_removed": "Interpreter start and library imports on warm respawn.",
+          "measured_saving": {
+            "before": "24.97 (2x GB200 Qwen3-0.6B) / 59.855 (1x B200 Qwen3-8B fresh Engine + probe)",
+            "after": "11.75 (2x GB200 respawn) / 17.041 (1x B200 fork_clean + probe, 3.51x) / 19.693 (1x B200 fork_refresh engine.py + probe, 3.04x)",
+            "unit": "s",
+            "setup": "2x GB200 TP=2 Qwen3-0.6B; 1x B200 TP=1 Qwen3-8B nightly with SglangZygote (8.813 s preload off critical path)"
+          },
+          "status": "merged_gpu_verified",
+          "source": "PR #163; PR #164; repos/sglang/kb/costs.md",
+          "note": "Warm respawn via SglangZygote measured 11.75 s on 2x GB200 TP=2 Qwen3-0.6B, 17.041 s (fork_clean, 3.51x) / 19.693 s (fork_refresh, 3.04x) vs 59.855 s on 1x B200 Qwen3-8B TP=1, and 17.598 s (fork_clean, 4.41x) / 20.109 s (fork_refresh, 3.86x) vs 77.619 s on 2x B200 TP=2 with bit-exact output and 0 MiB exit. With opt-in --fork-subprocs (SGLANG_NUMA_BIND_V2=0 + selective AST dependents refresh + torch.ops spawn fallback + AST ServerArgs probe in fixture/harness.py, 25/25 container pytest), paired B200 spawn+import fell 8.2922 -> 0.8408 s (TP=1, first step 18.4883 -> 10.5882 s clean / 10.5521 s refresh) and 8.8680 -> 0.8518 s (TP=2, 20.0605 -> 11.8862 s clean / 12.5577 s refresh), and FULL 11/11 SglangConformanceLab --fork-subprocs passed with 0 fallbacks across all 5/5 boots (TP=1 case sum 222.417 s vs 283.300 s spawn [1.27x], c8 92.308 s vs 117.933 s [9.62-9.98 s respawns, 1.64x], c3 88.231 s, c9 0.0620 / 0.0111 s; TP=2 case sum 270.789 s vs 309.327 s [1.14x], c8 97.829 s vs 120.666 s [10.91-11.92 s respawns, 1.48x], c3 132.334 s, c9 0.0630 / 0.0157 s, 0 MiB exit). Adding native CUDA IPC weight-cache (services/weights.py + SglangLab --weight-cache-dir, unprefixed UUID normalization, out-of-place c10 fresh control) gave rc=0 standalone start/probe without --uuids, passed TP=2 11/11 conformance on 2x B200 with --fork-subprocs --weight-cache-dir (IpcModelLoader clean forked loads 0.077-0.082 s, 310.42 s case sum, c8 respawns 47.86 s, post-c10 standalone c0 preserved base digest dd7819950a7ed411), and passed 36/36 container pytest."
+        },
+        {
+          "name": "Dynamo GMS Standby Shadow (`SglangShadowPromoter`) & `52` decode CUDA graphs (PR #217/#218/#232/#248)",
+          "what": "Combines `SglangShadowPromoter` + `StandbyShadowDriver` (with `ready_count_fn` multi-shadow guard and `_TargetedFallbackDriver` in PR #248), non-pauseable `52`-decode-CUDA-graph GMS execution (`PR #217`), and targeted GMS-safe engine teardown (`stop_sglang_engine_targeted`, `PR #232`) that preserves co-process `DynamoGmsStore` and parked shadows.",
+          "startup_cost_removed": "Full SGLang respawn, weight reload, and 52-bucket decode CUDA graph capture on crash/poison recovery.",
+          "measured_saving": {
+            "before": "18.417 (52-CG targeted respawn, EXP-F2) / 11.410-11.518 (eager, EXP-C)",
+            "after": "0.534 (52-CG EXP-F2, 34.51x) / 0.484 (K=2 sh2 EXP-G2c, 38.06x) / 0.449-0.490 (eager, 23.5x-25.4x)",
+            "unit": "s",
+            "setup": "1x NVIDIA B200, SGLang, Qwen3-0.6B (eager & 52 decode CUDA graphs) and 0.6B-65.5 GB GMS+CRIU/Shadow, 2026-11-24"
+          },
+          "status": "merged_gpu_verified",
+          "source": "docs/mechanisms.md:48-73; docs/agent-teams-and-contention.md:125-130,298-306,370; PR #217; PR #218; PR #232; PR #248",
+          "note": "EXP-F2 (52 decode CGs, C=1, N=4): SglangShadowPromoter + targeted teardown cuts recovery 34.51x (18.417 -> 0.534 s), boosts burst throughput 4.67x (42.85 -> 200.16 edits/min), and cuts p95 queue wait 11.31x (19.172 -> 1.694 s) with 52 CGs preserved and 0 GMS errors. EXP-G2c (K=2 shadows, PR #248): sh1 promotes in 0.498 s (36.97x), sh2 promotes in 0.484 s (38.06x) via ready_count_fn while replenisher is in_flight, and _TargetedFallbackDriver recovers Fault #3 in 18.41 s with 52 CGs and 0 GMS errors (15/15 verify_trace, max_abs_logprob_diff == 0.0). Matched 0.6B/14B/65.5 GB GMS+CRIU/Shadow: 0.101-0.374 s promote resume, 3.74-4.48 s GMS+CRIU restore."
+        }
+      ]
     }
-   ]
-  },
-  {
-   "engine": "Megatron-LM",
-   "upstream": "NVIDIA/Megatron-LM",
-   "folder": "repos/megatron",
-   "mechanisms": [
-    {
-     "name": "Live swap in the train-step gap",
-     "what": "Replaces changed function bodies on every rank in the gap before a train step, through one gloo round per kernel call.",
-     "startup_cost_removed": "The whole restart: imports, init, kernel warm-up and the slow first train step.",
-     "measured_saving": {
-      "before": "57.5 (tiny) / 59.8 (14B), process start to first step done",
-      "after": "0.05 (install, tiny) / 0.10 median (14B hill-climb)",
-      "unit": "s",
-      "setup": "GB200, TP 2, megatron-core 0.20 dev, 2026-11-07"
-     },
-     "status": "merged_gpu_verified",
-     "source": "repos/megatron/kb/costs.md:8-45; repos/megatron/livelab/README.md:122-135; PR #74; PR #78; PR #156",
-     "note": "Covers function bodies, journaled repair cells (public te_wgrad.py), PP > 1 (TP2/PP2 and TP2/PP2/VPP2), and pure-field constructors via kernel/reinit.py (PR #156). 2026-11-19 GB200 receipts: 11/11 conformance across 2x TP2 (0.0428 s install / 0.0152 s undo), 4x TP2/DP2 (0.0451 / 0.0170 s), 4x TP4 (0.0444 / 0.0164 s), 4x TP2/PP2 (0.0468 / 0.0168 s, c8 respawns 28.53-29.04 s, 48 calls/rank on all 4 ranks), and 4x TP2/PP2/VPP2 (8 layers, VPP2 interleaved chunks: 0.0468 / 0.0170 s, c8 respawns 30.04-31.05 s, 96 calls/rank on all 4 ranks) including via rsipod conformance megatron --real; 30/30 paired 8-layer Qwen3-14B dense runs (5.52-5.61 s live vs 41.83-42.27 s fresh, 0% diff vs fresh); EP4 MoE 8-gate walkthrough (0.119 s install, 0.385 s check, 32 calls/rank); Qwen3-30B-A3B 24L MXFP8 EP4 zero-warm-up 10-step live check (w-keep-ng-w0: 45.52 s median vs 266.67 s restart), 3-step short probe (w9-keep-ng-w0-s3: 17.04 s median across 12/12 checks, 15.6x vs restart, 2.64 s pickup+install + 0.33 s restore + 12.97 s 3 steps + 1.10 s other; probe-pairs6 10/10 agreement across k=1,3,5 at 0.5%/1%/2%), and 1-step probes (w10-keep-ng-w0-s1: 8.02 s median across 12/12 checks, 33.3x vs restart; w10-keep-g-w0-s1: 9.63 s median across 8/8 checks with c00-B recapturing in 13.84 s). Not yet: torch.compile (`jit_fuser`), CUDA graph regions, imperative constructors, optimizer construction, TE C++."
-    },
-    {
-     "name": "Start-state snapshot and restore",
-     "what": "Keeps a code-independent start state (weights, Adam state, scheduler, RNG, frozen batches) in pinned host memory and restores it before every check.",
-     "startup_cost_removed": "Re-initializing the job to get a comparable starting point.",
-     "measured_saving": {
-      "before": "13.69 (4x GB200 Qwen3-30B-A3B 24-layer MXFP8 EP4 rebuild)",
-      "after": "0.21-0.27 (50.7x byte-identical restore; 2.07 s snapshot of 23.5 GiB/rank)",
-      "unit": "s",
-      "setup": "4x GB200, Qwen3-30B-A3B 24-layer MXFP8 EP4 (23.5 GiB/rank, PR #155); also 0.25-0.27 s restore of 96.3 GiB per rank at Qwen3-14B TP 2 on GB200, 1.9 s on 2x B200 (PR #138), and 0.79 s for 106.8 GiB at 32B TP 4"
-     },
-     "status": "merged_gpu_verified",
-     "source": "repos/megatron/kb/costs.md:138-142; PR #138; PR #155",
-     "note": "PR #155 measured 4x GB200 Qwen3-30B-A3B 24-layer MXFP8 EP4 (23.5 GiB/rank): 2.07 s snapshot and 0.21-0.27 s byte-identical restore vs 13.69 s rebuild (50.7x)."
-    },
-    {
-     "name": "Zygote (rank fork server)",
-     "what": "One process per node holds torch, Transformer Engine and Megatron imported with CUDA untouched; a restart forks the ranks from it.",
-     "startup_cost_removed": "Interpreter start and imports (10-52 s per torchrun start).",
-     "measured_saving": {
-      "before": "58.0 (14B) / 110.1 (32B)",
-      "after": "17.1-19.6 (14B) / 24.5-27.5 (32B)",
-      "unit": "s",
-      "setup": "request to first train step done, 4x GB200, env on network file system vs zygote, 2026-11-07; 15.0-16.5 / 22.8-25.1 s with Dynamo and Inductor preloaded"
-     },
-     "status": "merged_gpu_verified",
-     "source": "repos/megatron/kb/costs.md:33-38,82-100; repos/megatron/livelab/README.md:136-167; PR #82",
-     "note": "2026-11-19 10-cycle warm-fork soak on GB200: 0.064-0.095 s client fork, 25 FDs flat, 0 rank exit codes, 0 VRAM left after every cycle. Earlier forked ranks ran 2-11% slower in steady state than torchrun ranks, cause not found; the README recommends torchrun for throughput and the zygote for loss and correctness checks."
-    },
-    {
-     "name": "Node-local environment (`tools/stage_local.sh`)",
-     "what": "Copies the Python environment, Megatron and the compile caches to the node's RAM disk so imports do not read a network file system.",
-     "startup_cost_removed": "Import time from a network file system.",
-     "measured_saving": {
-      "before": "58.0 (14B) / 110.1 (32B)",
-      "after": "29.3 (14B) / 37.6 (32B)",
-      "unit": "s",
-      "setup": "4x GB200; staging costs 161-247 s once per node"
-     },
-     "status": "merged_gpu_verified",
-     "source": "repos/megatron/kb/costs.md:51-71; PR #83"
-    },
-    {
-     "name": "Code restart from the zygote (import overlay)",
-     "what": "For an edit the live swap refuses, forks from the zygote and re-imports only `megatron` with the edited modules.",
-     "startup_cost_removed": "Re-importing torch and Transformer Engine on a code restart.",
-     "measured_saving": {
-      "before": 78.8,
-      "after": 40.9,
-      "unit": "s",
-      "setup": "upstream PR NVIDIA/Megatron-LM#7575, request to lab ready; megatron re-import 1.4 s"
-     },
-     "status": "merged_gpu_verified",
-     "source": "repos/megatron/examples/upstream-replay/README.md:45-50; PR #88",
-     "note": "One other run took 148.7 s (kernel warm-up 65.8 s instead of 4-5 s), not explained."
-    },
-    {
-     "name": "Zygote supervision and fail-closed reset",
-     "what": "The zygote reaps its ranks, ranks die with the zygote, a gone client cannot kill the lab, and `reset` refuses when the state keys do not match.",
-     "startup_cost_removed": "Stuck GPUs and manual clean-up after a fault; no start-up saving.",
-     "measured_saving": null,
-     "status": "merged_gpu_verified",
-     "source": "PR #138",
-     "note": "30-check GPU driver on 2x B200, all pass: reset 1.9 s, install about 0.05 s, loss bit-identical after faults."
-    },
-    {
-     "name": "Thread clamping and GC freeze in the zygote",
-     "what": "Clamps OMP and compile threads to 1 and freezes the garbage-collector heap before forking.",
-     "startup_cost_removed": "Extra threads per forked rank (31 fewer).",
-     "measured_saving": null,
-     "status": "merged_cpu_only",
-     "source": "PR #124",
-     "note": "The steady-state step-time confirmation on GPU is listed as not verified."
-    },
-    {
-     "name": "Launch tricks for Megatron-Bridge (nvcc cache, stash pre-allocation, 1 graph warm-up step)",
-     "what": "Three start-up changes for the full-model two-tray recipe.",
-     "startup_cost_removed": "Compile and warm-up time at launch.",
-     "measured_saving": {
-      "before": 442.9,
-      "after": 159.7,
-      "unit": "s",
-      "setup": "Megatron-Bridge 0.6.1, Qwen3-30B-A3B, two 4-GPU GB200 trays, median of 3, container start to first steady step"
-     },
-     "status": "measured_not_in_repo",
-     "source": "earlier measurement run",
-     "note": "Measured in a different worktree; not part of repos/megatron on main. Not the race-5 recipe."
-    },
-    {
-     "name": "Edits inside torch.compile functions, CUDA graph regions, constructors (model rebuild)",
-     "what": "Live install of these edit kinds.",
-     "startup_cost_removed": "Restart for those edits.",
-     "measured_saving": null,
-     "status": "planned",
-     "source": "repos/megatron/livelab/README.md:59-61",
-     "note": "Listed as 'Not yet'. Today they are refused and go to a code restart."
-    }
-   ]
-  },
-  {
-   "engine": "FastVideo",
-   "upstream": "hao-ai-lab/FastVideo",
-   "folder": "repos/fastvideo",
-   "mechanisms": [
-    {
-     "name": "Live swap in the request gap",
-     "what": "Replaces changed function bodies on every worker rank between two generation requests.",
-     "startup_cost_removed": "The whole restart: imports, model load, JIT and first-video warm-up.",
-     "measured_saving": {
-      "before": "about 72 (warm restart) / about 500 (cold)",
-      "after": "0.72 (edit-to-run; 0.06 s in the lab)",
-      "unit": "s",
-      "setup": "1 GB200, MiniMax H3 (FastH3), 2026-11-07"
-     },
-     "status": "merged_gpu_verified",
-     "source": "repos/fastvideo/kb/costs.md:56-72,150-155; repos/fastvideo/examples/h3-conformance/README.md:9-64; PR #76",
-     "note": "Conformance 11/11 on 1x GB200, 2x GB200 (SP2), and 4x GB200 (SP4) via rsipod conformance fastvideo --real (2026-11-19: c9 install median 0.0335-0.0338 s 1G / 0.0621-0.0624 s 2G / 0.1140 s 4G); live 01-20 hill-climb 1.43x (1G) / 1.52x (2G) bit-exact, plus 4x SP4 Patch 20 multi-shape replay (124 -> 243 -> 124 -> 362 -> 124, 5/5 bit-exact, 0 OOM); separate GB200 H3 probe ladders via num_inference_steps=3 (2 DiT forwards): 1x GB200 (44.295 s fresh -> 6.398 s live full -> 2.356 s 2-fwd screen, 18.8x, undo_exact: true), 2x GB200 SP=2 (49.904 s fresh -> 4.771 s live full [10.5x] -> 1.859 s 2-fwd screen [26.8x], 16.4 ms undo), and 4x GB200 SP=4 (56.042 s fresh -> 3.578 s live full [15.7x] -> 1.670 s 2-fwd screen [33.6x], 31.6 ms undo). Top-level @triton.jit/@triton.autotune bodies rebuild in place via kernel/jit.py R1 (signature/decorator edits block). Not covered: torch.compile regions (VAE), NVFP4 VAE CUDA graphs, native fastvideo-kernel code."
-    },
-    {
-     "name": "In-place rebuild (`services/rebuild.py`)",
-     "what": "Re-imports edited modules in the warm worker and rebuilds the objects made from them, keeping the process, CUDA context and weights; for constructors, new fields and module constants.",
-     "startup_cost_removed": "Worker respawn for edits the live swap refuses.",
-     "measured_saving": {
-      "before": "43.0-45.0 (plain respawn)",
-      "after": "0.19-1.27 (1 GPU) / 0.31-1.16 (2 ranks)",
-      "unit": "s",
-      "setup": "GB200, 2026-11-07; +2.8-3.2 s when per-layer CUDA graphs must be re-captured"
-     },
-     "status": "merged_gpu_verified",
-     "source": "repos/fastvideo/kb/costs.md:150-170; PR #87",
-     "note": "All-or-nothing rollback and live swaps on rebuilt bases verified on GB200 (2026-11-19: minimax_h3.py [15,16,17,20] rebuild in 1.06-1.12 s bit-exact with --zygote --holder)."
-    },
-    {
-     "name": "Zygote respawn (`services/zygote.py`)",
-     "what": "Forks new workers from a server that already imported FastVideo (357 modules), without touching CUDA.",
-     "startup_cost_removed": "Worker interpreter start and imports (17-20 s).",
-     "measured_saving": {
-      "before": "43.0-45.0",
-      "after": "14.05-15.33 (1 GPU) / 18.30-18.33 (2 ranks)",
-      "unit": "s",
-      "setup": "GB200, paired runs, 2026-11-07"
-     },
-     "status": "merged_gpu_verified",
-     "source": "repos/fastvideo/kb/costs.md:136-138,175-178; PR #87"
-    },
-    {
-     "name": "Weights holder (`services/holder.py`)",
-     "what": "A holder process keeps the DiT, text encoder and VAE on the GPU; respawned workers map them by CUDA IPC, and the holder refuses when loader or model code changed.",
-     "startup_cost_removed": "Component loads from disk (10.9 s of a zygote respawn).",
-     "measured_saving": {
-      "before": "14.05-15.33 (zygote respawn alone)",
-      "after": "4.78 and 5.62 (with the VAE held)",
-      "unit": "s",
-      "setup": "1 GB200; DiT: 1,838 tensors (36.9 GiB) mapped in 0.12 s; 13.56-14.56 s at 2 ranks with DiT and text encoder only"
-     },
-     "status": "merged_gpu_verified",
-     "source": "repos/fastvideo/kb/costs.md; repos/fastvideo/examples/h3-conformance/README.md; PR #87",
-     "note": "With the 2026-11-19 holder exit-hang fix, zygote+holder respawns measured 3.05-3.53 s on 1x GB200 and 6.23-7.27 s on 2x GB200 (0 failures, bit-exact). After adding asymmetric SP>=2 fault-beacon detection + parallel dirty kill_tree fast-fail (adapter/agent.py + adapter/lab.py) and _HolderPickler inline CPU IPC (services/holder.py), full 11/11 H3Lab conformance under --zygote --holder passed cleanly on SP=2 (856 s total, 108 receipts, c8 208.127 s, c9 0.0579 / 0.0177 s, 0 Broken pipe) and SP=4 (108 receipts, c8 226.499 s, c9 0.1121 / 0.0329 s, 0 MiB x 4). On 2026-11-20 FastH3-QAD-v2 NVFP4 (not_split = 0.000 s, 0 MiB x 4, 48.133 dB PSNR bit-exact), adding concurrent threaded holder.py serve() + .detach() non-leaf audio_vae CUDA IPC + pre-fork zygote torch_key (0.17-0.18 ms in-worker) + TRITON_CACHE_AUTOTUNING=1 (0.000 s bench) passed 33/33 Linux GPU services pytest, served audio_vae via IPC on all ranks with bit-exact audio, overlapped 4/4 SP=4 gets (sum 7.84 s -> wall 2.85-2.98 s, weight_load 2.37-2.46 s vs 14.34 s disk [6.0x]), and cut respawn -> 1st video to 14.22-14.31 s on SP=1 (vs 17.61 s prior / 46.31 s warm / 206.23 s cold; 6.41 s live, 2.30 s 2-fwd), 16.02-16.10 s on SP=2 (vs 19.43 s prior / 45.98 s warm / 200.07 s cold; 4.76 s live, 1.97 s 2-fwd), and 21.14-21.87 s on SP=4 (vs 48.87 s warm; 3.35 s live, 1.66 s 2-fwd [29.4x]). On 2026-11-21, adding zygote OPTIONAL_PRELOAD (FlashInfer + NVFP4 VAE decoder under forksafe guards) cut respawn conditioning_stage 2.32x (SP=1: 2.583 -> 1.111 s), 2.48x (SP=2: 2.676 -> 1.079 s), and 2.03x (SP=4: 2.299 -> 1.130 s), cut first_step 1.38x / 1.42-1.51x / 1.29-1.33x (3.355 s SP1, 3.209 s SP2, 3.847 s SP4), and ran live_r0_screen in 2.30 / 1.86 / 1.53 s (48.133 dB PSNR bit-exact, poison=[], Linux GPU pytest 70 passed / 1 skipped combined, services/ standalone 39 passed / 1 skipped)."
-    },
-    {
-     "name": "Path-stable JIT caches (`services/jitcache.py`)",
-     "what": "Keeps the FlashInfer, Triton and Inductor cache roots at the path they were built at, presets Inductor's `torch_key`, and turns on Triton's autotune cache.",
-     "startup_cost_removed": "JIT rebuild and autotune in a fresh process.",
-     "measured_saving": {
-      "before": 6.3,
-      "after": 2.2,
-      "unit": "s",
-      "setup": "per-process JIT in the first video, 1 GB200; avoids a 153-159 s FlashInfer rebuild when a cache root is moved; Triton autotune 1.94-2.64 s gone"
-     },
-     "status": "merged_gpu_verified",
-     "source": "repos/fastvideo/kb/costs.md:97-101,139-140,179-192; PR #87",
-     "note": "A fresh process still pays 17-38 s of imports and 30-35 s of loads."
-    },
-    {
-     "name": "Release of old captured state on rebuild (`rebuild.release_held`)",
-     "what": "Frees CUDA graphs and static buffers held by replaced modules before the new code captures its own.",
-     "startup_cost_removed": "Out-of-memory after a rebuild (a correctness guard, not a time saving).",
-     "measured_saving": null,
-     "status": "merged_gpu_verified",
-     "source": "repos/fastvideo/kb/costs.md:166-170; repos/fastvideo/patches/h3-hillclimb/README.md:103-146",
-     "note": "Each of 4 rebuilds released 100 CUDA graphs and 62.3 GiB of static buffers; every video bit-exact. Patch 20 (single-shape shared-pool graph cache with memory headroom) also eliminates the second-sequence-length OOM (124 -> 243 -> 124 -> 362 -> 124, 0 OOM on 1G and 2G, bit-exact)."
-    },
-    {
-     "name": "Edits inside torch.compile regions, Triton kernel signatures/decorators, VAE decoder CUDA graphs, native kernels",
-     "what": "Live install of these edit kinds in the FastVideo lab.",
-     "startup_cost_removed": "Restart or respawn for those edits.",
-     "measured_saving": null,
-     "status": "planned",
-     "source": "repos/fastvideo/livelab/README.md ('Not covered'); repos/fastvideo/examples/h3-conformance/README.md:75-78",
-     "note": "Listed as not covered / not shown. Top-level @triton.jit/@triton.autotune bodies rebuild in place via core/livelab/kernel/jit.py (R1)."
-    }
-   ]
-  },
-  {
-   "engine": "SGLang",
-   "upstream": "sgl-project/sglang",
-   "folder": "repos/sglang",
-   "mechanisms": [
-    {
-     "name": "Multi-rank live swap and decode CUDA graph recapture (`SglangConformanceLab`)",
-     "what": "Two-phase coordinator across TP Scheduler processes in the inter-batch gap, with selective `R1` decode CUDA graph recapture on `@captured_target` commits and rollback.",
-     "startup_cost_removed": "Full engine cold load and CUDA graph capture across TP ranks.",
-     "measured_saving": {
-      "before": "24.97 (2x GB200 Qwen3-0.6B cold load) / 66.39 cold / 26.46 warm (1x B200 Qwen3-8B + 16x64 check)",
-      "after": "0.091 (2x GB200 c9 install) / 0.785 (R1 decode graph recapture) / 1.766 (1x B200 Qwen3-8B live swap + 16x64 check, 0.0595 s install; 0.377 s targeted 2x16 probe)",
-      "unit": "s",
-      "setup": "2x GB200 (TP=2, Qwen3-0.6B; SglangConformanceLab 11/11) and 1x B200 (TP=1, Qwen3-8B, decode CUDA graphs [1, 2, 4], prefill graphs off, 2026-11-20)"
-     },
-     "status": "merged_gpu_verified",
-     "source": "PR #163; PR #164; repos/sglang/kb/costs.md",
-     "note": "SglangConformanceLab passed 11/11 conformance via rsipod conformance sglang --real on 2x GB200 TP=2 Qwen3-0.6B (c9 install median 0.091 s / uninstall 0.008 s, R1 decode graph recapture 0.839 s vs 24.97 s cold load [29.8x]), 1x B200 TP=1 Qwen3-8B (c9 install 0.0589 s / undo 0.0107 s, c8 respawns 15.82-16.42 s, 0 MiB), and 2x B200 TP=2 Qwen3-8B (c9 install 0.1056 s / undo 0.0182 s, c8 respawns 16.89-17.27 s, 0 MiB x 2). On 1x B200 Qwen3-8B TP=1 (2026-11-20 unified cold/warm/zygote/live dissection), cold container start + 16x64 check took 66.387 s (20.011 s parent imports, 8.023 s mp.spawn child re-import, 2.070 s weights, 25.153 s cold graph/first-batch JIT delta, 3.116 s decode graphs, 5.203 s scheduler init, 0.627 s first-step delta, 2.185 s check), warm restart took 26.456 s (2.5x; 7.292 s imports), SglangZygote fork_clean took 19.487 s in-worker (3.4x; 21.765 s incl. 2.278 s fork dispatch/teardown, cutting parent imports to 0 while exposing 8.609 s mp.spawn child re-import), live Sampler.forward swap + 16x64 check took 1.766 s (59.5 ms install + 1.706 s check; check 2: 2.104 s; 11.1 ms undo; 37.6x vs cold, bit-exact digest vs fresh restart), targeted 2x16 probe took 0.377 s (176.3x vs cold), and Qwen3DecoderLayer.forward R1 selective decode-graph recapture took 0.785 s edit-to-rebuilt (0.745 s recapture). Overlap-scheduler step-gap drain under active 6-request load measured 0.076 ms (retract: pause 0.059 ms + continue 0.017 ms, all 6 completed) and 0.192 ms (in_place: pause 0.161 ms + continue 0.031 ms, 3.09x shorter batch wall than retract); idle 5x pause/continue was 0.006-0.050 ms. Two-stage 1x B200 TP=1 Qwen3-8B ladder (2026-11-21): 96.35 s cold (128x512 decode) -> 57.31 s warm -> 40.25 s SglangZygote -> Stage 1 live Sampler.forward swap + 128x512 full check 10.34 s (9.3x: 0.0663 s install + 10.28 s check, bit-exact) -> Stage 2 8x192 targeted probe 1.07 s (89.7x: 0.0663 s install + 1.01 s probe, bit-exact), with R1 selective [1,2,4,8] recapture in 1.20 s (1.16 s recapture)."
-    },
-    {
-     "name": "Zygote fork server (`SglangZygote`)",
-     "what": "Pre-imports SGLang and dependencies before CUDA init and forks TP worker groups on respawn, refreshing only edited modules in the fork.",
-     "startup_cost_removed": "Interpreter start and library imports on warm respawn.",
-     "measured_saving": {
-      "before": "24.97 (2x GB200 Qwen3-0.6B) / 59.855 (1x B200 Qwen3-8B fresh Engine + probe)",
-      "after": "11.75 (2x GB200 respawn) / 17.041 (1x B200 fork_clean + probe, 3.51x) / 19.693 (1x B200 fork_refresh engine.py + probe, 3.04x)",
-      "unit": "s",
-      "setup": "2x GB200 TP=2 Qwen3-0.6B; 1x B200 TP=1 Qwen3-8B nightly with SglangZygote (8.813 s preload off critical path)"
-     },
-     "status": "merged_gpu_verified",
-     "source": "PR #163; PR #164; repos/sglang/kb/costs.md",
-     "note": "Warm respawn via SglangZygote measured 11.75 s on 2x GB200 TP=2 Qwen3-0.6B, 17.041 s (fork_clean, 3.51x) / 19.693 s (fork_refresh, 3.04x) vs 59.855 s on 1x B200 Qwen3-8B TP=1, and 17.598 s (fork_clean, 4.41x) / 20.109 s (fork_refresh, 3.86x) vs 77.619 s on 2x B200 TP=2 with bit-exact output and 0 MiB exit. With opt-in --fork-subprocs (SGLANG_NUMA_BIND_V2=0 + selective AST dependents refresh + torch.ops spawn fallback + AST ServerArgs probe in fixture/harness.py, 25/25 container pytest), paired B200 spawn+import fell 8.2922 -> 0.8408 s (TP=1, first step 18.4883 -> 10.5882 s clean / 10.5521 s refresh) and 8.8680 -> 0.8518 s (TP=2, 20.0605 -> 11.8862 s clean / 12.5577 s refresh), and FULL 11/11 SglangConformanceLab --fork-subprocs passed with 0 fallbacks across all 5/5 boots (TP=1 case sum 222.417 s vs 283.300 s spawn [1.27x], c8 92.308 s vs 117.933 s [9.62-9.98 s respawns, 1.64x], c3 88.231 s, c9 0.0620 / 0.0111 s; TP=2 case sum 270.789 s vs 309.327 s [1.14x], c8 97.829 s vs 120.666 s [10.91-11.92 s respawns, 1.48x], c3 132.334 s, c9 0.0630 / 0.0157 s, 0 MiB exit). Adding native CUDA IPC weight-cache (services/weights.py + SglangLab --weight-cache-dir, unprefixed UUID normalization, out-of-place c10 fresh control) gave rc=0 standalone start/probe without --uuids, passed TP=2 11/11 conformance on 2x B200 with --fork-subprocs --weight-cache-dir (IpcModelLoader clean forked loads 0.077-0.082 s, 310.42 s case sum, c8 respawns 47.86 s, post-c10 standalone c0 preserved base digest dd7819950a7ed411), and passed 36/36 container pytest."
-    },
-    {
-     "name": "Dynamo GMS Standby Shadow (`SglangShadowPromoter`) & `52` decode CUDA graphs (PR #217/#218/#232/#248)",
-     "what": "Combines `SglangShadowPromoter` + `StandbyShadowDriver` (with `ready_count_fn` multi-shadow guard and `_TargetedFallbackDriver` in PR #248), non-pauseable `52`-decode-CUDA-graph GMS execution (`PR #217`), and targeted GMS-safe engine teardown (`stop_sglang_engine_targeted`, `PR #232`) that preserves co-process `DynamoGmsStore` and parked shadows.",
-     "startup_cost_removed": "Full SGLang respawn, weight reload, and 52-bucket decode CUDA graph capture on crash/poison recovery.",
-     "measured_saving": {
-      "before": "18.417 (52-CG targeted respawn, EXP-F2) / 11.410-11.518 (eager, EXP-C)",
-      "after": "0.534 (52-CG EXP-F2, 34.51x) / 0.484 (K=2 sh2 EXP-G2c, 38.06x) / 0.449-0.490 (eager, 23.5x-25.4x)",
-      "unit": "s",
-      "setup": "1x NVIDIA B200, SGLang, Qwen3-0.6B (eager & 52 decode CUDA graphs) and 0.6B-65.5 GB GMS+CRIU/Shadow, 2026-11-24"
-     },
-     "status": "merged_gpu_verified",
-     "source": "docs/mechanisms.md:48-73; docs/agent-teams-and-contention.md:125-130,298-306,370; PR #217; PR #218; PR #232; PR #248",
-     "note": "EXP-F2 (52 decode CGs, C=1, N=4): SglangShadowPromoter + targeted teardown cuts recovery 34.51x (18.417 -> 0.534 s), boosts burst throughput 4.67x (42.85 -> 200.16 edits/min), and cuts p95 queue wait 11.31x (19.172 -> 1.694 s) with 52 CGs preserved and 0 GMS errors. EXP-G2c (K=2 shadows, PR #248): sh1 promotes in 0.498 s (36.97x), sh2 promotes in 0.484 s (38.06x) via ready_count_fn while replenisher is in_flight, and _TargetedFallbackDriver recovers Fault #3 in 18.41 s with 52 CGs and 0 GMS errors (15/15 verify_trace, max_abs_logprob_diff == 0.0). Matched 0.6B/14B/65.5 GB GMS+CRIU/Shadow: 0.101-0.374 s promote resume, 3.74-4.48 s GMS+CRIU restore."
-    }
-   ]
-  },
-  {
-   "engine": "verl",
-   "upstream": "volcengine/verl",
-   "folder": "repos/verl",
-   "mechanisms": [
-    {
-     "name": "Multi-actor Ray GRPO live swap and offline `rescore`",
-     "what": "Coordinates two-phase swaps across the warm Ray processes of a GRPO job (driver, 8 reward actors, 4 WorkerDict ranks, agent-loop actors; `RayActorParticipant` over `core/livelab/ray_participants.py`) at the step-gap barrier, plus offline reward/advantage replays on recorded steps.",
-     "startup_cost_removed": "Full multi-actor RL job boot (Ray cluster, FSDP actor+ref, 4x vLLM boot, reward actors) and the slow first step.",
-     "measured_saving": {
-      "before": "297.95 cold / 180.32 warm (fsdp_cg 2026-11-20); 259.8 (121.9 boot + 137.9 first step; eager Batch A)",
-      "after": "27.46 Stage 1 full 256-traj step (0.404 install + 1.22 S0 + 25.84 step, 10.9x vs cold) / 2.70 Stage 2 online TransferQueue 8-traj FSDP replay (110.3x; 2.54 s 256-traj online adv replay); 117.2 reward / 104.6 adv (eager)",
-      "unit": "s",
-      "setup": "4x GB200, verl 0.10.0.dev, Qwen3-0.6B GSM8K GRPO (fsdp_cg 256 responses/step 21 participants 2026-11-20/21; Batch A eager 640 responses/step 2026-11-19)"
-     },
-     "status": "merged_gpu_verified",
-     "source": "repos/verl/kb/costs.md section 0, 0.1, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, and 0.9; PR #160; PR #161",
-     "note": "2026-11-19 Batch A receipts (FSDP, eager vLLM): eager steps are 100-117 s, so a live verdict is 104.6-117.2 s vs 259.8 s restart; on 4x GB200 21-participant GRPO (TBS=32 N=8), VerlConformanceLab passed 11/11 in both eager mode (6844 s / 6879.8 s, 113 receipts) and FSDP CUDA-graph mode (fsdp_cg, enforce_eager=False, full_determinism=False, VLLM_BATCH_INVARIANT=1: 5792.1 s, 113 receipts, gen 4.18 s, c9 9.305 / 7.693 s, 0 MiB x 4), plus 32x8 SingleTurnAgentLoop.run live swap (7.54 s install) and offline replay-adv (17.0 ms, max_abs_diff 0.0 on 640 rows). 2026-11-20 fsdp_cg phase dissection: cold restart 297.949 s -> warm 180.324 s -> live core_algos + S0 36.428 s (8.606 s serial install) -> 12.57 ms offline replay-adv. With core/livelab parallel _fanout, install_s dropped to 1.276 s and uninstall_s to 1.096 s; adding PEP 578 code-load invalidation negative caching for file_namespace on 4x GB200 (0 MiB x 4) cut 21-participant install_s to 0.892 / 0.777 / 0.811 s (mean 0.827 s, 10.41x vs serial), uninstall_s to 0.127 s (48.42x vs serial, 36.3 ms undo), status_timing to 0.202 s (serial sum 2.976 -> 0.168 s, 17.71x; max actor 0.277 -> 0.012 s), and status_after_cache to 0.032 s (26.72x vs 0.855 s) with exact 2x adv_max and pg_loss parity (< 4e-9) and reward0..7 abstained cleanly (248/248 core, 26/26 verl, 15/15 miles Linux pytest). On 2026-11-21, preserving _ABSENT_FILES across AST compile(ast.AST) in core/livelab/ray_participants.py (507/507 AST compiles, 0 wipes, 0 drift on adv_max) cut 21-participant install_s to 0.440 / 0.324 / 0.448 s (mean 0.404 s, 2.05x vs 0.827 s, 21.30x vs serial) and post-commit overhead to 0.109 s (5.33x smaller vs 0.584 s), and the online two-stage landing ladder ran 297.95 s cold -> Stage 1 full 256-traj GRPO step 27.46 s (10.9x: 0.404 s swap + 1.22 s S0 + 25.84 s step) -> Stage 2 online TransferQueue 8-traj FSDP mini-batch replay through the 21-participant gate 2.70 s (110.3x: 0.338 s swap + 1.396 s coupled S0 + 0.967 s FSDP replay/update/proof, weights_changed_from_s0=true, 0.0 drift on adv_max and pg_loss; plus 2.54 s [117.3x] for online 256-traj advantage replay). Megatron-Core + CUDA graphs steady checks dropped to 24.29-24.40 s (deterministic_mode=True bit-exact 4-rank determinism, keeping precision 6 intact for FSDP)."
-    },
-    {
-     "name": "Coupled 4-GPU `S0` checkpoint restore",
-     "what": "Restores trainer weights, optimizer, scheduler, RNG and dataloader position on all 4 WorkerDict ranks, then pushes the weights to the 4 vLLM replicas (`sleep_replicas` + `update_weights`) between RL candidate evaluations.",
-     "startup_cost_removed": "Re-initializing FSDP trainer and rollout actors to compare RL edits from an identical start state.",
-     "measured_saving": {
-      "before": 259.8,
-      "after": 1.13,
-      "unit": "s",
-      "setup": "4x GB200, verl 0.10.0.dev, FSDP, Qwen3-0.6B GSM8K GRPO, coupled 4-GPU S0 restore (1.10-1.16 s over 2 restores; capture 0.24 s), 2026-11-19"
-     },
-     "status": "merged_gpu_verified",
-     "source": "repos/verl/kb/costs.md section 0 (2026-11-19 receipts); PR #160; PR #161",
-     "note": "Coupled 4-GPU S0 restore measured at 1.10-1.16 s on 4x GB200 (2026-11-19), replacing the earlier 2.46 s timing."
-    }
-   ]
-  },
-  {
-   "engine": "miles",
-   "upstream": "radixark/miles",
-   "folder": "repos/miles",
-   "mechanisms": [
-    {
-     "name": "Multi-actor Ray live swap with `EpochDataBuffer` `code_epoch` drain and coupled `S0` weight sync",
-     "what": "Swaps rollout/trainer/reward functions across Ray actors via shared `core/livelab/ray_participants.py`, drains stale in-flight samples tagged with an older `code_epoch` in `EpochDataBuffer`, and runs coupled `S0` weight sync.",
-     "startup_cost_removed": "Full Ray RL job restart and stale rollout buffer flush.",
-     "measured_saving": {
-      "before": null,
-      "after": 0.069,
-      "unit": "s",
-      "setup": "2x GB200, miles 0.2.0, multi-actor live swap + EpochDataBuffer code_epoch drain + coupled S0 weight sync"
-     },
-     "status": "merged_gpu_verified",
-     "source": "PR #162; repos/miles/kb/costs.md",
-     "note": "11/11 CPU conformance on ToyMilesLab; 11/11 real-GPU conformance via first-class rsipod conformance miles --real (MilesConformanceLab, 113 receipts; post-fanout & PEP 578 negative-cache c9 0.0536 s install [1.16x vs 0.0622 s] / 0.0129 s undo [1.31x vs 0.0169 s], median 0.0384 s edit-to-commit / 0.0046 s undo, gap 0.0083 s, c8 respawns 47.07-47.81 s, c3 bit-exact visible & 3-chain, c10 zero_witness with fresh divergence, 0 MiB x 2, 15/15 miles + 33/33 core container pytest, 6/6 real-GPU CLI launch) plus earlier RealSlime11Lab 11/11 on 2x B200 slime Qwen3-0.6B GRPO under non-zero-gradient parity_rm (88.76 s fresh -> 0.6972 s [127.3x] with weights_backuper S0 refresh). 2026-11-20 2x B200 unified parity_rm restart dissection: 82.385 s cold restart -> 53.480 s warm restart (1.5x) -> 0.890 s live get_grpo_returns swap + 3.58 GB S0 restore + full step (92.6x; 52.9 ms install, 0.220 s restore, 0.617 s step, 15.7 ms bit-exact undo) -> 0.678 s recorded-rollout Megatron replay (121.5x). On 2026-11-21 (2x B200, Qwen3-0.6B GSM8K GRPO + parity_rm), AST compile() negative caching cut warm status() 37.15x (0.875 -> 0.0236 s) across 32 AST compiles with 0 wipes (11/11 conformance, 15/15 container pytest), and the two-stage ladder ran 102.58 s cold -> 72.27 s warm -> Stage 1 live MilesStepGate + S0 + 320-traj (40x8x512) GRPO step 14.07 s (7.3x: 0.0495 s install + 0.424 s S0 + 13.60 s step) -> Stage 2 64-traj (8x8x512) recorded-rollout Megatron replay + weight sync 1.89 s (54.3x: 0.0511 s install + 0.226 s S0 + 1.61 s train/sync, bit-exact S0/undo/fresh). On 2x GB200 miles 0.2.0 (PR #162): 0.069 s (69.22 ms) multi-actor live swap + EpochDataBuffer code_epoch drain + coupled S0 weight sync."
-    }
-   ]
-  },
-  {
-   "engine": "Transformers",
-   "upstream": "huggingface/transformers",
-   "folder": "repos/transformers",
-   "mechanisms": [
-    {
-     "name": "Persistent warm worker live swap (`TransformersLab`)",
-     "what": "Runs `AutoModelForCausalLM` + `AutoTokenizer` inside a dedicated step-gap worker subprocess over an `AF_UNIX` JSON channel (`rsipod.ipc.UnixJsonServer`), performing atomic `__code__` swaps across `transformers.generation.*`, `transformers.modeling_utils`, and model architecture modules with post-commit/post-undo state resets.",
-     "startup_cost_removed": "Worker Python/PyTorch/Transformers imports and model weight load from disk.",
-     "measured_saving": {
-      "before": "4.718 (Qwen3-0.6B) / 7.746 (Qwen3-8B, 9.508 cold page cache)",
-      "after": "0.521 (Qwen3-0.6B, 9.05x) / 0.605 (Qwen3-8B, 12.81x; 0.113-0.281 s install, 0.072-0.097 s undo)",
-      "unit": "s",
-      "setup": "1x B200, PyTorch 2.14.0+cu130, Transformers 5.20.2, Qwen3-0.6B & Qwen3-8B bfloat16, 2x16 greedy check, 2026-11-24"
-     },
-     "status": "merged_gpu_verified",
-     "source": "repos/transformers/docs/architecture.md; repos/transformers/kb/costs.md",
-     "note": "Passed 11/11 conformance on CPU (ToyTransformersLab) and 11/11 real-GPU conformance on 1x B200 Qwen3-0.6B via rsipod conformance transformers --real (c9 install median 0.2727 s / uninstall 0.0843 s, c8 respawns 4.26-4.50 s, c3 visible & 3-edit chain bit-exact, c10 zero_witness with fresh divergence via PreTrainedModel.tie_weights, 0 MiB exit). Also verified across 3 real modules (generation.utils, generation.logits_process, models.qwen3.modeling_qwen3) with fresh PackageOverlay parity on both Qwen3-0.6B and Qwen3-8B."
-    },
-    {
-     "name": "Snapshot quiesce/resume with pinned CPU weight offload (`TransformersQuiesceHooks`)",
-     "what": "Implements `rsipod.warm.QuiesceHooks` for `DynamoK8sSnapshotDriver`: clears caches, offloads model parameters and buffers to pinned CPU memory without breaking tied weights, empties CUDA allocator cache, refuses generation/edits while quiesced, and restores weights over DMA with channel + fingerprint verification.",
-     "startup_cost_removed": "GPU VRAM retention during checkpointing and cold weight reload from disk on restore.",
-     "measured_saving": {
-      "before": "3.966 (Qwen3-0.6B) / 6.925 (Qwen3-8B) cold disk weight load",
-      "after": "0.032 (Qwen3-0.6B, 1,166 MiB freed) / 0.310 (Qwen3-8B, 15,778 MiB / 15.4 GiB freed, ~50 GiB/s in-process H2D hook resume)",
-      "unit": "s",
-      "setup": "1x B200, Transformers 5.20.2, DynamoK8sSnapshotDriver sentinel lifecycle 3x cycles (in-process hook restore; full CRIU container dump/restore not yet measured), offload_to_cpu=True pin_memory=True, 2026-11-24"
-     },
-     "status": "merged_gpu_verified",
-     "source": "repos/transformers/livelab/adapter/snapshot_hooks.py; repos/transformers/kb/costs.md",
-     "note": "Bit-exact generation and full post-resume RSIPod live hot-swap verified after restore on both Qwen3-0.6B and Qwen3-8B (0 MiB cleanup)."
-    },
-    {"name": "Autonomous Codex native hill-climb (`gemma-3-1b-it`, #289, PR #328)", "what": "Autonomous `codex-cli 0.171.0` (`gpt-6.2-astra`) 5-iteration live hill-climb over `TransformersLab` HTTP/CLI interface (`rmsnorm-addcmul.patch` replacing `output * (1.0 + self.weight.float())` with `torch.addcmul` in `Gemma3RMSNorm.forward`).", "startup_cost_removed": "18.840 s cold boot+check per iteration (`0.159-0.286 s` live install, `0.111-0.126 s` undo, `0` restarts).", "measured_saving": {"before": "0.562045 (2x32) / 0.256656 (1x16)", "after": "0.515439 (1.090x) / 0.229571 (1.118x)", "unit": "s", "setup": "1x NVIDIA B200 (GPU 3), gemma-3-1b-it bfloat16, 2 alternating fresh-worker pairs, 2026-11-26"}, "status": "merged_gpu_verified", "source": "repos/transformers/examples/codex-hillclimb/README.md; PR #328", "note": "Kept txn-6a399520 (5,024 witness calls/check on Shape 1); verified bit-exact fresh_check exact_match=True on both shapes (digests d25f052c37d9308a & 7887461c74a8bcc4)."}
-   ]
-  },
-  {
-   "engine": "TRT-LLM",
-   "upstream": "NVIDIA/TensorRT-LLM",
-   "folder": "repos/trtllm",
-   "mechanisms": [
-    {
-     "name": "Live code swap (transaction kernel + TensorRT-LLM PyTorch backend adapter)",
-     "what": "Runs TensorRT-LLM PyTorch backend (`tensorrt_llm.LLM(..., backend='pytorch')`) in `TP=1` single-process mode or `TP >= 2` multi-rank `MPIPoolExecutor` mode (hooked via pure-stdlib `sys.meta_path` `mpi_hook.py`) with `RecaptureCoordinator` atomic Python hot-swaps, automatic `R1` CUDA graph invalidation/lazy recapture for `CAPTURED_PREFIXES` (`models.*`, `modules.*`, `attention_backend.*`), witness proof, and `PackageOverlay` fresh parity.",
-     "startup_cost_removed": "Full TensorRT-LLM worker restart (imports, FlashInfer JIT, weight load, paged KV cache pool allocation, warmup).",
-     "measured_saving": {
-      "before": "26.66 cold-JIT / 12.40 warm-JIT",
-      "after": "0.1072 (0.0564 s install + 0.0509 s check; 0.0062 s bit-exact undo)",
-      "unit": "s",
-      "setup": "1x NVIDIA B200, TensorRT-LLM 1.0.0rc6 PyTorch backend, Qwen3-0.6B TP=1, 2x16 greedy tokens, N=3, 2026-11-24"
-     },
-     "status": "gpu_verified",
-     "source": "repos/trtllm/kb/costs.md; repos/trtllm/docs/architecture.md",
-     "note": "11/11 CPU conformance on ToyTrtllmLab (2 spawned ranks, c9 0.0100 s install / 0.0048 s undo), 11/11 real-GPU conformance on 1x B200 TP=1 (131.0 s; c9 0.0592 s install / 0.0072 s undo) AND 11/11 real-GPU conformance on 2x B200 TP=2 MPI (237.0 s; c3 fresh TP=2 parity 76.11 s bit-exact, c8 4 faults respawn 22.3-22.7 s, c9 20-cycle median 0.0676 s install / 0.0134 s undo), 17/17 unit tests, 10/10 rsipod doctor (0 GPU import violations). TP=1 live benchmark: Cold-JIT 26.66 s / Warm-JIT 12.40 s -> 0.1072 s live edit+check (248.6x / 115.6x). TP=2 CUDA-graph R1 model-layer hot-swap (Qwen3DecoderLayer.forward): 0.2751 s install (auto _release_cuda_graphs on both ranks), 0.3743 s check (proven=True, 224/224 witness calls on both ranks), 0.1491 s uninstall."
-    },
-    {
-     "name": "Snapshot KV-cache pool quiesce/resume (`TrtllmQuiesceHooks`)",
-     "what": "Implements `rsipod.warm.QuiesceHooks` for `ai-dynamo/snapshot` via `kv_cache_manager.impl.release_pools()` and `allocate_pools(False)` + pool pointer/mapping refresh.",
-     "startup_cost_removed": "Paged KV cache VRAM inside CRIU/cuda-checkpoint snapshots.",
-     "measured_saving": {
-      "before": 46283.94,
-      "after": 22115.94,
-      "unit": "MiB",
-      "setup": "1x NVIDIA B200, TensorRT-LLM 1.0.0rc6 PyTorch backend, Qwen3-0.6B, free_gpu_memory_fraction=0.15, 2026-11-24"
-     },
-     "status": "gpu_verified",
-     "source": "repos/trtllm/kb/costs.md; repos/trtllm/livelab/adapter/snapshot_hooks.py",
-     "note": "Live DynamoK8sSnapshotDriver sentinel handshake: on 1x B200 TP=1 freed 24,168.0 MiB (23.60 GiB) in 0.1875 s and resumed in 0.0074 s; on 2x B200 TP=2 MPI freed 46.67 GiB total (23.33 GiB/GPU: rank0 47,256->23,362 MiB, rank1 45,920->22,026 MiB) and resumed both GPUs in 0.0152 s (rank0 6.3 ms, rank1 7.1 ms, participants_ok=True) with post-restore Qwen3DecoderLayer.forward edit and bit-exact rollback."
-    }
-   ]
-  },
-  {
-   "engine": "TorchTitan",
-   "upstream": "pytorch/torchtitan",
-   "folder": "repos/torchtitan",
-   "mechanisms": [
-    {
-     "name": "Step-gap FSDP2 live swap with deterministic `S0` `DTensor` & RNG reset (`TorchTitanLab`, PR #222/#254/#255)",
-     "what": "Hosts isolated rank worker subprocesses over `AF_UNIX` JSON channels (`rsipod.ipc.UnixJsonServer`), atomically hot-swaps forward/loss/grad-clip/optimizer helpers in the step gap via `RecaptureCoordinator`, captures per-rank AST witnesses, restores exact post-init `S0` FSDP2 `DTensor` local shards, `AdamW` state, saved Python/PyTorch/CUDA RNG state, and CUDA cache on `reset('state')` and undo, and supports pluggable `weight_store`/`recovery_driver` hooks plus parallel multi-rank `PackageOverlay` `fresh_check`. Real-GPU mode exercises PyTorch `fully_shard` (FSDP2) + `nccl` at `world_size=1` (`1x B200`) and `world_size=2` (`2x B200`, `EXP-F7`) over a synthetic `TitanMLPNet` (upstream `pytorch/torchtitan` is not yet imported); 2-rank multi-process orchestration is also exercised in CPU toy mode (`ToyTorchTitanLab`).",
-     "startup_cost_removed": "Worker Python/PyTorch imports, `nccl` process group bootstrap, and FSDP2 `fully_shard` model/optimizer initialization.",
-     "measured_saving": {
-      "before": "2.689 (1x B200) / 5.515 (2x B200 NCCL, EXP-F7)",
-      "after": "0.083 (1x B200, 32.5x) / 0.255 (2x B200 NCCL EXP-F7, 21.63x)",
-      "unit": "s",
-      "setup": "1x & 2x NVIDIA B200, PyTorch 2.14.0+cu130, FSDP2 fully_shard + nccl (world_size=1 & world_size=2), synthetic 4-layer TitanMLPNet (3 steps), deterministic float32, 2026-11-24"
-     },
-     "status": "merged_gpu_verified",
-     "source": "repos/torchtitan/docs/architecture.md; repos/torchtitan/kb/costs.md; PR #222; PR #254; PR #255",
-     "note": "Passed 11/11 CPU conformance on 2-rank ToyTorchTitanLab (c9 0.0142 s install / 0.0045 s undo), 11/11 real-GPU FSDP2 conformance on 1x B200 world_size=1 (57.13 s, 0.083 s live vs 2.689 s cold = 32.5x, c9 0.0541 / 0.0458 s, c8 respawns 2.58-2.80 s, 0 MiB exit), and 11/11 multi-rank FSDP2 NCCL conformance on 2x B200 world_size=2 via PR #254/#255 (239.00 s c0-c10 / 248.34 s suite wall, EXP-F7 5x median warm live cycle 0.255 s [0.1011 s install, 0.0535 s check, 0.0989 s undo+S0] vs 5.515 s cold 2-rank boot+check = 21.63x, c3 parallel fresh parity 34.419 s, c8 104.952 s, max_abs_loss_diff == 0.0). Also verified in EXP-F6 SandboxPool priority=10/0 (357.3 edits/min, 5.47x lower Eval wait)."
-    }
-   ]
-  },
-  {
-   "engine": "NeMo-RL",
-   "upstream": "NVIDIA-NeMo/RL",
-   "folder": "repos/nemo-rl",
-   "mechanisms": [
-    {
-     "name": "3-participant GRPO step-gap live swap & coupled `S0` reset (`ToyNemoRlLab` CPU)",
-     "what": "Spawns 3 isolated worker subprocesses (coordinator0 + AutoModel trainer0 + SGLang rollout0) over AF_UNIX JSON channels using ray_participants.serve, atomically hot-swaps GRPO loss/AdamW/rollout/shared reward helpers in the step gap with per-role abstain + AST witnesses, and restores coupled S0 trainer weights, AdamW moments, rollout weights, refit_version=0, KV cache, RNG, and step_counter on reset('state') and undo.",
-     "startup_cost_removed": "Worker process launch and coupled GRPO policy/rollout initialization.",
-     "measured_saving": null,
-     "status": "merged_cpu_only",
-     "source": "repos/nemo-rl/docs/architecture.md; repos/nemo-rl/kb/costs.md",
-     "note": "Passed 11/11 CPU conformance on 3-participant ToyNemoRlLab (3.942 s c0-c10 sum, c9 0.0073 s install / 0.0015 s undo, c8 respawns 0.120-0.268 s) and 14/14 unit tests with -W error::ResourceWarning."
-    },
-    {
-     "name": "Colocated AutoModel FSDP2 + SGLang GRPO Ray actor swap (`NemoRlLab --real`)",
-     "what": "Reuses core/livelab/ray_participants.py via NemoRlRayParticipant and serve_nemo_rl_actor over handle.__ray_call__.remote(...) in ray_driver.py for colocated NVIDIA-NeMo/RL AutomodelPolicyWorker FSDP2 trainers, SGLangGeneration workers, SGLangColocatedWeightSynchronizer, and ClippedPGLossFn, with coupled DTensor/AdamW/CUDA RNG S0 snapshot/restore (`snapshot_automodel_s0`/`restore_automodel_s0`) and `invalidate_kv_cache()` (fail-closed require_nemo_rl_deps guard).",
-     "startup_cost_removed": "Ray placement group, AutoModel FSDP2 initialization, SGLang eager worker boot, and initial policy weight refit.",
-     "measured_saving": {
-      "before": "186.8 (2x B200 g2_s2_mnt8) / 151.5 (2x B200 g4_s3_mnt16) / 161.9 (1x B200 g2_s2_mnt8)",
-      "after": "19.0 (2x B200 g2_s2_mnt8 warm, 9.8x) / 34.7 (2x B200 g4_s3_mnt16 warm, 4.4x) / 20.2 (1x B200 warm, 8.0x; 4.6-4.8 s install)",
-      "unit": "s",
-      "setup": "1x and 2x NVIDIA B200, rsib/slime_grpo:b200-bw, NVIDIA-NeMo/RL AutoModel FSDP2 + colocated SGLang GRPO, gemma-3-1b-it bf16 deterministic sdpa, 3 shapes post-final-edit (PR #326)"
-     },
-     "status": "merged_gpu_verified",
-     "source": "repos/nemo-rl/README.md; repos/nemo-rl/docs/architecture.md; repos/nemo-rl/kb/costs.md; PR #326",
-     "note": "Post-final-edit 1x/2x B200 (PR #326): g2_s2_mnt8_gpu1 161.934 s cold (121.165+40.768) -> 20.170 s warm (4.331 s reset, 4.825 s install, 228.752 s fresh, witness 4, 66411 MiB); g2_s2_mnt8_gpu2 186.756 s cold (155.594+31.161) -> 18.985 s warm (4.856 s reset, 4.627 s install, 252.776 s fresh, witness [2,2], 68589 MiB/GPU); g4_s3_mnt16_gpu2 151.530 s cold (104.373+47.157) -> 34.664 s warm (3.641 s reset, 4.721 s install, 251.258 s fresh, witness [6,6], 68589 MiB/GPU), all with bit-exact S0, fresh_parity=true, and uninstall_parity=true. Conformance on 2x B200: post-final-edit c8_crash_and_hang passed in 731.472 s (respawns 91.960-124.851 s across crash/hang/lost/tamper); c0-c7, c9-c10 (c9 install 3.840 s / undo 3.784 s, 10/11 pass) ran immediately prior to the Gate 2 P1 fresh_check/inject(hang) fix (single-run 11/11 --real rerun interrupted by GPU contention; follow-up P2 cleanup tracked in issue #325)."
-    }
-   ]
-  },
-  {
-   "engine": "Isaac Lab",
-   "upstream": "isaac-sim/IsaacLab",
-   "folder": "repos/isaac-lab",
-   "mechanisms": [
-    {
-     "name": "Resident GPU physics & step-gap RL swap (`IsaacLabLiveLab`, `newton_mjwarp`)",
-     "what": "Keeps multi-env Isaac Lab 3.0 `Isaac-Cartpole-Direct` (`newton_mjwarp`) resident on GPU while hot-swapping `compute_reward`, `compute_observations`, `policy_step`, and `summarize_rollout` in the step gap with seeded `S0` reset (`sim.reset()` + RNG restore).",
-     "startup_cost_removed": "Isaac Lab simulation launch, USD scene cloning, and Newton/MuJoCo-Warp solver initialization.",
-     "measured_saving": {
-      "before": "9.6616 (4096 envs, h=10) / 6.7864 (1024 envs, h=20)",
-      "after": "0.3968 (24.3x) / 0.3017 (22.5x)",
-      "unit": "s",
-      "setup": "1x NVIDIA B200, Isaac Lab 3.0 physics=newton_mjwarp, Isaac-Cartpole-Direct, 2026-11-25"
-     },
-     "status": "gpu_verified",
-     "source": "repos/isaac-lab/README.md; repos/isaac-lab/kb/costs.md"
-    }
-   ]
-  },
-  {
-   "engine": "SGLang-Omni",
-   "upstream": "sgl-project/sglang-omni",
-   "folder": "repos/sglang-omni",
-   "mechanisms": [
-    {
-     "name": "Targeted multi-stage live swap with S4 frozen stage residency & S5 S0 reset (`SglangOmniLab`)",
-     "what": "Coordinates targeted stage swaps across `thinker`, `talker`, `dit`, and `vocoder` `RoleEndpoint`s while holding frozen `Thinker` (`Qwen3-VL-4B-Instruct`, `cuda:0`) and `Vocoder` (`cuda:1`) stages in `MemoryService` (`RO_AUX_WEIGHTS`) + `AuxiliaryModelService` and resetting `VersionedReplayBufferService` (`S5`) stage buffers to `S0`.",
-     "startup_cost_removed": "Reloading frozen multimodal Vision+LM and Vocoder backbones across mutable stage edits.",
-     "measured_saving": {"before": "25.1992 cold boot+check (23.6205 boot + 1.5787 check)", "after": "0.0813 warm / 0.0874 install / 0.1570 uninstall (0 B frozen VRAM delta)", "unit": "s", "setup": "2x NVIDIA B200 (GPU 2,3), juc049/sglang-omni-qwen3:deps, Qwen3-VL-4B-Instruct Thinker + CUDA Talker/DiT/Vocoder (standalone sglang_omni package not installed in image)"},
-     "status": "gpu_verified",
-     "source": "repos/sglang-omni/README.md; repos/sglang-omni/kb/costs.md",
-     "note": "Passed 11/11 CPU conformance (ToySglangOmniLab), 6/6 in-container B200 unit+GPU tests, and 2-shape fresh_check parity (img64_tok8_dit2 & img128_tok12_dit2, max_abs_diff=0.0, cuda:0 8,910,254,592 B & cuda:1 33,554,944 B unchanged)."
-    }
-   ]
-  },
-  {
-   "engine": "Dynamo", "upstream": "ai-dynamo/dynamo", "folder": "repos/dynamo",
-   "mechanisms": [
-    {
-     "name": "GMS-backed multi-worker planner live swap & frontend micro-restart (`DynamoLab`)",
-     "what": "Hosts an isolated `rust_http_proxy` (`rustc`-compiled HTTP proxy) or Python HTTP frontend over an in-process Python planner (`adapter.planner_ops`) and per-GPU `gpu_memory_service` workers (`adapter.worker`), supporting sub-20ms step-gap live swaps, RO-GMS `PackageOverlay` fresh parity, and `restart_frontend()` without reloading GPU weights.",
-     "startup_cost_removed": "Worker Python/CUDA imports, GMS weight allocation/disk load (`2.06 GB`/GPU), and cold multi-worker startup during planner edits or frontend restarts.",
-     "measured_saving": {"before": "14.643 (cold 2x B200 boot + 1st check)", "after": "0.160 (live swap + check; 19.7 ms install, 12.9 ms undo; frontend restart 77.7 ms with 0 weight reloads)", "unit": "s", "setup": "2x NVIDIA B200 (`CUDA_VISIBLE_DEVICES=0,1` & `2,3`), `gpu_memory_service 0.9.0`, `gemma-3-1b-it` bfloat16 (`2,059,403,264` B/GPU, `97` GMS allocations), `rust_http_proxy`, 2 shapes (`kv_aware` bs=1 & `round_robin` bs=2), 2026-11-26"},
-     "status": "gpu_verified",
-     "source": "repos/dynamo/README.md; repos/dynamo/kb/costs.md; repos/dynamo/kb/workload.md",
-     "note": "Passed 11/11 CPU conformance (`ToyDynamoLab`: c9 5.4 ms install / 1.8 ms undo), 9/9 unit/golden tests (`-W error::ResourceWarning`), remapped `CUDA_VISIBLE_DEVICES=2,3` GMS UUID smoke + parity, and 11/11 real-GPU conformance via `rsipod conformance dynamo --real` on 2x B200 (c9 16.3 ms install / 7.4 ms undo, c8 respawns 15.37-16.95 s, c3 fresh RO-GMS parity 33.770 s, 0 MiB exit)."
-    }
-   ]
-  },
-  {
-   "engine": "Kernel", "upstream": "standalone-kernel", "folder": "repos/kernel",
-   "mechanisms": [
-    {
-     "name": "Standalone Triton `@triton.jit` & CUDA `.cu` live swap (`KernelLab`)",
-     "what": "Hosts persistent GPU workers for KernelBench-style Triton `@triton.jit` (`core/livelab/kernel/jit.py`) and custom CUDA `.cu` (`nvcc` + `ctypes.CDLL`) kernels with `S0` multi-shape reference parity, `sticky_cuda` poison recovery, and optional `KernelService` (`critical_region`) duck-typing.",
-     "startup_cost_removed": "Subprocess Python/PyTorch/CUDA context initialization and base kernel compilation.",
-     "measured_saving": {"before": "4.6373 (Triton cold) / 2.9640 (CUDA .cu cold)", "after": "0.0398 (Triton 116.5x) / 0.9467 (CUDA .cu 3.13x, 0 ms undo recompile)", "unit": "s", "setup": "1x NVIDIA B200 (GPU 1), torch 2.14.0+cu130, triton 3.8.0, nvcc 13.3 sm_100, shapes 4096x128 & 16384x256"},
-     "status": "gpu_verified",
-     "source": "repos/kernel/README.md; repos/kernel/kb/costs.md; repos/kernel/examples/joint_s7_bench.py; docs/services.md",
-     "note": "Joint KernelService (S7, #331) x KernelLab (#329) multi-slot run on 1x B200 GPU 3 (K=1,2,4; wavec_joint_s7_kernel_receipt.json, 5.4208 s cold 2-worker boot / 0.0550 s warm lease+check, witness_nonzero=true, replay_verified=true, SandboxPool(slots_per_gpu=2) + fresh_check exact parity, sigstop_pg + NUMA [12..15]): 3.041x Triton 16384x256 at K=4 (20.082 evals/s, +5.62% p95 vs +40.0% unisolated; K=2 1.783x, +1.87% p95), 1.228x Triton 1048576x512 at K=4 (+19.67% p95; K=2 1.164x, +2.99% p95 vs +6.32% unisolated), and 2.292x CUDA .cu 16384x256 at K=4 (2.535 evals/s, +27.45% p95; K=2 1.714x, +0.0% p95 vs +27.45% unisolated)."
-    }
-   ]
-  },
-  {"engine": "vLLM-Omni", "upstream": "vllm-project/vllm-omni", "folder": "repos/vllm-omni", "mechanisms": [{"name": "Targeted multi-stage live swap with S4 frozen stage residency & S5 S0 reset (`VllmOmniLab`)", "what": "Coordinates targeted stage swaps across `thinker`, `talker`, `dit`, and `vocoder` `RoleEndpoint`s while holding frozen `vllm.LLM` Thinker (`Qwen3-VL-4B-Instruct`, `cuda:0`) and Vocoder (`cuda:0`) stages in `MemoryService` (`RO_AUX_WEIGHTS`) + `AuxiliaryModelService` and resetting `VersionedReplayBufferService` (`S5`) stage buffers to `S0`.", "startup_cost_removed": "Reloading frozen vLLM Vision+LM and Vocoder backbones across mutable stage edits.", "measured_saving": {"before": "35.5983 cold boot+check (35.4228 boot + 0.1755 check)", "after": "0.0082 warm / 0.0276 install / 0.5513 uninstall (0 B frozen VRAM delta)", "unit": "s", "setup": "1x NVIDIA B200 (GPU 2), vllm 0.33.0 + torch 2.14.0+cu130, Qwen3-VL-4B-Instruct Thinker + CUDA Talker/DiT/Vocoder (standalone vllm_omni pkg absent)"}, "status": "gpu_verified", "source": "repos/vllm-omni/README.md; repos/vllm-omni/kb/costs.md", "note": "Passed 11/11 CPU conformance (ToyVllmOmniLab), 6/6 B200 unit+GPU tests (-W error::ResourceWarning), 11/11 real-GPU conformance via rsipod conformance vllm-omni --real (c9 0.0224 s install / 0.3007 s undo, c8 respawns 30.58-31.63 s), and 2-shape fresh_check parity (img64_tok8_dit2 & img128_tok12_dit2, max_abs_diff=0.0, 0 B frozen VRAM delta)."}]}
- ],
- "caveats": [
-  "GPU receipts are summaries inside PR descriptions and kb files; the raw run logs are not in the repo (PR #141).",
-  "Most vLLM GPU runs are TP1 on one GPU; TP=2 is verified for the kernel fix (PR #136), the 19-PR replay, 11/11 VllmLab conformance (2x B200 TP2), C++/CUDA NATIVE PR #49750 hot-reload (2x B200 TP2 with flock cache sharing), and live TP2 <-> EP2 resharding (reshard_live.py, 2x B200).",
-  "PR #123 (reconfigure) and #125 (weight pool) were merged CPU-only and partly simulated; PRs #137 and #135 replaced them with GPU-verified versions."
- ]
+  ],
+  "caveats": [
+    "GPU receipts are summaries inside PR descriptions and kb files; the raw run logs are not in the repo (PR #141).",
+    "Most vLLM GPU runs are TP1 on one GPU; TP=2 is verified for the kernel fix (PR #136), the 19-PR replay, 11/11 VllmLab conformance (2x B200 TP2), C++/CUDA NATIVE PR #49750 hot-reload (2x B200 TP2 with flock cache sharing), and live TP2 <-> EP2 resharding (reshard_live.py, 2x B200).",
+    "PR #123 (reconfigure) and #125 (weight pool) were merged CPU-only and partly simulated; PRs #137 and #135 replaced them with GPU-verified versions."
+  ]
 }

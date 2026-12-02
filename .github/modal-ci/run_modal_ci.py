@@ -289,7 +289,6 @@ def cpu_suites(src: Path, py: str, res: Path):
     def cmd(name, argv, cwd=".", env=None):
         return {"name": name, "kind": "cmd", "argv": argv, "cwd": cwd, "env": env or {}}
 
-    fv = str(src / "repos/fastvideo/livelab")
     steps = [
         ut("core-conformance-cases", "conformance", ".", cwd="core/livelab"),
         ut("core-kernel", "core/livelab/kernel", "core/livelab"),
@@ -300,28 +299,11 @@ def cpu_suites(src: Path, py: str, res: Path):
         cmd("core-conformance-toylab", [py, "-m", "conformance", "--lab", "kernel.toy_lab:ToyLab"],
             cwd="core/livelab"),
         ut("template-adapter", "template/livelab/adapter", "template/livelab"),
-        ut("fastvideo-adapter", "repos/fastvideo/livelab/adapter", "repos/fastvideo/livelab"),
-        ut("fastvideo-services", "repos/fastvideo/livelab/services", "repos/fastvideo/livelab"),
-        cmd("fastvideo-conformance",
-            [py, "-m", "conformance", "--lab", "adapter.toy_lab:ToyFastVideoLab"],
-            cwd="core/livelab", env={"PYTHONPATH": fv}),
         ut("vllm-adapter", "repos/vllm/livelab/adapter", "repos/vllm/livelab"),
         {"name": "vllm-services", "kind": "pytest",
          "argv": [py, "-m", "pytest", "-v", "-rs", "-p", "no:cacheprovider",
                   f"--junitxml={res / 'vllm-services.xml'}", "repos/vllm/livelab/services"],
          "cwd": "."},
-        ut("megatron-livelab", "repos/megatron/livelab/rsipod_megatron", "repos/megatron/livelab"),
-    ]
-    if (src / "repos/megatron/tools").is_dir():
-        steps.append(ut("megatron-tools", "repos/megatron/tools"))
-    steps += [
-        ut("verl-adapter", "repos/verl/livelab/adapter", "repos/verl/livelab"),
-        ut("verl-tools", "repos/verl/tools", "repos/verl"),
-        cmd("verl-conformance", [py, "-m", "rsipod", "conformance", "verl"],
-            env={"PYTHONPATH": str(src / "core/livelab")}),
-        ut("miles-adapter", "repos/miles/livelab/adapter", "repos/miles/livelab"),
-        cmd("miles-conformance", [py, "-m", "rsipod", "conformance", "miles"],
-            env={"PYTHONPATH": str(src / "core/livelab")}),
         ut("sglang-adapter", "repos/sglang/livelab/adapter", "repos/sglang/livelab"),
         ut("sglang-services", "repos/sglang/livelab/services", "repos/sglang/livelab"),
         cmd("sglang-conformance", [py, "-m", "rsipod", "conformance", "sglang"],

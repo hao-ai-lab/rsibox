@@ -56,12 +56,9 @@ def _read_pipe_all(fd: int) -> bytes:
 
 
 class ZygoteProfileTests(unittest.TestCase):
-    def test_all_ten_engines_and_aliases(self) -> None:
-        """All 10 canonical RSIPod engines, `vllm` fork default, and aliases resolve cleanly."""
-        canonical = (
-            "vllm", "sglang", "trtllm", "megatron", "torchtitan",
-            "verl", "fastvideo", "transformers", "miles", "nemo-rl",
-        )
+    def test_all_engines_and_aliases(self) -> None:
+        """All canonical RSIPod engines, `vllm` fork default, and aliases resolve cleanly."""
+        canonical = ("vllm", "sglang")
         profiles = list_profiles()
         self.assertEqual([p.engine for p in profiles], list(canonical))
         self.assertEqual(profile_for_engine("vllm").env_defaults.get("VLLM_WORKER_MULTIPROC_METHOD"), "fork")
@@ -72,15 +69,10 @@ class ZygoteProfileTests(unittest.TestCase):
             prof.env_defaults["MUTATED"] = "1"
             self.assertNotIn("MUTATED", profile_for_engine(eng).env_defaults)
 
-        alias_cases = {
-            "vLLM": "vllm", "SGLang": "sglang", "trt-llm": "trtllm", "TensorRT-LLM": "trtllm",
-            "tensorrt_llm": "trtllm", "Megatron-LM": "megatron", "rsipod_megatron": "megatron",
-            "torch_titan": "torchtitan", "veRL": "verl", "fast_video": "fastvideo",
-            "hf-transformers": "transformers", "nemo_rl": "nemo-rl", "nemorl": "nemo-rl",
-        }
+        alias_cases = {"vLLM": "vllm", "SGLang": "sglang", " sglang ": "sglang"}
         for raw, expected in alias_cases.items():
             self.assertEqual(profile_for_engine(raw).engine, expected)
-        for bad in ("", "   ", "unknown-engine"):
+        for bad in ("", "   ", "unknown-engine", "megatron"):
             with self.assertRaises(ValueError):
                 profile_for_engine(bad)
 
@@ -318,7 +310,7 @@ class ZygoteForkAndScmRightsTests(unittest.TestCase):
 
     def test_concurrent_spawns_nonzero_exit_max_children_and_closed_errors(self) -> None:
         """Concurrent spawns, non-zero exit codes, `max_children`, concurrent `teardown()`, and `ZygoteClosedError`."""
-        prof = ZygoteProfile("megatron", preload_modules=(), freeze_gc=False)
+        prof = ZygoteProfile("sglang", preload_modules=(), freeze_gc=False)
 
         def _default_worker(payload: dict, fds: list[int]) -> int:
             if payload["role"] == "fail42":
@@ -361,7 +353,7 @@ class ZygoteForkAndScmRightsTests(unittest.TestCase):
 
     def test_stalled_client_early_child_death_and_fds_mismatch(self) -> None:
         """Stalled client cancels cleanly on teardown, child dying pre-report leaves 0 zombies, `fds_count` mismatch fails."""
-        prof = ZygoteProfile("transformers", preload_modules=(), freeze_gc=False)
+        prof = ZygoteProfile("vllm", preload_modules=(), freeze_gc=False)
         with mock.patch.dict(os.environ, {}, clear=False):
             svc = ZygoteService(prof)
             try:
@@ -404,7 +396,7 @@ class ZygoteForkAndScmRightsTests(unittest.TestCase):
 
     def test_validation_child_process_error_and_start_failure_propagation(self) -> None:
         """NaN/inf/bool timeouts, fast `ChildProcessError` fail, external listener, and bad-listener `start()` fail."""
-        prof = profile_for_engine("transformers")
+        prof = profile_for_engine("sglang")
         prof_plain = ZygoteProfile(prof.engine, preload_modules=(), freeze_gc=False)
         with tempfile.TemporaryDirectory(prefix="zygext_") as tdir:
             ext_sock = Path(tdir) / "ext.sock"

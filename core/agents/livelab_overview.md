@@ -1,6 +1,6 @@
 ---
 name: livelab
-description: Use when changing, testing or profiling code in an ML engine (vLLM, SGLang, FastVideo, Megatron, verl, ...) that has a rsipod live lab under repos/<engine>/livelab. Hot-reload changes into the running engine instead of restarting it.
+description: Use when changing, testing or profiling code in an ML engine (vLLM, SGLang, ...) that has a rsipod live lab under repos/<engine>/livelab. Hot-reload changes into the running engine instead of restarting it.
 ---
 
 # Live lab
@@ -29,7 +29,7 @@ rsipod uninstall                            # journaled revert to base
 rsipod down --state /tmp/box1
 ```
 
-Engine specifics: `repos/<engine>/docs/architecture.md` and/or `repos/<engine>/livelab/README.md` (not every engine has both — e.g. `transformers` uses [`repos/transformers/docs/architecture.md`](../../repos/transformers/docs/architecture.md)), plus `rsipod conformance <engine> --real -- --help` for GPU flags.
+Engine specifics: `repos/<engine>/docs/architecture.md` and/or `repos/<engine>/livelab/README.md`, plus `rsipod conformance <engine> --real -- --help` for GPU flags.
 
 ## Before every experiment
 
